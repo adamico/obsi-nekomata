@@ -101,19 +101,27 @@ function Combat.kill_enemy(game, e)
       Combat.shockwave(e.x, e.y, SHOCKWAVES.boss_death)
       SlowMotion.trigger(game, "boss_death")
       Audio.stop_music()
+      Audio.play("boss_explosion", e.x)
       return
    end
    if config.shards then shatter(e, config.shards) end
    e.drop = Powerup.maybe_drop(e.x, e.y, config.drop)
 end
 
+---@param e table
+---@return boolean
+local function is_boss_half_beaten(e)
+   return Enemy.config(e).kind == "boss" and e.health <= e.max_health * Config.BOSS_FRANTIC_SHARE
+end
+
 local function damage_enemy(game, e, amount)
    if not damage(e, amount, Config.ENEMY.invincible_duration) then return end
    if e.health <= 0 then
       Combat.kill_enemy(game, e)
-      Audio.play("kill", e.x)
+      if Enemy.config(e).kind ~= "boss" then Audio.play("kill", e.x) end
    else
       Audio.play("hit", e.x)
+      if is_boss_half_beaten(e) then Audio.move_song("boss", "frantic") end
    end
 end
 

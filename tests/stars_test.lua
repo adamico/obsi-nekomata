@@ -1,3 +1,4 @@
+local Audio = require("src.audio")
 local Config = require("src.config")
 local GameOver = require("src.scenes.game_over")
 local GamePlay = require("src.scenes.game_play")
@@ -44,6 +45,7 @@ end
 local function play(scene, steps)
    for _ = 1, steps do
       State.time = State.time + STEP
+      Audio.update(STEP)
       scene.update(STEP)
    end
 end

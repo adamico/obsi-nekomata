@@ -49,9 +49,8 @@ local machine = Fsm.new(
          if Waves.is_boss(game.wave + 1) then Audio.stop_music() end
          Audio.play_on_beat("wave_clear", "quiet")
       end,
-      combat = function(game, from)
+      combat = function(game)
          game.timers = {}
-         if from == "boss_defeated" then Audio.stop_music() end
          game.wave += 1
          Stars.calm(State.sky)
          Stars.show_cycle(State.sky, Waves.cycle(game.wave))
@@ -59,7 +58,11 @@ local machine = Fsm.new(
          game.formation_ready = false
          game.sway_x, game.sway_time = 0, 0
          game.spawn_queue = Waves.parse(Waves.definition(game.wave))
-         if not Waves.is_boss(game.wave) then Audio.play_song(Waves.song(game.wave), "quiet") end
+         if Waves.is_boss(game.wave) then
+            Audio.play_jingle("boss_warning")
+         else
+            Audio.play_song(Waves.song(game.wave), "quiet")
+         end
       end,
       boss_exploding = function(game)
          pay_wave_bonus(game)
@@ -67,8 +70,8 @@ local machine = Fsm.new(
          game.timers = {}
       end,
       boss_defeated = function(game)
-         game.timers = {next_wave = Config.CELEBRATION_DURATION, firework = Config.FIREWORK_INTERVAL}
-         Audio.music("victory")
+         game.timers = {firework = Config.FIREWORK_INTERVAL}
+         Audio.play_jingle("victory")
          Vfx.shake(15)
          Stars.rush(State.sky)
       end,
@@ -83,10 +86,16 @@ local machine = Fsm.new(
    }
 )
 
----Ends the Boss fight, unless its minions or the ship's destruction keep it going.
 ---@param game table
-function WaveFsm.celebrate(game)
-   machine:send(game, "boss_defeated")
+local function resume_combat_song(game)
+   local last_wave = game.wave - 1
+   Audio.play_song(Waves.song(last_wave), Waves.song_section(last_wave))
+end
+
+---Moves on once the Boss has burst: to the celebration, or to the rest of the fight if Enemies are left.
+---@param game table
+function WaveFsm.end_explosion(game)
+   if game.state == "combat" then resume_combat_song(game) else machine:send(game, "boss_defeated") end
 end
 
 local function spawn(cell)
@@ -147,7 +156,7 @@ local function end_wave(game)
    Score.break_combo(game)
    if Waves.is_boss(game.wave) then
       machine:send(game, "boss_killed")
-      if not game.wreck then WaveFsm.celebrate(game) end
+      if not game.wreck then machine:send(game, "boss_defeated") end
    else
       Leaderboard.unlock_wave(State.records, game.wave + 1)
       machine:send(game, "wave_clear")
@@ -171,10 +180,19 @@ end
 
 ---@param game table
 ---@param dt number seconds, not slowed by slow motion
+local function update_celebration(game, dt)
+   if Audio.is_jingle_over() then machine:send(game, "start_wave") else update_timers(game, dt) end
+end
+
+local UPDATES = {combat = update_combat, boss_defeated = update_celebration}
+
+---@param game table
+---@param dt number seconds, not slowed by slow motion
 function WaveFsm.update(game, dt)
    if Player.is_destroyed(game.player) and machine:send(game, "destroy_ship") then return end
    if game.state == "ship_destroyed" and game.formation_ready then sway(game) end
-   if game.state == "combat" then update_combat(game, dt) else update_timers(game, dt) end
+   local update = UPDATES[game.state] or update_timers
+   update(game, dt)
 end
 
 return WaveFsm

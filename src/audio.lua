@@ -6,7 +6,7 @@ local Audio = {}
 local SOUND, FIELD = Config.SOUND, Config.FIELD
 
 -- Seconds of music/<name>_intro.ogg before music/<name>.ogg starts looping.
-local INTROS = {victory = 6.241}
+local INTROS = {game_over = 6.241}
 
 local BEAT = {track = 1, steps = 4}
 
@@ -199,6 +199,13 @@ function Audio.play_song(name, section)
    Audio.stop_music()
    State.song = {name = name, section = section}
    start_song(State.song, section)
+end
+
+---Moves a Song to another of its sections when the bar ends. It does nothing when that Song doesn't play.
+---@param name string
+---@param section string
+function Audio.move_song(name, section)
+   if State.song and State.song.name == name then Audio.play_song(name, section) end
 end
 
 ---Plays recorded music in place of all other music.

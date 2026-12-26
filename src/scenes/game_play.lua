@@ -119,7 +119,7 @@ function GamePlay.update(dt)
    Bullet.move(game)
    Enemy.update(game)
    Breakup.update(game, dt)
-   Wreck.update(game, WaveFsm.celebrate)
+   Wreck.update(game, WaveFsm.end_explosion)
    if Player.is_destroyed(game.player) then
       Powerup.update(game)
       Combat.spend_shockwaves(game)

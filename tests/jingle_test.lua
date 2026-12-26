@@ -152,7 +152,7 @@ return {
       H.step_until(function() return game.player.state == "moving" end)
       H.kill_everything(game)
       equal(Audio.is_jingle_over(), false, "over at once")
-      H.step_until(function() return game.wave == 10 end)
-      equal(Audio.is_jingle_over(), true)
+      H.step_until(Audio.is_jingle_over)
+      equal(game.wave, 9)
    end,
 }

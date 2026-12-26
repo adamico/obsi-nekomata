@@ -100,7 +100,7 @@ return {
    end,
 
    ["a Song takes the place of recorded music"] = function()
-      for _, name in ipairs({"boss", "victory"}) do
+      for _, name in ipairs({"title", "game_over"}) do
          Audio.music(name)
          equal(record_music(function() Audio.play_song("combat_1", "quiet") end):match("music.stop"), "music.stop", name)
       end

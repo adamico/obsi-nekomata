@@ -69,7 +69,6 @@ Config.FORMATION = {
 Config.WAVES_PER_CYCLE = 10 -- the last one is the boss. Waves keep counting up in the next cycle
 Config.TREASURE_DELAY = 30
 Config.TRANSITION_DURATION = 2
-Config.CELEBRATION_DURATION = 6.2
 Config.FIREWORK_INTERVAL = 0.2
 
 Config.PLAYER = {
@@ -298,6 +297,9 @@ Config.PIECES = {alpha = 0.9, speed_spread = 0.4, scatter = 10, spin = 4}
 ---@field interval number seconds between two moves
 ---@field duration number
 ---@field period number seconds from one shudder to the next
+
+---@type number the share of its health at which the Boss Song turns frantic
+Config.BOSS_FRANTIC_SHARE = 1 / 2
 
 ---@class BossStage
 ---@field from number the least share of its health
