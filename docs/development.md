@@ -14,14 +14,17 @@ How the code, the art and the saves are laid out. Read it before changing them.
   shapes
 - `src/combat.lua`: every hit, kill and shockwave
 - `src/slow_motion.lua`: slows time on big moments. Whatever moves or counts down
-  multiplies by `game.time_scale`; clocks and the background don't
-- `src/waves.lua`, `wave_fsm.lua`: the wave DSL, and progression between waves
+  multiplies by `game.time_scale`; clocks and the background don't.
+  The ship's destruction replaces whatever slow motion is running with its own
+- `src/waves.lua`, `wave_fsm.lua`: the wave DSL, and progression between waves. The last hit
+  leads to `ship_destroyed`: what is on the field moves on in slow motion but nothing hits,
+  attacks or scores, then the game over screen follows. The score is saved as it starts
 - `src/score.lua`, `leaderboard.lua`: points and combos, and what is saved
 - `src/fsm.lua`: state machines from a string DSL
 - `src/view.lua`: drawing; only it knows where the field sits on the screen. Its shapes,
   sprites and texts take an optional alpha. `View.glow` draws every glow. Draw glows before
   what they could cover, so that ships, Enemies and shots stay solid
-- `src/vfx.lua`: particles, hit texts and the shake, which moves the field only. Don't use
+- `src/vfx.lua`: particles, bursts of light, hit texts and the shake, which moves the field only. Don't use
   `effect.screen_shake`: it moves the panels too
 - `src/breakup.lua`: breaks any sprite into pieces, by a kind in `Config.BREAKUPS`. The pieces
   are in `game.pieces`, and the white sprites that come before them in `game.flashes`

@@ -75,6 +75,15 @@ Config.PLAYER = {
    recoil_duration = 0.12,
 }
 
+---@class ShipDestructionConfig from the last hit to the game over screen
+---@field duration number seconds, not slowed by slow motion
+---@field outer_burst {radius: number, duration: number}
+---@field inner_burst {radius: number, duration: number}
+Config.SHIP_DESTRUCTION = {
+   duration = 1.1,
+   outer_burst = {radius = 34, duration = 0.29}, inner_burst = {radius = 22, duration = 0.37},
+}
+
 ---@class FlameConfig
 ---@field root_y integer where it starts, below the ship's centre and inside the hull
 ---@field root_length integer how much of it the hull hides
@@ -204,7 +213,15 @@ Config.SHOT_TRAILS = {
 Config.BREAKUPS = {
    enemy = {parts = 2, duration = 0.4, speed = 60, flash = 3 / 60},
    elite = {parts = 4, duration = 0.4, speed = 75, flash = 3 / 60},
+   ship = {parts = 3, duration = 0.8, speed = 75},
 }
+
+---@class BurstConfig a disc of light that grows and fades, with a brighter core
+---@field first_share number of its radius that it starts with
+---@field alpha number at first
+---@field core_share number of the radius
+---@field core_alpha number
+Config.BURST = {first_share = 0.35, alpha = 0.5, core_share = 0.6, core_alpha = 0.4}
 
 ---@class PiecesConfig what the pieces of every break-up share
 ---@field alpha number at first
@@ -226,6 +243,10 @@ Config.SLOW_MOTIONS = {
    player_hit = {duration = 10 / 60, slowest = 0.2, ramp_down = 1 / 60, ramp_up = 6 / 60, slows = EVERYTHING},
    wave_clear = {duration = 12 / 60, slowest = 0.3, ramp_down = 2 / 60, ramp_up = 8 / 60, slows = {"enemies"}},
    boss_death = {duration = 30 / 60, slowest = 0.05, ramp_down = 3 / 60, ramp_up = 15 / 60, slows = EVERYTHING},
+   ship_destroyed = {
+      duration = Config.SHIP_DESTRUCTION.duration + 1 / 60, slowest = 0.35, ramp_down = 0, ramp_up = 0,
+      slows = EVERYTHING,
+   },
 }
 
 Config.POWERUPS = {

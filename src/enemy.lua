@@ -192,6 +192,7 @@ local function warn(e, action, dt)
 end
 
 local function run_behavior(e, game, dt)
+   if game.state == "ship_destroyed" then return end
    local behavior = Enemy.config(e).behavior
    if not behavior then return end
    local action = ACTIONS[behavior[e.step][1]]
@@ -240,8 +241,8 @@ local STATES = {
 }
 
 -- An absorber that has been left alone for a while spits everything back.
-local function spit(e)
-   if e.stored < 1 or Timers.active(e, "spit") then return end
+local function spit(e, game)
+   if game.state == "ship_destroyed" or e.stored < 1 or Timers.active(e, "spit") then return end
    Bullet.spawn_enemy_shot(e.x, e.y + e.size + 2)
    Audio.play("shot")
    e.stored -= 1
@@ -282,7 +283,7 @@ function Enemy.update(game)
          end
          STATES[e.state](e, game, dt)
          update_trail(e)
-         spit(e)
+         spit(e, game)
          Timers.update(e, dt, function(_, name)
             if TIMER_CALLBACKS[name] then TIMER_CALLBACKS[name](e) end
          end)

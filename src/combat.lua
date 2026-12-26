@@ -121,9 +121,8 @@ function Combat.hit_player(game, amount)
    SlowMotion.trigger(game, "player_hit")
    Combat.shockwave(p.x, p.y, SHOCKWAVES.player_hit, {color = gfx.COLOR_RED, spared = {p}})
    if p.health <= 0 then
-      Player.stop_volley(p)
+      Player.destroy(p)
       Vfx.sparks(5, p.x, p.y, 120, 25 / 60)
-      State.next_scene = "game_over"
    end
    return true
 end
@@ -292,6 +291,15 @@ function Combat.update_shockwaves(game)
          wave.dead = true
          Score.multi_kill(game, wave.kills, wave.x)
       end
+   end
+end
+
+---Lets the shockwaves run out without hitting anything.
+---@param game table
+function Combat.spend_shockwaves(game)
+   for _, wave in ipairs(game.shockwaves) do
+      wave.size += SHOCKWAVES.growth * game.time_scale.effects
+      wave.dead = wave.size >= wave.max_size
    end
 end
 

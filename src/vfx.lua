@@ -1,4 +1,4 @@
--- Particles and floating text. Purely cosmetic; shockwaves live in combat.lua.
+-- Particles, bursts and floating text. Purely cosmetic; shockwaves live in combat.lua.
 local Config = require("src.config")
 local Timers = require("src.timers")
 local View = require("src.view")
@@ -7,6 +7,7 @@ local Vfx = {}
 
 local TEXT_SPEED, TEXT_DURATION = 60, 0.5
 local SHAKE_DURATION = 0.15
+local BURST = Config.BURST
 
 local function spread(amount)
    return (math.random() * 2 - 1) * amount
@@ -28,6 +29,27 @@ function Vfx.sparks(count, x, y, speed, life)
    Vfx.particles(count, x, y, speed, speed, life, gfx.COLOR_RED, {
       gfx.COLOR_WHITE, gfx.COLOR_YELLOW, gfx.COLOR_LIGHT_GRAY, gfx.COLOR_BLUE,
    })
+end
+
+---@class Burst
+---@field x number
+---@field y number
+---@field radius number at its widest
+---@field color integer
+---@field duration number
+---@field timers {life: number}
+---@field dead boolean?
+
+---@param x number
+---@param y number
+---@param radius number at its widest
+---@param duration number seconds
+---@param color integer
+function Vfx.burst(x, y, radius, duration, color)
+   local bursts = State.game.bursts
+   bursts[#bursts + 1] = {
+      x = x, y = y, radius = radius, color = color, duration = duration, timers = {life = duration},
+   }
 end
 
 function Vfx.text(x, y, text, color)
@@ -63,6 +85,11 @@ local function update_shake(game, dt)
    shake.x, shake.y = util.round(spread(reach)), util.round(spread(reach))
 end
 
+---@param burst Burst
+local function end_burst(burst)
+   burst.dead = true
+end
+
 ---@param game table
 ---@param dt number seconds, not slowed by slow motion
 function Vfx.update(game, dt)
@@ -76,6 +103,7 @@ function Vfx.update(game, dt)
       if p.fade then p.color = p.fade[math.max(1, #p.fade - p.life // (10 / 60))] end
       p.dead = p.life <= 0
    end
+   for _, burst in ipairs(game.bursts) do Timers.update(burst, particle_dt, end_burst) end
    for _, t in ipairs(game.texts) do
       t.y -= TEXT_SPEED * text_dt
       t.life -= text_dt
@@ -96,6 +124,16 @@ function Vfx.draw_particles(game)
    for _, p in ipairs(game.particles) do
       local x, y = View.position(p)
       View.dot(x, y, p.color, 2, fade_out(p.life, p.full_life, Config.FADES.particle))
+   end
+end
+
+---@param game table
+function Vfx.draw_bursts(game)
+   for _, burst in ipairs(game.bursts) do
+      local left = burst.timers.life / burst.duration
+      local radius = burst.radius * util.lerp(BURST.first_share, 1, math.sqrt(1 - left))
+      View.circ_fill(burst.x, burst.y, radius, burst.color, BURST.alpha * left)
+      View.circ_fill(burst.x, burst.y, radius * BURST.core_share, burst.color, BURST.core_alpha * left)
    end
 end
 

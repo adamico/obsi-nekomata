@@ -16,7 +16,7 @@ local WaveFsm = require("src.wave_fsm")
 
 local GamePlay = {}
 
-local LISTS = {"bullets", "enemies", "powerups", "shockwaves", "particles", "texts", "flashes", "pieces"}
+local LISTS = {"bullets", "enemies", "powerups", "shockwaves", "particles", "texts", "bursts", "flashes", "pieces"}
 local PANEL_COLOR = gfx.COLOR_BLACK
 
 -- `state` belongs to the wave machine (src/wave_fsm.lua).
@@ -73,10 +73,15 @@ function GamePlay.update(dt)
    Bullet.move(game)
    Enemy.update(game)
    Breakup.update(game, dt)
-   Combat.update_bullets(game)
-   Powerup.update(game)
-   Combat.update_shockwaves(game)
-   Combat.update_contacts(game)
+   if game.state == "ship_destroyed" then
+      Powerup.update(game)
+      Combat.spend_shockwaves(game)
+   else
+      Combat.update_bullets(game)
+      Powerup.update(game)
+      Combat.update_shockwaves(game)
+      Combat.update_contacts(game)
+   end
    Vfx.update(game, dt)
    Score.update(game, dt)
    WaveFsm.update(game, dt)
@@ -89,6 +94,7 @@ function GamePlay.draw()
    if game.shake then View.offset(game.shake.x, game.shake.y) end
    Stars.draw(State.sky)
    Vfx.draw_particles(game)
+   Vfx.draw_bursts(game)
    Breakup.draw(game)
    Powerup.draw_shield(game)
    Player.draw_fx(game.player)

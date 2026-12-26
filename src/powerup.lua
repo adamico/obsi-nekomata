@@ -72,12 +72,13 @@ end
 
 function Powerup.update(game)
    local player, dt = game.player, game.time_scale.effects
+   local collectable = not Player.is_destroyed(player)
    for _, p in ipairs(game.powerups) do
       p.x += p.vx * dt
       p.y += p.vy * dt
       Timers.update(p, dt, start_falling)
-      pull_towards(p, player)
-      if util.vec_dist(p, player) <= p.size + player.size then
+      if collectable then pull_towards(p, player) end
+      if collectable and util.vec_dist(p, player) <= p.size + player.size then
          Powerup.collect(game, p)
       elseif p.y > Config.FIELD.bottom + DROP.lost_below then
          p.dead = true
