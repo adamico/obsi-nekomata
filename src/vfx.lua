@@ -19,7 +19,7 @@ function Vfx.particles(count, x, y, speed_x, speed_y, life, color, fade)
       particles[#particles + 1] = {
          x = x + spread(4), y = y + spread(4),
          vx = spread(speed_x), vy = spread(speed_y),
-         life = life, color = color, fade = fade,
+         life = life, full_life = life, color = color, fade = fade,
       }
    end
 end
@@ -83,17 +83,27 @@ function Vfx.update(game, dt)
    end
 end
 
+---@param life number seconds left
+---@param full_life number
+---@param share number the share of its life spent fading
+---@return number alpha
+local function fade_out(life, full_life, share)
+   return util.clamp(life / (full_life * share), 0, 1)
+end
+
+---@param game table
 function Vfx.draw_particles(game)
    for _, p in ipairs(game.particles) do
       local x, y = View.position(p)
-      View.dot(x, y, p.color, 2)
+      View.dot(x, y, p.color, 2, fade_out(p.life, p.full_life, Config.FADES.particle))
    end
 end
 
+---@param game table
 function Vfx.draw_texts(game)
    for _, t in ipairs(game.texts) do
       local x, y = View.position(t)
-      View.text(t.text, x, y, t.color)
+      View.text(t.text, x, y, t.color, fade_out(t.life, TEXT_DURATION, Config.FADES.text))
    end
 end
 

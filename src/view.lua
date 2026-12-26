@@ -81,55 +81,96 @@ function View.time()
 end
 
 -- A square of `size` pixels, one by default.
-function View.dot(x, y, color, size)
-   gfx.rect_fill(px(x), px(y), size or 1, size or 1, color)
+---@param x number
+---@param y number
+---@param color integer
+---@param size integer?
+---@param alpha number? from 0, invisible, to 1, the default
+function View.dot(x, y, color, size, alpha)
+   gfx.rect_fill(px(x), px(y), size or 1, size or 1, color, alpha or 1)
 end
 
-function View.rect_fill(x, y, w, h, color)
-   gfx.rect_fill(px(x), px(y), px(w), px(h), color)
+---@param x number
+---@param y number
+---@param w number
+---@param h number
+---@param color integer
+---@param alpha number? from 0, invisible, to 1, the default
+function View.rect_fill(x, y, w, h, color, alpha)
+   gfx.rect_fill(px(x), px(y), px(w), px(h), color, alpha or 1)
 end
 
-function View.circ(x, y, r, color)
-   gfx.circ_ex(px(x), px(y), r, 2, color)
+---@param x number
+---@param y number
+---@param r number
+---@param color integer
+---@param alpha number? from 0, invisible, to 1, the default
+function View.circ(x, y, r, color, alpha)
+   gfx.circ_ex(px(x), px(y), r, 2, color, alpha or 1)
 end
 
-function View.circ_fill(x, y, r, color)
-   gfx.circ_fill(px(x), px(y), r, color)
+---@param x number
+---@param y number
+---@param r number
+---@param color integer
+---@param alpha number? from 0, invisible, to 1, the default
+function View.circ_fill(x, y, r, color, alpha)
+   gfx.circ_fill(px(x), px(y), r, color, alpha or 1)
 end
 
 -- Draws a frame, counted from 0, of a sprite in src/sprites.lua over the
 -- hitbox centred on x, y. `sheet` names a recolored copy of the sprite sheet in
 -- images/, and `tint` a palette color to multiply it by.
-function View.sprite(name, frame, x, y, sheet, tint)
+---@param name string
+---@param frame integer
+---@param x number
+---@param y number
+---@param sheet string?
+---@param tint integer?
+---@param alpha number? from 0, invisible, to 1, the default
+function View.sprite(name, frame, x, y, sheet, tint, alpha)
    local sx, sy, w, h = Sprites.frame(name, frame)
    local anchor_x, anchor_y = Sprites.anchor(name)
    local dx, dy = px(x) - anchor_x, px(y) - anchor_y
-   tint = tint or gfx.COLOR_TRUE_WHITE
+   tint, alpha = tint or gfx.COLOR_TRUE_WHITE, alpha or 1
    if sheet then
-      gfx.img_sspr_ex(sheet, sx, sy, w, h, dx, dy, w, h, false, false, 0, tint, 1)
+      gfx.img_sspr_ex(sheet, sx, sy, w, h, dx, dy, w, h, false, false, 0, tint, alpha)
    else
-      gfx.sspr_ex(sx, sy, w, h, dx, dy, w, h, false, false, 0, tint, 1)
+      gfx.sspr_ex(sx, sy, w, h, dx, dy, w, h, false, false, 0, tint, alpha)
    end
 end
 
-function View.image_center(name, y)
+---@param name string
+---@param y number
+---@param alpha number? from 0, invisible, to 1, the default
+function View.image_center(name, y, alpha)
    local w, h = gfx.img_size(name)
    if not w then return end
-   gfx.img_sspr(name, 0, 0, w, h, (FIELD.width - w) // 2, px(y))
+   gfx.img_sspr(name, 0, 0, w, h, (FIELD.width - w) // 2, px(y), alpha or 1)
 end
 
-function View.text(text, x, y, color)
-   gfx.text(text, px(x), px(y), color)
+---@param text string
+---@param x number
+---@param y number
+---@param color integer
+---@param alpha number? from 0, invisible, to 1, the default
+function View.text(text, x, y, color, alpha)
+   gfx.text(text, px(x), px(y), color, alpha or 1)
 end
 
 function View.text_width(text)
    return neko.measure_text(text)
 end
 
-function View.text_center(text, y, color, scale)
+---@param text string
+---@param y number
+---@param color integer
+---@param scale number?
+---@param alpha number? from 0, invisible, to 1, the default
+function View.text_center(text, y, color, scale, alpha)
    scale = scale or 1
    local w = neko.measure_text(text, scale)
-   gfx.text_ex(text, (FIELD.width - w) // 2, px(y), scale, 0, color, 1, 0)
+   gfx.text_ex(text, (FIELD.width - w) // 2, px(y), scale, 0, color, alpha or 1, 0)
 end
 
 -- Centres a line made of {text, color} parts.

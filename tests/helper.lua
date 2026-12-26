@@ -3,10 +3,9 @@ local Combat = require("src.combat")
 local Config = require("src.config")
 local GamePlay = require("src.scenes.game_play")
 local Enemy = require("src.enemy")
-local Hud = require("src.hud")
 local Input = require("src.input")
-local Player = require("src.player")
 local Powerup = require("src.powerup")
+local Sprites = require("src.sprites")
 local View = require("src.view")
 
 local Helper = {}
@@ -79,29 +78,89 @@ function Helper.with_patched(owner, replacements, run)
    if not ok then error(message, 0) end
 end
 
--- The frames of the ship that Player.draw shows now, none while it blinks.
-function Helper.drawn_frames(p)
-   local frames = {}
-   Helper.with_patched(View, {
-      sprite = function(_, frame) frames[#frames + 1] = frame or "none" end,
-   }, function() Player.draw(p) end)
-   return frames
+---@class DrawCall what one engine call draws, in field coordinates, with any shake included
+---@field call string the function's name in `gfx`
+---@field x number? centre of a circle, top left of anything else
+---@field y number?
+---@field w number?
+---@field h number?
+---@field r number?
+---@field text string?
+---@field sprite string? a name in Sprites.MAP
+---@field frame integer? the sprite's frame, counted from 0
+---@field image string? a name in images/
+---@field color integer? the tint of a sprite
+---@field alpha number
+
+---@type table<string, string[]> the parameters of each engine function that the scenes draw with
+local DRAWING = {
+   clear = {"color"},
+   text = {"text", "x", "y", "color", "alpha"},
+   text_ex = {"text", "x", "y", "scale", "rotation", "color", "alpha", "spacing"},
+   rect_fill = {"x", "y", "w", "h", "color", "alpha"},
+   circ_ex = {"x", "y", "r", "thickness", "color", "alpha"},
+   circ_fill = {"x", "y", "r", "color", "alpha"},
+   sspr_ex = {"sx", "sy", "sw", "sh", "x", "y", "w", "h", "flip_x", "flip_y", "rotation", "color", "alpha"},
+   img_sspr = {"image", "sx", "sy", "w", "h", "x", "y", "alpha"},
+   img_sspr_ex = {
+      "image", "sx", "sy", "sw", "sh", "x", "y", "w", "h", "flip_x", "flip_y", "rotation", "color", "alpha",
+   },
+}
+
+---@param sx number
+---@param sy number
+---@return string? name
+---@return integer? frame
+local function sprite_at(sx, sy)
+   for name, s in pairs(Sprites.MAP) do
+      local columns = (s.animated or name == "ship") and Sprites.FRAMES_PER_ROW or 1
+      local rows = name == "ship" and #Sprites.SHIP_TIPS or 1
+      local column, row = (sx - s.x) // s.step, (sy - s.y) // s.h
+      if column >= 0 and column < columns and row >= 0 and row < rows then
+         return name, row * Sprites.FRAMES_PER_ROW + column
+      end
+   end
 end
 
--- The texts that Hud.draw puts over the field, as {text, y}, from top to bottom.
--- The engine has no drawing functions outside _draw, so these stand in for them.
-function Helper.field_messages(game)
-   local messages = {}
-   local function text(value, x, y)
-      if x >= 0 and x < 320 then messages[#messages + 1] = {text = value, y = y} end
+---@param draw function a scene's `draw`, or any part of it
+---@return DrawCall[] calls in drawing order
+function Helper.record_draws(draw)
+   local calls = {}
+   local camera_x, camera_y = 0, 0
+   local replacements = {
+      camera = function(x, y) camera_x, camera_y = x or 0, y or 0 end,
+   }
+   for name, parameters in pairs(DRAWING) do
+      replacements[name] = function(...)
+         local call = {call = name}
+         for i, parameter in ipairs(parameters) do call[parameter] = (select(i, ...)) end
+         call.alpha = call.alpha or 1
+         if call.x then
+            call.x = call.x - camera_x + View.LEFT_PANEL.x
+            call.y = call.y - camera_y + View.LEFT_PANEL.y
+         end
+         if name == "sspr_ex" or name == "img_sspr_ex" then call.sprite, call.frame = sprite_at(call.sx, call.sy) end
+         calls[#calls + 1] = call
+      end
    end
-   local function nothing() end
-   Helper.with_patched(
-      gfx, {text = text, text_ex = text, rect_fill = nothing, sspr_ex = nothing, img_sspr_ex = nothing},
-      function() Hud.draw(game) end
-   )
-   table.sort(messages, function(a, b) return a.y < b.y end)
-   return messages
+   Helper.with_patched(gfx, replacements, function()
+      View.begin()
+      draw()
+   end)
+   return calls
+end
+
+---@param calls DrawCall[]
+---@param fields table<string, any> the values that a call must have
+---@return DrawCall[]
+function Helper.matching(calls, fields)
+   local found = {}
+   for _, call in ipairs(calls) do
+      local matches = true
+      for name, value in pairs(fields) do matches = matches and call[name] == value end
+      if matches then found[#found + 1] = call end
+   end
+   return found
 end
 
 function Helper.equal(actual, expected, what)

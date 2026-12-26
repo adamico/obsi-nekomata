@@ -1,4 +1,5 @@
 local Bullet = require("src.bullet")
+local Config = require("src.config")
 local GamePlay = require("src.scenes.game_play")
 local GameOver = require("src.scenes.game_over")
 local Leaderboard = require("src.leaderboard")
@@ -34,6 +35,16 @@ local function record_music(play)
    local tracks = {}
    H.with_patched(music, {loop = function(name) tracks[#tracks + 1] = name end}, play)
    return tracks
+end
+
+---@return DrawCall[] messages the texts over the field, from top to bottom
+local function field_messages()
+   local messages = {}
+   for _, call in ipairs(H.record_draws(GamePlay.draw)) do
+      if call.text and call.x >= 0 and call.x < Config.FIELD.width then messages[#messages + 1] = call end
+   end
+   table.sort(messages, function(a, b) return a.y < b.y end)
+   return messages
 end
 
 return {
@@ -191,7 +202,7 @@ return {
       equal(game.state, "boss_defeated")
       equal(game.score, 180 * 10 * 3)
       local shown = {}
-      for _, message in ipairs(H.field_messages(game)) do shown[message.text] = true end
+      for _, message in ipairs(field_messages()) do shown[message.text] = true end
       assert(shown["Bonus: 5400"], "the bonus is not shown")
       assert(shown["Time: 00:20"], "the time is not shown")
    end,
@@ -199,7 +210,7 @@ return {
    ["wave messages are in the vertical middle of the field"] = function()
       local LINE = 12 -- the height of the font
       local function check(what)
-         local messages = H.field_messages(State.game)
+         local messages = field_messages()
          local top, bottom = messages[1].y, messages[#messages].y + LINE
          assert(math.abs((top + bottom) / 2 - 120) <= 1, what.." goes from "..top.." to "..bottom)
       end

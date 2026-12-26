@@ -111,6 +111,7 @@ function Powerup.draw_shield(game)
    if not shield or not Player.is_on_field(game.player) then return end
    if shield.timers.duration < 1 and View.blink(12 / 60) then return end
    local x, y = View.position(shield)
+   View.circ_fill(x, y, shield.size, gfx.COLOR_GREEN, Config.POWERUPS.shield.alpha)
    View.circ(x, y, shield.size, gfx.COLOR_GREEN)
 end
 

@@ -283,8 +283,13 @@ function Combat.update_shockwaves(game)
    end
 end
 
+---@param game table
 function Combat.draw_shockwaves(game)
-   for _, wave in ipairs(game.shockwaves) do View.circ(wave.x, wave.y, wave.size, wave.color) end
+   for _, wave in ipairs(game.shockwaves) do
+      local alpha = util.lerp(SHOCKWAVES.first_alpha, SHOCKWAVES.last_alpha, wave.size / wave.max_size)
+      View.circ_fill(wave.x, wave.y, wave.size, wave.color, alpha)
+      View.circ(wave.x, wave.y, wave.size, wave.color)
+   end
 end
 
 return Combat
