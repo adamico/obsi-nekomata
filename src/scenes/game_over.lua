@@ -13,6 +13,7 @@ local BUTTON_DELAY = 0.75
 function GameOver.enter()
    Audio.stop_charge()
    Audio.music("game_over")
+   Stars.calm(State.sky)
    Score.end_run(State.game)
    State.end_screen = {
       rank = Leaderboard.add(State.records, State.game.score),

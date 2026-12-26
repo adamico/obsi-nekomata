@@ -9,6 +9,7 @@ local Player = require("src.player")
 local Powerup = require("src.powerup")
 local Score = require("src.score")
 local SlowMotion = require("src.slow_motion")
+local Stars = require("src.stars")
 local Timers = require("src.timers")
 local Vfx = require("src.vfx")
 local Waves = require("src.waves")
@@ -46,12 +47,15 @@ local machine = Fsm.new(
          clear_field(game)
          game.timers = {next_wave = Config.TRANSITION_DURATION}
          SlowMotion.trigger(game, "wave_clear")
+         Stars.rush(State.sky)
          Audio.music("wave_clear")
       end,
       combat = function(game, from)
          game.timers = {}
          if from == "boss_defeated" then Audio.stop_music() end
          game.wave += 1
+         Stars.calm(State.sky)
+         Stars.show_cycle(State.sky, Waves.cycle(game.wave))
          game.wave_time = 0
          game.formation_ready = false
          game.sway_x, game.sway_time = 0, 0
@@ -63,6 +67,7 @@ local machine = Fsm.new(
          game.timers = {next_wave = Config.CELEBRATION_DURATION, firework = Config.FIREWORK_INTERVAL}
          Audio.music("victory")
          Vfx.shake(15)
+         Stars.rush(State.sky)
       end,
    }
 )

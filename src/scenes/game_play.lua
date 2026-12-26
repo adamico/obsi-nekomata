@@ -13,6 +13,7 @@ local Stars = require("src.stars")
 local Vfx = require("src.vfx")
 local View = require("src.view")
 local WaveFsm = require("src.wave_fsm")
+local Waves = require("src.waves")
 
 local GamePlay = {}
 
@@ -60,6 +61,8 @@ end
 
 function GamePlay.enter()
    State.game = new_game(State.selected_wave)
+   Stars.rush(State.sky)
+   Stars.show_cycle(State.sky, Waves.cycle(State.selected_wave))
    Audio.music("get_ready")
 end
 
@@ -99,7 +102,8 @@ function GamePlay.draw()
    Vfx.draw_texts(game)
    Combat.draw_shockwaves(game)
    View.begin()
-   View.margins(PANEL_COLOR, gfx.COLOR_INDIGO)
+   View.margins(PANEL_COLOR)
+   Stars.draw_border(State.sky)
    Hud.draw(game)
 end
 

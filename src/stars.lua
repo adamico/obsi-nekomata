@@ -1,17 +1,30 @@
 local Config = require("src.config")
+local Timers = require("src.timers")
 local View = require("src.view")
 
 local Stars = {}
 
 local SKY, SCREEN = Config.SKY, View.SCREEN
-local TWINKLE = SKY.twinkle
+local TWINKLE, RUSH = SKY.twinkle, SKY.rush
+local NORMAL_SPEED = 1
 
----@type table<string, integer> by the `shade` of a layer in Config.SKY
-local COLORS = {dim = gfx.COLOR_INDIGO, bright = 30, white = gfx.COLOR_WHITE}
+---@type table<string, integer>[] colors by the `shade` of a layer in Config.SKY, one set for each Cycle in turn
+local PALETTES = {
+   {dim = gfx.COLOR_INDIGO, bright = 30, white = gfx.COLOR_WHITE},
+   {dim = 18, bright = 29, white = gfx.COLOR_WHITE},
+   {dim = 19, bright = 31, white = gfx.COLOR_WHITE},
+   {dim = 23, bright = gfx.COLOR_PEACH, white = gfx.COLOR_WHITE},
+   {dim = 28, bright = 27, white = gfx.COLOR_WHITE},
+}
 
 ---@class Sky
 ---@field distance number how far the ship has flown, in seconds at normal speed
 ---@field last_distance number the distance before the last step
+---@field speed number times the normal one
+---@field target_speed number
+---@field palette integer the Cycle's place in PALETTES
+---@field last_palette integer the one it fades from
+---@field timers {color_fade: number}
 
 ---@class Star
 ---@field x number from the left edge of the screen
@@ -40,14 +53,48 @@ local STARS = scatter()
 
 ---@return Sky
 function Stars.new()
-   return {distance = 0, last_distance = 0}
+   return {
+      distance = 0, last_distance = 0,
+      speed = NORMAL_SPEED, target_speed = NORMAL_SPEED,
+      palette = 1, last_palette = 1,
+      timers = {color_fade = 0},
+   }
+end
+
+---@param sky Sky
+function Stars.rush(sky)
+   sky.target_speed = RUSH.speed
+end
+
+---@param sky Sky
+function Stars.calm(sky)
+   sky.target_speed = NORMAL_SPEED
+end
+
+---@param sky Sky
+---@param cycle integer counted from 1
+function Stars.show_cycle(sky, cycle)
+   local palette = (cycle - 1) % #PALETTES + 1
+   if palette == sky.palette then return end
+   sky.last_palette, sky.palette = sky.palette, palette
+   sky.timers.color_fade = SKY.color_fade
+end
+
+---@param layer StarLayer
+---@param speed number of the sky
+---@return integer pixels
+local function streak_length(layer, speed)
+   return math.floor((speed - NORMAL_SPEED) * layer.speed * RUSH.streak)
 end
 
 ---@param sky Sky
 ---@param dt number
 function Stars.update(sky, dt)
+   Timers.update(sky, dt)
    sky.last_distance = sky.distance
-   sky.distance += dt
+   local duration = sky.target_speed > sky.speed and RUSH.build_up or RUSH.calm_down
+   sky.speed = util.approach(sky.speed, sky.target_speed, (RUSH.speed - NORMAL_SPEED) * dt / duration)
+   sky.distance += sky.speed * dt
 end
 
 ---@param sky Sky
@@ -68,19 +115,49 @@ function Stars.draw_backdrop()
    end
 end
 
+---@param x number
+---@param y number
+---@param height integer
+---@param streak integer
+---@param color integer
+---@param alpha number
+local function draw_star(x, y, height, streak, color, alpha)
+   if streak > 0 then View.rect_fill(x, y - streak, 1, streak, color, alpha * RUSH.streak_alpha) end
+   View.rect_fill(x, y, 1, height, color, alpha)
+end
+
 ---@param sky Sky
 function Stars.draw(sky)
    local distance = drawn_distance(sky)
+   local old_colors, colors = PALETTES[sky.last_palette], PALETTES[sky.palette]
+   local old_share = sky.timers.color_fade / SKY.color_fade
    for i, star in ipairs(STARS) do
       local layer = star.layer
-      local y = (star.y + distance * layer.speed) % (SCREEN.h + layer.height) - layer.height
+      local wrap = SCREEN.h + layer.height + streak_length(layer, RUSH.speed)
+      local y = (star.y + distance * layer.speed) % wrap - layer.height
+      local streak = streak_length(layer, sky.speed)
       local alpha = layer.alpha
       if star.twinkle_speed then
          local glow = 0.5 + 0.5 * math.sin(View.time() * star.twinkle_speed + i)
          alpha *= TWINKLE.lowest + (1 - TWINKLE.lowest) * glow
       end
-      View.rect_fill(SCREEN.x + star.x, SCREEN.y + y, 1, layer.height, COLORS[layer.shade], alpha)
+      local old_color, color = old_colors[layer.shade], colors[layer.shade]
+      local x = SCREEN.x + star.x
+      y += SCREEN.y
+      if old_share > 0 and old_color ~= color then
+         draw_star(x, y, layer.height, streak, old_color, alpha * old_share)
+         alpha *= 1 - old_share
+      end
+      draw_star(x, y, layer.height, streak, color, alpha)
    end
+end
+
+---Draws the field's border in the Cycle's color.
+---@param sky Sky
+function Stars.draw_border(sky)
+   local old_share = sky.timers.color_fade / SKY.color_fade
+   if old_share > 0 then View.border(PALETTES[sky.last_palette].dim) end
+   View.border(PALETTES[sky.palette].dim, 1 - old_share)
 end
 
 return Stars

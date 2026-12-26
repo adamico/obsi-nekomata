@@ -45,15 +45,22 @@ function View.clear(color)
    gfx.clear(color)
 end
 
--- Covers everything around the field and frames it. Draw it after the field, so
--- that whatever crosses the edge disappears behind it.
-function View.margins(color, frame_color)
+-- Covers everything around the field. Draw it after the field, so that whatever
+-- crosses the edge disappears behind it.
+function View.margins(color)
    for _, m in ipairs(MARGINS) do gfx.rect_fill(m.x, m.y, m.w, m.h, color) end
-   local w, h = FIELD.width + 2 * FRAME_WIDTH, FIELD.height + 2 * FRAME_WIDTH
-   gfx.rect_fill(-FRAME_WIDTH, -FRAME_WIDTH, w, FRAME_WIDTH, frame_color)
-   gfx.rect_fill(-FRAME_WIDTH, FIELD.height, w, FRAME_WIDTH, frame_color)
-   gfx.rect_fill(-FRAME_WIDTH, -FRAME_WIDTH, FRAME_WIDTH, h, frame_color)
-   gfx.rect_fill(FIELD.width, -FRAME_WIDTH, FRAME_WIDTH, h, frame_color)
+end
+
+---Draws the field's border, just outside it.
+---@param color integer
+---@param alpha number? from 0, invisible, to 1, the default
+function View.border(color, alpha)
+   local w = FIELD.width + 2 * FRAME_WIDTH
+   alpha = alpha or 1
+   gfx.rect_fill(-FRAME_WIDTH, -FRAME_WIDTH, w, FRAME_WIDTH, color, alpha)
+   gfx.rect_fill(-FRAME_WIDTH, FIELD.height, w, FRAME_WIDTH, color, alpha)
+   gfx.rect_fill(-FRAME_WIDTH, 0, FRAME_WIDTH, FIELD.height, color, alpha)
+   gfx.rect_fill(FIELD.width, 0, FRAME_WIDTH, FIELD.height, color, alpha)
 end
 
 local function px(v)
