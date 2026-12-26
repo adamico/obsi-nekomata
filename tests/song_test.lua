@@ -59,22 +59,26 @@ local function clear_wave()
 end
 
 return {
-   ["the Song starts quiet as the first Formation flies in, and gets the Wave's layers for the fight"] = function()
-      local layers = {
-         [1] = "waves_1", [3] = "waves_1", [4] = "waves_4", [6] = "waves_4", [7] = "waves_7", [9] = "waves_7",
-         [11] = "waves_1", [15] = "waves_4", [29] = "waves_7",
+   ["each Cycle's Song starts quiet as a Formation flies in, and gets the Wave's layers for the fight"] = function()
+      local fights = {
+         [1] = "combat_1 waves_1", [3] = "combat_1 waves_1", [4] = "combat_1 waves_4", [6] = "combat_1 waves_4",
+         [7] = "combat_1 waves_7", [9] = "combat_1 waves_7",
+         [11] = "combat_2 waves_1", [13] = "combat_2 waves_1", [14] = "combat_2 waves_4", [16] = "combat_2 waves_4",
+         [17] = "combat_2 waves_7", [19] = "combat_2 waves_7",
+         [21] = "combat_3 waves_1", [23] = "combat_3 waves_1", [24] = "combat_3 waves_4", [26] = "combat_3 waves_4",
+         [27] = "combat_3 waves_7", [29] = "combat_3 waves_7",
+         [31] = "combat_1 waves_1", [44] = "combat_2 waves_4",
       }
-      for wave in pairs(layers) do
+      for wave, fight in pairs(fights) do
+         local quiet = "song.play "..fight:match("%S+").." quiet"
          H.start_wave(wave)
          local fly_in = record_music(function() step(1) end)
-         assert(fly_in:match("song.play combat_1 quiet$"), "wave "..wave.." flies in: "..fly_in)
-      end
-      for wave, section in pairs(layers) do
+         assert(fly_in:match(quiet.."$"), "wave "..wave.." flies in: "..fly_in)
          local music = record_music(function()
             H.start_wave(wave)
             play_until_fight()
          end)
-         assert(music:match("song.play combat_1 quiet, song.jump combat_1 "..section.."$"), "wave "..wave..": "..music)
+         assert(music:match(quiet..", song.jump "..fight.."$"), "wave "..wave..": "..music)
       end
    end,
 
@@ -191,12 +195,16 @@ return {
    end,
 
    ["the rows of a combat Song are one bar long, with four steps a beat on the kick's track"] = function()
-      local data = require("songs.combat_1")
-      for index, row in ipairs(data.rows) do
-         local phrase = data.phrases[data.chains[row[2]][1]]
-         equal(phrase.steps_per_beat, 4, "steps per beat of row "..index)
+      for _, song_name in ipairs({"combat_1", "combat_2", "combat_3"}) do
+         local data = require("songs."..song_name)
+         for index, row in ipairs(data.rows) do
+            local phrase = data.phrases[data.chains[row[2]][1]]
+            equal(phrase.steps_per_beat, 4, song_name.." steps per beat of row "..index)
+         end
+         for name, phrase in pairs(data.phrases) do
+            equal(#phrase.steps, 4 * phrase.steps_per_beat, song_name.." "..name)
+         end
+         for name, chain in pairs(data.chains) do equal(#chain, 1, song_name.." "..name) end
       end
-      for name, phrase in pairs(data.phrases) do equal(#phrase.steps, 4 * phrase.steps_per_beat, name) end
-      for name, chain in pairs(data.chains) do equal(#chain, 1, name) end
    end,
 }
