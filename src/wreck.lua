@@ -58,7 +58,7 @@ end
 function Wreck.draw(game)
    local wreck = game.wreck
    if not wreck then return end
-   if View.blink(CONFIG.flash_period) then
+   if View.blink(CONFIG.flash_period, CONFIG.duration - wreck.timers.burst) then
       View.sprite(wreck.sprite, wreck.frame, wreck.x, wreck.y, "silhouette", gfx.COLOR_PEACH, CONFIG.alpha)
    else
       View.sprite(wreck.sprite, wreck.frame, wreck.x, wreck.y, nil, nil, CONFIG.alpha)

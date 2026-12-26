@@ -276,8 +276,11 @@ end
 
 -- True for the first half of every period, in seconds. Steps of 1/60 don't add up
 -- exactly, so a time just short of a new period counts as in it.
-function View.blink(period)
-   return (State.time + 1e-6) % period < period / 2
+---@param period number
+---@param time number? the game's time by default
+---@return boolean
+function View.blink(period, time)
+   return ((time or State.time) + 1e-6) % period < period / 2
 end
 
 return View

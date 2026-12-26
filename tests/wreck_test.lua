@@ -163,19 +163,24 @@ return {
       equal(#boss_draws(), 1, "sprites of the wreck")
    end,
 
-   ["the wreck flashes pale, no faster than three times a second"] = function()
-      local _, boss = start_fight()
-      shoot(boss)
-      local flashes, lit = {}, false
-      for i = 1, DESTRUCTION_STEPS do
-         local flash = boss_draws()[1].image == "silhouette"
-         if flash and not lit then flashes[#flashes + 1] = i end
-         lit = flash
-         step(1)
-      end
-      assert(#flashes >= 3, #flashes.." flashes")
-      for i = 2, #flashes do
-         assert(flashes[i] - flashes[i - 1] >= 20, "a flash "..flashes[i] - flashes[i - 1].." steps after another")
+   ["the wreck flashes pale, no more than three times in any second, whenever the Boss dies"] = function()
+      for start = 0, 20 do
+         local _, boss = start_fight()
+         State.time = start / 60
+         shoot(boss)
+         local flashes, lit = {}, false
+         for i = 1, DESTRUCTION_STEPS do
+            local flash = boss_draws()[1].image == "silhouette"
+            if flash and not lit then flashes[#flashes + 1] = i end
+            lit = flash
+            step(1)
+         end
+         local what = " when the Boss dies in step "..start
+         assert(#flashes >= 3, #flashes.." flashes"..what)
+         for i = 2, #flashes do
+            local gap = flashes[i] - flashes[i - 1]
+            assert(gap >= 20, "a flash "..gap.." steps after another"..what)
+         end
       end
    end,
 }
