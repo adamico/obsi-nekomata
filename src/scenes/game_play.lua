@@ -64,6 +64,7 @@ end
 
 function GamePlay.update(dt)
    local game = State.game
+   Stars.update(State.sky, dt)
    remember_places(game)
    SlowMotion.update(game, dt)
    Player.update(game.player, State.input.samples, game.time_scale.ship)
@@ -82,10 +83,9 @@ end
 
 function GamePlay.draw()
    local game = State.game
-   View.clear(PANEL_COLOR)
-   View.rect_fill(0, 0, Config.FIELD.width, Config.FIELD.height, gfx.COLOR_DARK_BLUE)
+   Stars.draw_backdrop()
    if game.shake then View.offset(game.shake.x, game.shake.y) end
-   Stars.draw()
+   Stars.draw(State.sky)
    Vfx.draw_particles(game)
    Powerup.draw_shield(game)
    Player.draw_fx(game.player)

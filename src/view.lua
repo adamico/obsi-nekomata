@@ -18,6 +18,9 @@ local FRAME_WIDTH = 2 -- just outside the field
 View.LEFT_PANEL = {x = -LEFT, y = -TOP, w = LEFT, h = SCREEN.height}
 View.RIGHT_PANEL = {x = FIELD.width, y = -TOP, w = LEFT, h = SCREEN.height}
 
+---@type {x: integer, y: integer, w: integer, h: integer} the whole screen, in field coordinates
+View.SCREEN = {x = -LEFT, y = -TOP, w = SCREEN.width, h = SCREEN.height}
+
 local MARGINS = {
    View.LEFT_PANEL,
    View.RIGHT_PANEL,

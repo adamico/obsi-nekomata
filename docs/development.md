@@ -24,7 +24,8 @@ How the code, the art and the saves are laid out. Read it before changing them.
   `effect.screen_shake`: it moves the panels too
 - `src/hud.lua`: the side panels and the wave messages
 - `src/sprites.lua`: where each sprite is on `sprites.png`
-- `src/stars.lua`: the background
+- `src/stars.lua`: the sky, which every scene steps and draws over the whole screen. Star
+  positions follow from the distance in `State.sky`, so it carries on between scenes
 - `src/scenes/`: title, game play, game over
 - `tools/bake_sheets.py`: regenerates the recolored sheets from `sprites.png`
 - `tests/helper.lua`: steps the game, and `record_draws` lists what a scene draws. A
