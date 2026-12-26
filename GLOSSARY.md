@@ -65,6 +65,10 @@ An **Enemy** that stores player shots, then spits them back.
 **Elite**:
 A stronger variant of a **Shooter**, **Diver**, **Reflector** or **Absorber**.
 
+**Attack Warning**:
+The blinking of an **Enemy** that is about to shoot or dive.
+_Avoid_: Warning on its own, which could also mean too much **Heat** or a **Charge** about to burn out
+
 **Boss**:
 The single large **Enemy** that ends a **Cycle**.
 
