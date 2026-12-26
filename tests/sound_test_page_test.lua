@@ -60,8 +60,8 @@ end
 
 return {
    ["there is a button for each sound and piece of music, an intro sharing the one of its loop"] = function()
-      with_page({sounds = {"hit", "shot"}, music = {"boss", "victory", "victory_intro"}, songs = {}}, function(page)
-         equal(labels(page), "boss, victory, hit, shot")
+      with_page({sounds = {"hit", "shot"}, music = {"game_over", "game_over_intro", "title"}, songs = {}}, function(page)
+         equal(labels(page), "game_over, title, hit, shot")
       end)
    end,
 
@@ -82,13 +82,13 @@ return {
    end,
 
    ["music with an intro goes on to its loop"] = function()
-      with_page({sounds = {}, music = {"victory", "victory_intro"}, songs = {}}, function(page)
+      with_page({sounds = {}, music = {"game_over", "game_over_intro"}, songs = {}}, function(page)
          local calls = H.record_sounds(function()
-            press(page, "victory")
+            press(page, "game_over")
             for _ = 1, 7 do Page.update(page, 1) end
          end)
-         equal(H.count_calls(calls, "music.play", "victory_intro"), 1, "intros")
-         equal(H.count_calls(calls, "music.loop", "victory"), 1, "loops")
+         equal(H.count_calls(calls, "music.play", "game_over_intro"), 1, "intros")
+         equal(H.count_calls(calls, "music.loop", "game_over"), 1, "loops")
       end)
    end,
 
@@ -114,15 +114,15 @@ return {
    end,
 
    ["one piece of music plays at a time"] = function()
-      with_page({sounds = {}, music = {"boss"}, songs = {"day", "night"}}, function(page)
+      with_page({sounds = {}, music = {"title"}, songs = {"day", "night"}}, function(page)
          local calls = H.record_sounds(function()
             press(page, "night 1 quiet")
             press(page, "day 1 quiet")
-            press(page, "boss")
+            press(page, "title")
          end)
          equal(H.count_calls(calls, "song.stop", "night"), 1, "stops of the first song")
          equal(H.count_calls(calls, "song.stop", "day"), 1, "stops of the second song")
-         equal(calls[#calls].name, "boss", "last start")
+         equal(calls[#calls].name, "title", "last start")
          calls = H.record_sounds(function() press(page, "day 1 quiet") end)
          equal(H.count_calls(calls, "music.stop"), 1, "stops of the recording")
       end)

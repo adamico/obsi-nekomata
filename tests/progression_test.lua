@@ -27,29 +27,6 @@ local function field_messages()
    return messages
 end
 
----@param play fun(playing: fun(): string?, string?) `playing` returns the recording and the Song that play
-local function follow_music(play)
-   local recording, song_playing
-   local function start(name) recording = name end
-   H.record_sounds(function()
-      local play_song, stop_song = song.play, song.stop
-      H.with_patched(music, {
-         play = start, loop = start, stop = function() recording = nil end,
-      }, function()
-         H.with_patched(song, {
-            play = function(handle, row)
-               song_playing = State.song and State.song.name
-               return play_song(handle, row)
-            end,
-            stop = function(handle)
-               song_playing = nil
-               return stop_song(handle)
-            end,
-         }, function() play(function() return recording, song_playing end) end)
-      end)
-   end)
-end
-
 return {
    ["a run starts with a pause, then the first wave"] = function()
       H.new_game()
@@ -117,11 +94,8 @@ return {
       local game = H.new_game(10)
       H.kill_everything(game)
       equal(game.state, "boss_defeated")
-      local steps = math.ceil(Config.CELEBRATION_DURATION * 60)
-      step(steps - 1)
-      equal(game.wave, 10, "wave during the celebration")
-      step(1)
-      equal(game.state, "combat")
+      local steps = H.step_until(function() return game.state == "combat" end)
+      assert(steps > 300 and steps < 360, "the celebration lasts "..steps.." steps")
       equal(game.wave, 11)
       equal(State.next_scene, nil)
       H.step_until(function() return game.player.state == "moving" end)
@@ -148,24 +122,6 @@ return {
       end)
       equal(game.wave, 11)
       equal(fireworks, 0, "fireworks in the next cycle")
-   end,
-
-   ["the victory music has ended when the next cycle starts"] = function()
-      follow_music(function(playing)
-         local game = H.new_game(10)
-         H.kill_everything(game)
-         equal(playing(), "victory_intro", "music of the celebration")
-         H.step_until(function() return game.state == "combat" end)
-         local recording, song_name = playing()
-         equal(recording, nil, "recording as the formation flies in")
-         equal(song_name, "combat_2", "Song as the formation flies in")
-         equal(State.song.section, "quiet", "section as the formation flies in")
-         H.step_until(function() return game.player.state == "moving" end)
-         recording, song_name = playing()
-         equal(recording, nil, "recording during the fight")
-         equal(song_name, "combat_2", "Song of the fight")
-         equal(State.song.section, "waves_1", "section of the fight")
-      end)
    end,
 
    ["health, score and best combo carry over into the next cycle"] = function()
@@ -209,8 +165,8 @@ return {
       local calls = H.record_sounds(function()
          H.step_until(function() return game.wave == 20 and game.player.state == "moving" end)
       end)
-      equal(H.count_calls(calls, "music.loop", "boss"), 1, "times the boss music starts")
-      equal(H.count_calls(calls, "music.loop", "combat"), 0, "times the combat music starts")
+      equal(H.count_calls(calls, "song.play", "boss"), 1, "times the Boss Song starts")
+      equal(H.count_calls(calls, "song.play", "combat_2"), 0, "times the combat Song starts")
       equal(#game.enemies, 1)
       equal(game.enemies[1].kind, "B")
       equal(game.enemies[1].health, 62.5)

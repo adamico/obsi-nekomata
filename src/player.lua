@@ -152,7 +152,7 @@ end
 ---@param wave integer
 local function start_fight_music(wave)
    if Waves.is_boss(wave) then
-      Audio.music("boss")
+      Audio.play_song("boss", "steady")
    else
       Audio.play_song(Waves.song(wave), Waves.song_section(wave))
    end

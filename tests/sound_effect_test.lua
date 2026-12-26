@@ -126,7 +126,7 @@ end
 local MADE_BY_THE_SYNTH = {
    "shot", "hit", "kill",
    "charging", "charge_ready", "charged_shot", "rapid_shot", "pierce_shot", "burnout", "player_hit",
-   "settle", "reflect", "absorb", "absorber_burst", "elite_absorber_burst",
+   "settle", "reflect", "absorb", "absorber_burst", "elite_absorber_burst", "boss_explosion",
    "powerup_drop", "powerup", "best_combo", "firework",
 }
 

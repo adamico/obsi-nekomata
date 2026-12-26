@@ -36,7 +36,7 @@ How the code, the art and the saves are laid out. Read it before changing them.
   damage, by the stages in `Config.BOSS_STAGES`. The shudder moves the drawing only
 - `src/wreck.lua`: the beaten Boss, in `game.wreck` until its final burst. It's no longer an
   Enemy, and the wave machine waits in `boss_exploding` until the burst calls
-  `WaveFsm.celebrate`
+  `WaveFsm.end_explosion`
 - `src/hud.lua`: the side panels and the wave messages
 - `src/sprites.lua`: where each sprite is on `sprites.png`
 - `src/stars.lua`: the sky, which every scene steps and draws over the whole screen. Star
@@ -141,6 +141,9 @@ are in `instruments/`, with names that start with `song_`, and only Songs and Ji
 - A combat Song has the sections `quiet`, `waves_1`, `waves_4` and `waves_7`. Each row is
   one bar long, because a Song changes section when a row ends. Its second track, the kick, has
   four steps a beat in every row: `Audio.play_on_beat` reads the beat there.
+- The Boss Song has the sections `steady` and `frantic`, with the same riff, bass and chords. It
+  moves to `frantic` at half the Boss's health (`Audio.move_song`). Its rows are one bar long too.
+  `song_riff` plays the riff.
 - When a Wave is cleared, the Song starts again in `quiet` on its next beat, together with the
   wave clear Jingle. `song.play` does nothing to a Song that plays, and a stopped handle is dead,
   so the module stops the Song and compiles it again.
@@ -158,7 +161,9 @@ A Jingle is a file like a Song's, without loops: it plays once.
   it down, because a song's clock stands still where there is no sound. Don't use `TPO` or `HOP`
   steps in a Jingle: the count doesn't know them.
 - A Jingle without a Song lasts less than the time until what follows it: 2 seconds for get
-  ready and wave clear (`Config.TRANSITION_DURATION`).
+  ready and wave clear (`Config.TRANSITION_DURATION`), and 0.88 seconds for the Boss warning, from
+  the Boss's arrival to the start of the fight. Only victory can have any length: the next Cycle
+  waits for its end.
 - `song_fanfare` is the lead for Jingles, 10 dB louder than `song_lead`.
 
 ## Sound test page
