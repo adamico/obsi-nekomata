@@ -57,7 +57,7 @@ end
 local function alphas_until_gone(fields)
    local alphas = {}
    for _ = 1, 120 do
-      local draws = H.matching(H.record_draws(GamePlay.draw), fields)
+      local draws = H.drawn(fields)
       if #draws == 0 then return alphas end
       equal(#draws, 1, "drawn at once")
       alphas[#alphas + 1] = draws[1].alpha
@@ -78,7 +78,7 @@ end
 ---@param y number
 ---@return DrawCall[] translucent circles centred there, in drawing order
 local function light_at(x, y)
-   local circles = H.matching(H.record_draws(GamePlay.draw), {
+   local circles = H.drawn({
       call = "circ_fill", x = math.floor(x), y = math.floor(y),
    })
    local light = {}
@@ -92,11 +92,7 @@ end
 ---@param y number
 ---@return DrawCall? widest translucent circle centred there
 local function halo_at(x, y)
-   local widest
-   for _, circle in ipairs(light_at(x, y)) do
-      if not widest or circle.r > widest.r then widest = circle end
-   end
-   return widest
+   return H.widest(light_at(x, y))
 end
 
 return {
@@ -129,6 +125,36 @@ return {
       assert(halo_at(124, 100).alpha > halo_at(106, 100).alpha, "a Charged Shot's halo isn't stronger")
    end,
 
+   ["the light of shots is under Enemies, powerups and the ship, and their cores are over them"] = function()
+      local game = H.new_game()
+      local p = game.player
+      H.place("p", "still", p.x, p.y)
+      Powerup.spawn(p.x, p.y, "piercing")
+      local shot_y = p.y - 3
+      for _, owner in ipairs({"player", "enemy"}) do
+         for _, kind in ipairs({"normal", "charged", "rapid_fire", "piercing"}) do
+            game.bullets = {}
+            Bullet.spawn(p.x, shot_y, kind, owner)
+            local first_thing, last_thing, last_light, core = math.huge, 0, 0, 0
+            local colors = {[gfx.COLOR_BLUE] = true, [gfx.COLOR_RED] = true, [gfx.COLOR_ORANGE] = true}
+            for i, draw in ipairs(H.record_draws(GamePlay.draw)) do
+               local over_field = draw.x and draw.x >= 0 and draw.x < Config.FIELD.width
+               if draw.sprite and over_field then
+                  first_thing, last_thing = math.min(first_thing, i), math.max(last_thing, i)
+               elseif draw.call == "circ_fill" and draw.alpha < 1 and colors[draw.color] then
+                  last_light = i
+               elseif draw.call == "circ_fill" and draw.alpha == 1 and draw.y == shot_y and core == 0 then
+                  core = i
+               end
+            end
+            local what = kind.." shot of the "..owner
+            assert(last_light > 0, "no light around a "..what)
+            assert(last_light < first_thing, "the light covers something, for a "..what)
+            assert(core > last_thing, "something covers the core of a "..what)
+         end
+      end
+   end,
+
    ["only the player's shots leave a trail, along their own direction"] = function()
       local directions = {{0, -180}, {90, -120}, {-120, -90}}
       for _, kind in ipairs({"normal", "charged", "rapid_fire", "piercing"}) do
@@ -138,7 +164,7 @@ return {
                local shot = Bullet.spawn(160, 100, kind, owner)
                shot.vx, shot.vy = direction[1], direction[2]
                local trail = {}
-               for _, circle in ipairs(H.matching(H.record_draws(GamePlay.draw), {call = "circ_fill"})) do
+               for _, circle in ipairs(H.drawn({call = "circ_fill"})) do
                   if circle.x ~= 160 or circle.y ~= 100 then trail[#trail + 1] = circle end
                end
                local what = kind.." shot of the "..owner
@@ -146,7 +172,8 @@ return {
                for i, circle in ipairs(trail) do
                   local dx, dy = 160 - circle.x, 100 - circle.y
                   assert(dx * shot.vx + dy * shot.vy > 0, "it isn't behind a "..what)
-                  local off_line = math.abs(dx * shot.vy - dy * shot.vx) / util.vec_dist({x = 0, y = 0}, {x = shot.vx, y = shot.vy})
+                  local speed = math.sqrt(shot.vx ^ 2 + shot.vy ^ 2)
+                  local off_line = math.abs(dx * shot.vy - dy * shot.vx) / speed
                   assert(off_line <= 1.5, "it leaves the path of a "..what)
                   assert(circle.alpha < 1, "it is solid behind a "..what)
                   assert(circle.r < shot.size, "it is wider than a "..what)
@@ -250,7 +277,7 @@ return {
       while game.shield do
          local x, y = View.position(game.shield)
          local place = {x = math.floor(x), y = math.floor(y), r = SHIELD_RADIUS}
-         local circles = H.matching(H.record_draws(GamePlay.draw), place)
+         local circles = H.drawn(place)
          if #circles == 0 then
             hidden = hidden + 1
             assert(game.shield.timers.duration < 1, "it blinks too early")
@@ -283,7 +310,7 @@ return {
          shots[#shots + 1] = Bullet.spawn(i * 30, 180, kind, "enemy")
       end
 
-      local solid = H.matching(H.record_draws(GamePlay.draw), {alpha = 1})
+      local solid = H.drawn({alpha = 1})
       equal(#H.matching(solid, {sprite = "ship"}), 1, "solid ships")
       for _, kind in ipairs(kinds) do equal(#H.matching(solid, {sprite = kind}), 1, "solid enemies of kind "..kind) end
       for _, shot in ipairs(shots) do

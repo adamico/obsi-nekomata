@@ -100,7 +100,13 @@ end
 ---@param sky Sky
 ---@return number distance at this point between the last two steps
 local function drawn_distance(sky)
-   return sky.last_distance + (sky.distance - sky.last_distance) * State.step_progress
+   return util.lerp(sky.last_distance, sky.distance, State.step_progress)
+end
+
+---@param sky Sky
+---@return number share of the last Cycle's color still showing
+local function last_color_share(sky)
+   return sky.timers.color_fade / SKY.color_fade
 end
 
 ---Fills the screen with the dark sky behind the stars.
@@ -108,7 +114,7 @@ function Stars.draw_backdrop()
    View.clear(gfx.COLOR_BLACK)
    local bands = SCREEN.h // SKY.band_height
    for i = 0, bands - 1 do
-      local alpha = SKY.top_alpha + (SKY.bottom_alpha - SKY.top_alpha) * i / (bands - 1)
+      local alpha = util.lerp(SKY.top_alpha, SKY.bottom_alpha, i / (bands - 1))
       View.rect_fill(
          SCREEN.x, SCREEN.y + i * SKY.band_height, SCREEN.w, SKY.band_height, gfx.COLOR_DARK_BLUE, alpha
       )
@@ -130,7 +136,7 @@ end
 function Stars.draw(sky)
    local distance = drawn_distance(sky)
    local old_colors, colors = PALETTES[sky.last_palette], PALETTES[sky.palette]
-   local old_share = sky.timers.color_fade / SKY.color_fade
+   local old_share = last_color_share(sky)
    for i, star in ipairs(STARS) do
       local layer = star.layer
       local wrap = SCREEN.h + layer.height + streak_length(layer, RUSH.speed)
@@ -139,7 +145,7 @@ function Stars.draw(sky)
       local alpha = layer.alpha
       if star.twinkle_speed then
          local glow = 0.5 + 0.5 * math.sin(View.time() * star.twinkle_speed + i)
-         alpha *= TWINKLE.lowest + (1 - TWINKLE.lowest) * glow
+         alpha *= util.lerp(TWINKLE.lowest, 1, glow)
       end
       local old_color, color = old_colors[layer.shade], colors[layer.shade]
       local x = SCREEN.x + star.x
@@ -152,10 +158,17 @@ function Stars.draw(sky)
    end
 end
 
+---Fills the screen with the dark sky and its stars.
+---@param sky Sky
+function Stars.draw_sky(sky)
+   Stars.draw_backdrop()
+   Stars.draw(sky)
+end
+
 ---Draws the field's border in the Cycle's color.
 ---@param sky Sky
 function Stars.draw_border(sky)
-   local old_share = sky.timers.color_fade / SKY.color_fade
+   local old_share = last_color_share(sky)
    if old_share > 0 then View.border(PALETTES[sky.last_palette].dim) end
    View.border(PALETTES[sky.palette].dim, 1 - old_share)
 end

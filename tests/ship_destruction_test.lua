@@ -8,40 +8,21 @@ local Player = require("src.player")
 local Powerup = require("src.powerup")
 local SlowMotion = require("src.slow_motion")
 local H = require("tests.helper")
-local equal, near, step = H.equal, H.near, H.step
+local equal, near, step, lose_ship = H.equal, H.near, H.step, H.lose_ship
 
-local DESTRUCTION_STEPS = 66
+local SHIP_BREAKUP_STEPS = 66
 local SLOWED = 0.35
-
----@param game table
----@param held boolean? whether the button is down
-local function lose_ship(game, held)
-   game.player.health = 1
-   Bullet.spawn(game.player.x, game.player.y, "normal", "enemy")
-   step(1, held)
-end
 
 ---@return DrawCall[]
 local function ship_draws()
-   return H.matching(H.record_draws(GamePlay.draw), {sprite = "ship"})
-end
-
----@param game table
----@param owner string
----@return integer
-local function count_shots(game, owner)
-   local count = 0
-   for _, bullet in ipairs(game.bullets) do
-      if bullet.owner == owner then count = count + 1 end
-   end
-   return count
+   return H.drawn({sprite = "ship"})
 end
 
 return {
    ["the game over screen comes 1.1 seconds after the last hit"] = function()
       lose_ship(H.new_game())
       equal(State.game.state, "ship_destroyed")
-      step(DESTRUCTION_STEPS - 1)
+      step(SHIP_BREAKUP_STEPS - 1)
       equal(State.next_scene, nil, "scene before the end")
       step(1)
       equal(State.next_scene, "game_over")
@@ -55,13 +36,13 @@ return {
       local powerup = Powerup.spawn(20, 100, "health")
       Combat.shockwave(100, 100, 200)
       local dive_speed = 96
-      for i = 1, DESTRUCTION_STEPS do
+      for i = 1, SHIP_BREAKUP_STEPS do
          step(1)
          near(shot.y, 20 + 3 * SLOWED * i, "shot in step "..i)
          near(enemy.y, dive_speed / 60 * SLOWED * i, "enemy in step "..i)
          near(game.shockwaves[#game.shockwaves].size, 4 * SLOWED * i, "shockwave in step "..i)
       end
-      near(powerup.y, 100 - DESTRUCTION_STEPS * SLOWED, "powerup")
+      near(powerup.y, 100 - SHIP_BREAKUP_STEPS * SLOWED, "powerup")
    end,
 
    ["a slow motion that is already running gives way to the destruction's"] = function()
@@ -71,14 +52,14 @@ return {
          step(2)
          lose_ship(game)
          local shot = Bullet.spawn(250, 20, "normal", "enemy")
-         step(DESTRUCTION_STEPS)
-         near(shot.y, 20 + 3 * SLOWED * DESTRUCTION_STEPS, name)
+         step(SHIP_BREAKUP_STEPS)
+         near(shot.y, 20 + 3 * SLOWED * SHIP_BREAKUP_STEPS, name)
       end
    end,
 
    ["a new run after the destruction starts at full speed"] = function()
       lose_ship(H.new_game())
-      step(DESTRUCTION_STEPS)
+      step(SHIP_BREAKUP_STEPS)
       GamePlay.enter()
       local shot = Bullet.spawn(250, 20, "normal", "enemy")
       step(1)
@@ -99,7 +80,7 @@ return {
       H.place("k", "waiting", p.x, p.y)
       local powerup = Powerup.spawn(p.x, p.y, "health")
       local score = game.score
-      step(DESTRUCTION_STEPS)
+      step(SHIP_BREAKUP_STEPS)
       equal(enemy.health, 1, "the enemy's health")
       equal(#game.enemies, 2, "enemies")
       equal(powerup.dead, nil, "the powerup")
@@ -134,8 +115,8 @@ return {
             e.step = behavior_step
             e.warned = true
             e.stored = kind == "a" and 2 or 0
-            step(DESTRUCTION_STEPS)
-            equal(count_shots(game, "enemy"), 0, "shots of "..kind.." in step "..behavior_step)
+            step(SHIP_BREAKUP_STEPS)
+            equal(H.count_shots(game, "enemy"), 0, "shots of "..kind.." in step "..behavior_step)
             equal(#game.enemies, 1, "enemies with "..kind)
             equal(e.state, "active", kind)
          end
@@ -146,7 +127,7 @@ return {
       local game = H.new_game()
       lose_ship(game)
       game.spawn_queue = {{kind = "p", row = 0, col = 0, entry = "from_top", timers = {delay = 0.01}}}
-      step(DESTRUCTION_STEPS)
+      step(SHIP_BREAKUP_STEPS)
       equal(#game.enemies, 0, "enemies")
       equal(game.wave, 1)
       equal(game.state, "ship_destroyed")
@@ -158,7 +139,7 @@ return {
       local e = H.place("p", "active", 60, 60)
       lose_ship(game)
       local x = e.x
-      step(DESTRUCTION_STEPS)
+      step(SHIP_BREAKUP_STEPS)
       assert(math.abs(e.x - x) > 0.5, "the enemy stands still")
    end,
 
@@ -173,7 +154,7 @@ return {
       step(42, true)
       equal(game.player.x, x)
       equal(game.player.dir, dir)
-      equal(count_shots(game, "player"), 0, "shots")
+      equal(H.count_shots(game, "player"), 0, "shots")
       equal(State.charge_sound, nil, "charge sound")
    end,
 
@@ -186,21 +167,29 @@ return {
          step(1)
          equal(#game.enemies, 0, "enemies")
          equal(game.state, "ship_destroyed")
-         step(DESTRUCTION_STEPS)
+         step(SHIP_BREAKUP_STEPS)
          equal(State.next_scene, "game_over")
          equal(State.records.max_wave, 1, "unlocked wave")
       end
    end,
 
-   ["a ship lost while it leaves after a wave is destroyed too"] = function()
-      local game = H.new_game()
-      game.spawn_queue = {}
-      step(2)
-      equal(game.state, "transition")
-      lose_ship(game)
-      step(DESTRUCTION_STEPS)
-      equal(State.next_scene, "game_over")
-      equal(game.wave, 1)
+   ["nothing can hit a ship that leaves after a wave, nor its shield"] = function()
+      for _, powerups in ipairs({{}, {"shield"}}) do
+         local game = H.new_game()
+         H.arm(game, powerups)
+         game.player.health = 1
+         game.spawn_queue = {}
+         step(2)
+         equal(game.player.state, "exiting")
+         Bullet.spawn(game.player.x, game.player.y, "normal", "enemy")
+         Combat.shockwave(game.player.x, game.player.y, 40)
+         H.place("k", "diving", game.player.x, game.player.y)
+         step(20)
+         equal(game.player.health, 1, "health")
+         equal(game.shield ~= nil, #powerups > 0, "a shield")
+         equal(game.state, "transition")
+         equal(State.next_scene, nil)
+      end
    end,
 
    ["the ship breaks into 9 fading pieces of its own frame, and isn't drawn whole"] = function()
@@ -211,7 +200,7 @@ return {
       equal(game.player.state, "charging")
       lose_ship(game, true)
       local alpha = 1
-      for i = 0, DESTRUCTION_STEPS do
+      for i = 0, SHIP_BREAKUP_STEPS do
          local draws = ship_draws()
          equal(#draws, 9, "pieces in step "..i)
          for _, piece in ipairs(draws) do
@@ -220,7 +209,7 @@ return {
             assert(piece.alpha < alpha, "too solid in step "..i)
          end
          alpha = draws[1].alpha
-         if i < DESTRUCTION_STEPS then step(1) end
+         if i < SHIP_BREAKUP_STEPS then step(1) end
       end
    end,
 
@@ -230,7 +219,7 @@ return {
       game.shockwaves, game.shake = {}, nil
       ---@return DrawCall[]
       local function bursts()
-         return H.matching(H.record_draws(GamePlay.draw), {
+         return H.drawn({
             call = "circ_fill", x = math.floor(game.player.x), y = game.player.y,
          })
       end
@@ -243,7 +232,7 @@ return {
          assert(circle.r > first[i].r, "a burst that doesn't grow")
          assert(circle.alpha < first[i].alpha and first[i].alpha < 1, "a burst that doesn't fade")
       end
-      step(DESTRUCTION_STEPS - 10)
+      step(SHIP_BREAKUP_STEPS - 10)
       equal(#bursts(), 0, "bursts left")
    end,
 
@@ -273,7 +262,7 @@ return {
          lose_ship(game)
          equal(State.records.scores[1], 700, "best score")
          equal(saves, 1, "saves at the last hit")
-         step(DESTRUCTION_STEPS)
+         step(SHIP_BREAKUP_STEPS)
          GameOver.enter()
          equal(saves, 1, "saves in the end")
          equal(State.records.scores[2], 0, "second score")

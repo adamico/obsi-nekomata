@@ -2,6 +2,7 @@ local Config = require("src.config")
 local Player = require("src.player")
 local H = require("tests.helper")
 local equal, step = H.equal, H.step
+local SHAPES = H.SHIP_SHAPES
 
 ---@return DrawCall[]
 local function ship_parts(game)
@@ -66,13 +67,6 @@ local function assert_joined(game, hull_bottom, what)
    end
    assert(bottom > Config.PLAYER.y + recoil(game) + hull_bottom + 1, what..": the flame comes out of the hull")
 end
-
-local SHAPES = {
-   {name = "normal", powerups = {}, hull_bottom = 4},
-   {name = "piercing", powerups = {"piercing"}, hull_bottom = 3},
-   {name = "rapid fire", powerups = {"rapid_fire"}, hull_bottom = 3},
-   {name = "both", powerups = {"piercing", "rapid_fire"}, hull_bottom = 3},
-}
 
 return {
    ["the ship leans towards its new direction for a moment after a tap"] = function()

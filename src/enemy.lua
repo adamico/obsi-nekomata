@@ -9,6 +9,7 @@ local Bullet = require("src.bullet")
 local Clock = require("src.clock")
 local Difficulty = require("src.difficulty")
 local Fsm = require("src.fsm")
+local Player = require("src.player")
 local Sprites = require("src.sprites")
 local Timers = require("src.timers")
 local View = require("src.view")
@@ -35,6 +36,34 @@ local ENTRIES = {
    center = function(e) return e.home_x, e.home_y end,
 }
 
+---@class Enemy
+---@field kind string a key of Config.ENEMIES
+---@field state string of the enemies' machine
+---@field timers table<string, number>
+---@field x number the centre of the hitbox
+---@field y number
+---@field vx number pixels per second
+---@field vy number
+---@field size number the hitbox's radius
+---@field row integer in the Formation
+---@field col integer
+---@field entry string its Entry Style
+---@field home_x number
+---@field home_y number
+---@field health number
+---@field max_health number
+---@field step integer of its behavior
+---@field step_time number seconds since that step began
+---@field settled_time number seconds since it reached its place
+---@field stored integer shots inside an Absorber
+---@field spitting boolean?
+---@field warned boolean? its Attack Warning is over
+---@field trail TrailPoint[]
+---@field pulse number? how far the glow of a Boss's core is into its beats, in radians
+---@field drop table? the powerup it left
+---@field dead boolean?
+
+---@param e Enemy
 function Enemy.config(e)
    return Config.ENEMIES[e.kind]
 end
@@ -193,7 +222,7 @@ local function warn(e, action, dt)
 end
 
 local function run_behavior(e, game, dt)
-   if game.state == "ship_destroyed" then return end
+   if Player.is_destroyed(game.player) then return end
    local behavior = Enemy.config(e).behavior
    if not behavior then return end
    local action = ACTIONS[behavior[e.step][1]]
@@ -243,7 +272,7 @@ local STATES = {
 
 -- An absorber that has been left alone for a while spits everything back.
 local function spit(e, game)
-   if game.state == "ship_destroyed" or e.stored < 1 or Timers.active(e, "spit") then return end
+   if Player.is_destroyed(game.player) or e.stored < 1 or Timers.active(e, "spit") then return end
    Bullet.spawn_enemy_shot(e.x, e.y + e.size + 2)
    Audio.play("shot")
    e.stored -= 1
@@ -284,7 +313,7 @@ function Enemy.update(game)
          end
          STATES[e.state](e, game, dt)
          update_trail(e)
-         if e.kind == "B" then BossDamage.update(e, dt) end
+         if Enemy.config(e).shows_damage then BossDamage.update(e, dt) end
          spit(e, game)
          Timers.update(e, dt, function(_, name)
             if TIMER_CALLBACKS[name] then TIMER_CALLBACKS[name](e) end
@@ -357,17 +386,27 @@ local function recoil_height(e)
    return math.ceil(SHARED.recoil * (e.timers.recoil or 0) / SHARED.recoil_duration)
 end
 
+---@param e table
+---@return number x
+---@return number y
+local function drawn_position(e)
+   local config = Enemy.config(e)
+   local x, y = View.position(e)
+   if config.glow then x, y = View.bobbing_position(e, config.glow) end
+   if config.shows_damage then y = y + BossDamage.shudder(e) end
+   return x, y - recoil_height(e)
+end
+
+---@param game table
 function Enemy.draw(game)
    for _, e in ipairs(game.enemies) do
-      if e.kind == "treasure" then View.bobbing_glow(e, Config.PRIZE_GLOWS.treasure, gfx.COLOR_YELLOW) end
+      local glow = Enemy.config(e).glow
+      if glow then View.bobbing_glow(e, glow, gfx.COLOR_YELLOW) end
    end
    for _, e in ipairs(game.enemies) do draw_trail(e, game.time_scale.enemies) end
    for _, e in ipairs(game.enemies) do
       local frame = Enemy.frame(e)
-      local x, y = View.position(e)
-      if e.kind == "treasure" then x, y = View.bobbing_position(e, Config.PRIZE_GLOWS.treasure) end
-      y -= recoil_height(e)
-      if e.kind == "B" then y = y + BossDamage.shudder(e) end
+      local x, y = drawn_position(e)
       if Timers.active(e, "flash") then
          View.sprite(e.kind, frame, x, y, "silhouette", gfx.COLOR_WHITE)
       elseif warning_visible(e) then
@@ -375,7 +414,7 @@ function Enemy.draw(game)
       else
          View.sprite(e.kind, frame, x, y)
       end
-      if e.kind == "B" then BossDamage.draw_glow(e, x, y) end
+      if Enemy.config(e).shows_damage then BossDamage.draw_glow(e, x, y) end
       local _, _, w, h = Sprites.frame(e.kind, frame)
       draw_stored(e, x, y + h / 2)
       draw_health(e, x, y - h / 2, w)

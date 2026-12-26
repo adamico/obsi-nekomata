@@ -50,6 +50,19 @@ function Helper.step(frames, held)
    end
 end
 
+---Steps the game until `done` holds.
+---@param done fun(): any
+---@param limit integer? the most steps to wait, 600 by default
+---@return integer steps
+function Helper.step_until(done, limit)
+   limit = limit or 600
+   for steps = 0, limit do
+      if done() then return steps end
+      Helper.step(1)
+   end
+   error("still waiting after "..limit.." steps", 2)
+end
+
 -- An enemy in this state, in place at x, y or in the top row's middle. In the state
 -- "still" it can be hit but does nothing: don't step the game with it.
 function Helper.place(kind, state, x, y)
@@ -59,6 +72,64 @@ function Helper.place(kind, state, x, y)
    e.home_x, e.home_y = e.x, e.y
    return e
 end
+
+---Lands a player's shot on an enemy.
+---@param e Enemy
+---@param kind string? a key of Config.BULLETS, "normal" by default
+function Helper.shoot(e, kind)
+   Bullet.spawn(e.x, e.y, kind or "normal", "player")
+   Helper.step(1)
+end
+
+---Lands an enemy shot on the ship.
+---@param game Game
+---@param held boolean? whether the button is down
+function Helper.hit_ship(game, held)
+   Bullet.spawn(game.player.x, game.player.y, "normal", "enemy")
+   Helper.step(1, held)
+end
+
+---Destroys the ship with an enemy shot.
+---@param game Game
+---@param held boolean? whether the button is down
+function Helper.lose_ship(game, held)
+   game.player.health = 1
+   Helper.hit_ship(game, held)
+end
+
+---Takes every enemy away, those still to come included, which ends the wave.
+---@param game Game
+function Helper.kill_everything(game)
+   for _, e in ipairs(game.enemies) do e.dead = true end
+   game.spawn_queue = {}
+   Helper.step(1)
+end
+
+---@param game Game
+---@param owner "player"|"enemy"
+---@return integer
+function Helper.count_shots(game, owner)
+   return #Helper.matching(game.bullets, {owner = owner})
+end
+
+---@class ShipShapeCase
+---@field name string
+---@field powerups string[]
+---@field frame integer of the moving ship
+---@field tip integer how far the ship's tip is above its centre
+---@field charging_tip integer the same while it charges
+---@field hull_bottom integer lowest row of the hull in the ship's middle column, below its centre
+
+---@type ShipShapeCase[]
+Helper.SHIP_SHAPES = {
+   {name = "normal", powerups = {}, frame = 0, tip = 6, charging_tip = 5, hull_bottom = 4},
+   {name = "piercing", powerups = {"piercing"}, frame = 6, tip = 11, charging_tip = 9, hull_bottom = 3},
+   {name = "rapid fire", powerups = {"rapid_fire"}, frame = 12, tip = 10, charging_tip = 9, hull_bottom = 3},
+   {
+      name = "both", powerups = {"piercing", "rapid_fire"}, frame = 18, tip = 12, charging_tip = 11,
+      hull_bottom = 3,
+   },
+}
 
 -- Gives the ship these powerups, as if it had just collected them.
 function Helper.arm(game, powerups)
@@ -153,9 +224,10 @@ function Helper.record_draws(draw)
    return calls
 end
 
----@param calls DrawCall[]
+---@generic T
+---@param calls T[] draw calls, or anything else with fields
 ---@param fields table<string, any> the values that a call must have
----@return DrawCall[]
+---@return T[]
 function Helper.matching(calls, fields)
    local found = {}
    for _, call in ipairs(calls) do
@@ -164,6 +236,22 @@ function Helper.matching(calls, fields)
       if matches then found[#found + 1] = call end
    end
    return found
+end
+
+---@param fields table<string, any> the values that a call must have
+---@return DrawCall[] calls that draw the game play scene
+function Helper.drawn(fields)
+   return Helper.matching(Helper.record_draws(GamePlay.draw), fields)
+end
+
+---@param circles DrawCall[]
+---@return DrawCall?
+function Helper.widest(circles)
+   local widest
+   for _, circle in ipairs(circles) do
+      if not widest or circle.r > widest.r then widest = circle end
+   end
+   return widest
 end
 
 function Helper.equal(actual, expected, what)

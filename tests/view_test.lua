@@ -16,10 +16,8 @@ end
 
 local function drawn_core_radius(game, progress)
    State.step_progress = progress
-   local drawn = 0
    local cores = H.matching(H.record_draws(function() Bullet.draw(game) end), {call = "circ_fill", alpha = 1})
-   for _, core in ipairs(cores) do drawn = math.max(drawn, core.r) end
-   return drawn
+   return H.widest(cores).r
 end
 
 local Tests = {}

@@ -100,7 +100,7 @@ function Powerup.update_active(game)
 end
 
 function Powerup.draw(game)
-   local glow = Config.PRIZE_GLOWS.powerup
+   local glow = Config.BOBBING_GLOWS.powerup
    for _, p in ipairs(game.powerups) do View.bobbing_glow(p, glow, gfx.COLOR_WHITE) end
    for _, p in ipairs(game.powerups) do
       local x, y = View.bobbing_position(p, glow)
@@ -109,9 +109,16 @@ function Powerup.draw(game)
    end
 end
 
+---@param game table
+---@return table? shield while the ship is on the field, where it shows and can be hit
+function Powerup.raised_shield(game)
+   return Player.is_on_field(game.player) and game.shield or nil
+end
+
+---@param game table
 function Powerup.draw_shield(game)
-   local shield = game.shield
-   if not shield or not Player.is_on_field(game.player) then return end
+   local shield = Powerup.raised_shield(game)
+   if not shield then return end
    if shield.timers.duration < 1 and View.blink(12 / 60) then return end
    local x, y = View.position(shield)
    View.circ_fill(x, y, shield.size, gfx.COLOR_GREEN, Config.POWERUPS.shield.alpha)

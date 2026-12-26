@@ -45,8 +45,8 @@ function View.clear(color)
    gfx.clear(color)
 end
 
--- Covers everything around the field. Draw it after the field, so that whatever
--- crosses the edge disappears behind it.
+---Covers everything around the field. Call it after drawing the field.
+---@param color integer
 function View.margins(color)
    for _, m in ipairs(MARGINS) do gfx.rect_fill(m.x, m.y, m.w, m.h, color) end
 end
@@ -276,8 +276,11 @@ end
 
 -- True for the first half of every period, in seconds. Steps of 1/60 don't add up
 -- exactly, so a time just short of a new period counts as in it.
-function View.blink(period)
-   return (State.time + 1e-6) % period < period / 2
+---@param period number seconds
+---@param time number? the game's time by default
+---@return boolean
+function View.blink(period, time)
+   return ((time or State.time) + 1e-6) % period < period / 2
 end
 
 return View

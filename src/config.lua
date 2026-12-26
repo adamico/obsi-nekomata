@@ -19,12 +19,24 @@ Config.FIELD = FIELD
 ---@field alpha number
 ---@field shade "dim"|"bright"|"white" "white" stays the same in every Cycle
 
+---@class TwinkleConfig
+---@field every integer one star in this many twinkles
+---@field lowest number the share of its alpha that a star dims to
+---@field speeds number[] radians per second
+
+---@class RushConfig
+---@field speed number times the normal one
+---@field build_up number seconds to reach that speed
+---@field calm_down number seconds to leave it
+---@field streak number how far stars stretch, in seconds of the added speed
+---@field streak_alpha number share of the star's alpha
+
 ---@class SkyConfig
 ---@field top_alpha number how much dark blue covers the black at the top of the screen
 ---@field bottom_alpha number
 ---@field band_height integer
----@field twinkle {every: integer, lowest: number, speeds: number[]} one star in `every` dims to the share `lowest` of its alpha, at one of `speeds` in radians per second
----@field rush {speed: number, build_up: number, calm_down: number, streak: number, streak_alpha: number} `speed` is times the normal one, reached and left in `build_up` and `calm_down` seconds. Stars stretch by `streak` seconds of the added speed, at the share `streak_alpha` of their alpha
+---@field twinkle TwinkleConfig
+---@field rush RushConfig
 ---@field color_fade number seconds that a new Cycle's color takes to fade in
 ---@field layers StarLayer[] from the farthest to the nearest
 Config.SKY = {
@@ -79,10 +91,16 @@ Config.PLAYER = {
    recoil_duration = 0.12,
 }
 
----@class ShipDestructionConfig from the last hit to the game over screen
+---@class BurstSize
+---@field radius number at its widest
+---@field duration number
+
+---@class DoubleBurst
+---@field outer_burst BurstSize
+---@field inner_burst BurstSize
+
+---@class ShipDestructionConfig: DoubleBurst from the last hit to the game over screen
 ---@field duration number seconds, not slowed by slow motion
----@field outer_burst {radius: number, duration: number}
----@field inner_burst {radius: number, duration: number}
 Config.SHIP_DESTRUCTION = {
    duration = 1.1,
    outer_burst = {radius = 34, duration = 0.29}, inner_burst = {radius = 22, duration = 0.37},
@@ -196,7 +214,7 @@ Config.BOB_SPEED = 5
 ---@field bob number how far the thing and its glow swing up and down
 
 ---@type table<string, BobbingGlow>
-Config.PRIZE_GLOWS = {
+Config.BOBBING_GLOWS = {
    powerup = {radius = 14, alpha = 0.25, pulse = 2, bob = 1.5},
    treasure = {radius = 16, alpha = 0.35, pulse = 0, bob = 1},
 }
@@ -213,7 +231,11 @@ Config.SHOT_GLOWS = {
    piercing = {radius = 7.5, alpha = 0.3},
 }
 
-Config.TRAIL_ALPHA = 0.45
+---@class TrailFade
+---@field alpha number right behind the shot
+---@field radius_steps integer how many circles after the last one the radius would reach 0
+---@field alpha_steps integer how many circles after the last one the alpha would reach 0
+Config.TRAIL_FADE = {alpha = 0.45, radius_steps = 2, alpha_steps = 1}
 
 ---@type table<string, Trail> by kind of the player's shot
 Config.SHOT_TRAILS = {
@@ -237,13 +259,18 @@ Config.BREAKUPS = {
    ship = {parts = 3, duration = 0.8, speed = 75},
 }
 
----@class WreckConfig the beaten Boss, from its death to its final burst
+---@class ExplosionConfig
+---@field interval number seconds between two of them
+---@field reach number how far from the wreck's centre they are, at most
+---@field min_radius number
+---@field max_radius number
+---@field duration number
+
+---@class WreckConfig: DoubleBurst the beaten Boss, from its death to its final burst
 ---@field duration number
 ---@field alpha number
 ---@field flash_period number seconds between two pale flashes, at least a third
----@field explosion {interval: number, reach: number, min_radius: number, max_radius: number, duration: number} the small ones, up to `reach` pixels from its centre
----@field outer_burst {radius: number, duration: number}
----@field inner_burst {radius: number, duration: number}
+---@field explosion ExplosionConfig the small ones
 ---@field shake number pixels
 Config.WRECK = {
    duration = 1, alpha = 0.85, flash_period = 0.35,
@@ -289,7 +316,11 @@ Config.BOSS_STAGES = {
    },
 }
 
----@type {first_radius: number, last_radius: number, first_alpha: number, last_alpha: number} from the faintest to the strongest
+---@class BossGlow from the faintest to the strongest
+---@field first_radius number
+---@field last_radius number
+---@field first_alpha number
+---@field last_alpha number
 Config.BOSS_GLOW = {first_radius = 12, last_radius = 18, first_alpha = 0.2, last_alpha = 0.5}
 
 ---@type {reach_x: number, reach_y: number} how far from the Boss's centre a puff starts
@@ -412,11 +443,13 @@ Config.ENEMIES = {
    treasure = {
       kind = "foe", health = 1, size = 8, score = 500, drop = 1,
       home_x = FIELD.center_x, home_y = 22, speed = 75, patrol_margin = 8,
+      glow = Config.BOBBING_GLOWS.treasure,
    },
    B = {
       kind = "boss", health = "boss_health", size = 28, score = 800,
       home_x = FIELD.center_x, home_y = 64, speed = 60, patrol_margin = 32,
       behavior = BOSS, shoot_rate = "boss_shoot_rate", spawn_rate = "boss_spawn_rate",
+      shows_damage = true,
    },
 }
 

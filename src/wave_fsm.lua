@@ -1,6 +1,3 @@
--- Wave progression: run_start > combat > transition > combat > ... Beating the
--- boss leads through boss_exploding, while its wreck lasts, and boss_defeated, a
--- celebration, to the next cycle's first wave.
 local Config = require("src.config")
 local Audio = require("src.audio")
 local Enemy = require("src.enemy")
@@ -82,6 +79,12 @@ local machine = Fsm.new(
    }
 )
 
+---Ends the Boss fight, unless its minions or the ship's destruction keep it going.
+---@param game table
+function WaveFsm.celebrate(game)
+   machine:send(game, "boss_defeated")
+end
+
 local function spawn(cell)
    Enemy.spawn(cell.kind, cell.row, cell.col, cell.entry)
 end
@@ -140,6 +143,7 @@ local function end_wave(game)
    Score.break_combo(game)
    if Waves.is_boss(game.wave) then
       machine:send(game, "boss_killed")
+      if not game.wreck then WaveFsm.celebrate(game) end
    else
       Leaderboard.unlock_wave(State.records, game.wave + 1)
       machine:send(game, "wave_clear")
@@ -167,7 +171,6 @@ function WaveFsm.update(game, dt)
    if Player.is_destroyed(game.player) and machine:send(game, "destroy_ship") then return end
    if game.state == "ship_destroyed" and game.formation_ready then sway(game) end
    if game.state == "combat" then update_combat(game, dt) else update_timers(game, dt) end
-   if game.state == "boss_exploding" and not game.wreck then machine:send(game, "boss_defeated") end
 end
 
 return WaveFsm

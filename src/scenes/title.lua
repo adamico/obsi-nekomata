@@ -48,8 +48,7 @@ local function draw_help()
 end
 
 function Title.draw()
-   Stars.draw_backdrop()
-   Stars.draw(State.sky)
+   Stars.draw_sky(State.sky)
    View.image_center("logo", 16)
    View.sprite("p", 0, Config.FIELD.center_x - 76, 40)
    View.sprite("p", 0, Config.FIELD.center_x + 76, 40)

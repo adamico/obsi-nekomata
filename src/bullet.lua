@@ -5,6 +5,8 @@ local View = require("src.view")
 
 local Bullet = {}
 
+local TRAIL_FADE = Config.TRAIL_FADE
+
 -- The shots of one tap share a volley, and only end the combo when all of them
 -- have missed.
 function Bullet.new_volley()
@@ -64,17 +66,24 @@ local function draw_trail(b)
    local trail = Config.SHOT_TRAILS[b.kind]
    for i = trail.circles, 1, -1 do
       local age = i * trail.interval
-      local r, alpha = b.size * (1 - i / (trail.circles + 2)), Config.TRAIL_ALPHA * (1 - i / (trail.circles + 1))
+      local r = b.size * (1 - i / (trail.circles + TRAIL_FADE.radius_steps))
+      local alpha = TRAIL_FADE.alpha * (1 - i / (trail.circles + TRAIL_FADE.alpha_steps))
       View.circ_fill(x - b.vx * age, y - b.vy * age, r, gfx.COLOR_BLUE, alpha)
    end
 end
 
+---Draws the halos and trails of the shots. Call it before drawing what they could cover.
 ---@param game table
-function Bullet.draw(game)
+function Bullet.draw_light(game)
    for _, b in ipairs(game.bullets) do
       if b.owner == "player" then draw_trail(b) end
       draw_halo(b)
    end
+end
+
+---Draws the solid cores of the shots.
+---@param game table
+function Bullet.draw(game)
    for _, b in ipairs(game.bullets) do
       local x, y = View.position(b)
       local friendly = b.owner == "player"

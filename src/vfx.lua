@@ -1,5 +1,5 @@
--- Particles, smoke, bursts and floating text. Purely cosmetic; shockwaves live in combat.lua.
 local Config = require("src.config")
+local Random = require("src.random")
 local Timers = require("src.timers")
 local View = require("src.view")
 
@@ -8,10 +8,7 @@ local Vfx = {}
 local TEXT_SPEED, TEXT_DURATION = 60, 0.5
 local SHAKE_DURATION = 0.15
 local PUFF, BURST = Config.PUFF, Config.BURST
-
-local function spread(amount)
-   return (math.random() * 2 - 1) * amount
-end
+local spread = Random.spread
 
 -- `fade` is an optional list of colors walked through over the last frames.
 function Vfx.particles(count, x, y, speed_x, speed_y, life, color, fade)
@@ -52,6 +49,17 @@ function Vfx.burst(x, y, radius, duration, color)
    }
 end
 
+---A wide white burst with a smaller colored one inside.
+---@param x number
+---@param y number
+---@param sizes DoubleBurst
+---@param inner_color integer
+function Vfx.double_burst(x, y, sizes, inner_color)
+   local outer, inner = sizes.outer_burst, sizes.inner_burst
+   Vfx.burst(x, y, outer.radius, outer.duration, gfx.COLOR_WHITE)
+   Vfx.burst(x, y, inner.radius, inner.duration, inner_color)
+end
+
 function Vfx.text(x, y, text, color)
    text = tostring(text)
    local texts = State.game.texts
@@ -59,12 +67,19 @@ function Vfx.text(x, y, text, color)
    texts[#texts + 1] = {x = x, y = y, text = text, color = color, life = TEXT_DURATION}
 end
 
+---@class Puff of smoke
+---@field x number
+---@field y number
+---@field color integer
+---@field timers {life: number}
+---@field dead boolean?
+
 ---@param x number
 ---@param y number
 ---@param color integer
 function Vfx.smoke(x, y, color)
    local puffs = State.game.puffs
-   puffs[#puffs + 1] = {x = x, y = y, color = color, life = PUFF.duration}
+   puffs[#puffs + 1] = {x = x, y = y, color = color, timers = {life = PUFF.duration}}
 end
 
 ---@class Shake
@@ -93,9 +108,9 @@ local function update_shake(game, dt)
    shake.x, shake.y = util.round(spread(reach)), util.round(spread(reach))
 end
 
----@param burst Burst
-local function end_burst(burst)
-   burst.dead = true
+---@param effect Burst|Puff
+local function expire(effect)
+   effect.dead = true
 end
 
 ---@param game table
@@ -113,10 +128,9 @@ function Vfx.update(game, dt)
    end
    for _, puff in ipairs(game.puffs) do
       puff.y -= PUFF.rise_speed * particle_dt
-      puff.life -= particle_dt
-      puff.dead = puff.life <= 0
+      Timers.update(puff, particle_dt, expire)
    end
-   for _, burst in ipairs(game.bursts) do Timers.update(burst, particle_dt, end_burst) end
+   for _, burst in ipairs(game.bursts) do Timers.update(burst, particle_dt, expire) end
    for _, t in ipairs(game.texts) do
       t.y -= TEXT_SPEED * text_dt
       t.life -= text_dt
@@ -144,7 +158,7 @@ end
 function Vfx.draw_smoke(game)
    for _, puff in ipairs(game.puffs) do
       local x, y = View.position(puff)
-      local left = puff.life / PUFF.duration
+      local left = puff.timers.life / PUFF.duration
       View.circ_fill(x, y, util.lerp(PUFF.last_radius, PUFF.first_radius, left), puff.color, PUFF.alpha * left)
    end
 end

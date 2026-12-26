@@ -30,14 +30,6 @@ local function active(kind, x)
    return H.place(kind, "active", x)
 end
 
--- Frames until `done` holds, or nil if it takes longer than `limit`.
-local function frames_until(limit, done)
-   for frame = 1, limit do
-      step(1)
-      if done() then return frame end
-   end
-end
-
 return {
    ["every value follows the formula"] = function()
       for wave, values in pairs(EXPECTED) do
@@ -51,7 +43,7 @@ return {
       for _, wave in ipairs(PLAYED) do
          local game = H.new_game(wave)
          active("p", 20)
-         local wait = frames_until(800, function() return #game.bullets > 0 end)
+         local wait = H.step_until(function() return #game.bullets > 0 end, 800)
          near(wait, EXPECTED[wave].shoot_rate * 60 + WARNING, "wave "..wave)
          local y = game.bullets[1].y
          step(1)
@@ -73,7 +65,7 @@ return {
       for _, wave in ipairs(PLAYED) do
          H.new_game(wave)
          local e = active("k", 20)
-         local wait = frames_until(1000, function() return e.state == "diving" end)
+         local wait = H.step_until(function() return e.state == "diving" end, 1000)
          assert(wait >= EXPECTED[wave].dive_rate * 60 + WARNING, "dived too soon in wave "..wave)
          local y = e.y
          step(1)
@@ -86,7 +78,7 @@ return {
       for wave, idle in pairs({[1] = 486, [9] = 334, [14] = 301}) do
          local game = H.new_game(wave)
          active("P", 20)
-         local wait = frames_until(800, function() return #game.bullets > 0 end)
+         local wait = H.step_until(function() return #game.bullets > 0 end, 800)
          equal(wait, idle + WARNING, "wave "..wave)
          assert(game.bullets[1].vx > 0, "not aimed at the ship")
       end
@@ -101,11 +93,11 @@ return {
             H.new_game(wave)
             local divers = {}
             for i = 1, count do divers[i] = active(kind, 20) end
-            local wait = frames_until(800, function()
+            local wait = H.step_until(function()
                for _, e in ipairs(divers) do
                   if e.state == "diving" then return true end
                end
-            end)
+            end, 800)
             equal(wait, idle + WARNING, kind.." in wave "..wave)
          end
       end
@@ -135,7 +127,7 @@ return {
          local game = H.new_game(1)
          H.place("p", "waiting")
          game.formation_ready = true
-         local wait = frames_until(800, function() return #game.bullets > 0 end)
+         local wait = H.step_until(function() return #game.bullets > 0 end, 800)
          assert(wait <= 347 + WARNING + 1, "first shot after "..wait)
       end
    end,
@@ -144,7 +136,7 @@ return {
       for _ = 1, 20 do
          H.new_game(1)
          local e = H.place("k", "returning", 20)
-         local wait = frames_until(1000, function() return e.state == "active" and e.timers.warning end)
+         local wait = H.step_until(function() return e.state == "active" and e.timers.warning end, 1000)
          -- up to half an idle time, then a roll that nearly always passes within 60
          assert(wait <= 173 + 60, "idled for "..wait)
       end

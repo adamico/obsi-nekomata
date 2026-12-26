@@ -23,7 +23,47 @@ local LISTS = {
 }
 local PANEL_COLOR = gfx.COLOR_BLACK
 
--- `state` belongs to the wave machine (src/wave_fsm.lua).
+---@class LastCombo what the last combo paid, while it shows
+---@field count integer
+---@field bonus integer
+---@field record boolean
+---@field timers {display: number}
+
+---@class Game a run, from the first wave to the ship's destruction
+---@field state string of the wave machine, src/wave_fsm.lua
+---@field timers table<string, number> next_wave, game_over, treasure, firework and combo
+---@field wave integer counted from 1 through all Cycles
+---@field wave_time number seconds of fighting in this wave
+---@field wave_bonus integer? what clearing the last wave paid
+---@field bonus_mult integer?
+---@field spawn_queue table[] cells from Waves.parse whose Enemies are still to come
+---@field formation_ready boolean
+---@field sway_x number
+---@field sway_time number
+---@field score integer
+---@field combo integer
+---@field best_combo integer
+---@field last_combo LastCombo?
+---@field rank integer? the run's place in the high scores, once the ship is destroyed
+---@field player Ship
+---@field shield table?
+---@field wreck Wreck?
+---@field shake Shake?
+---@field slow_motions {timers: table<string, number>} by name in Config.SLOW_MOTIONS
+---@field time_scale table<string, number> seconds that pass in this step, by name in Config.TIME_GROUPS
+---@field bullets table[]
+---@field enemies Enemy[]
+---@field powerups table[]
+---@field shockwaves table[]
+---@field particles table[]
+---@field texts table[]
+---@field bursts Burst[]
+---@field flashes SpriteFlash[]
+---@field pieces Piece[]
+---@field puffs Puff[]
+
+---@param first_wave integer
+---@return Game
 local function new_game(first_wave)
    local game = {
       state = "run_start",
@@ -79,8 +119,8 @@ function GamePlay.update(dt)
    Bullet.move(game)
    Enemy.update(game)
    Breakup.update(game, dt)
-   Wreck.update(game)
-   if game.state == "ship_destroyed" then
+   Wreck.update(game, WaveFsm.celebrate)
+   if Player.is_destroyed(game.player) then
       Powerup.update(game)
       Combat.spend_shockwaves(game)
    else
@@ -104,6 +144,7 @@ function GamePlay.draw()
    Wreck.draw(game)
    Vfx.draw_bursts(game)
    Breakup.draw(game)
+   Bullet.draw_light(game)
    Powerup.draw_shield(game)
    Player.draw_fx(game.player)
    Enemy.draw(game)
