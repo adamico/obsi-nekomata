@@ -19,7 +19,8 @@ How the code, the art and the saves are laid out. Read it before changing them.
 - `src/score.lua`, `leaderboard.lua`: points and combos, and what is saved
 - `src/fsm.lua`: state machines from a string DSL
 - `src/view.lua`: drawing; only it knows where the field sits on the screen. Its shapes,
-  sprites and texts take an optional alpha
+  sprites and texts take an optional alpha. `View.glow` draws every glow. Draw glows before
+  what they could cover, so that ships, Enemies and shots stay solid
 - `src/vfx.lua`: particles, hit texts and the shake, which moves the field only. Don't use
   `effect.screen_shake`: it moves the panels too
 - `src/hud.lua`: the side panels and the wave messages
@@ -91,6 +92,7 @@ without changing code. After any change, run `python3 tools/bake_sheets.py`
 - The Shooter has its final art. The other enemies are stand-ins: a shape for each
   kind, and mauve for every elite.
 - Shots, the shield and effects are drawn as circles and dots by the code.
+- Powerups and the Treasure bob in the drawing only: their hitbox stays in place.
 
 `palette.png` holds Picotron's 32 colors (system 0.2.0h and later) in order, so
 Picotron color `n` is palette slot `n + 1`. The first 16 are PICO-8's and keep

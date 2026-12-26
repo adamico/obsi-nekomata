@@ -11,10 +11,11 @@ local function drawn_ship_x(game, progress)
    return drawn
 end
 
-local function drawn_shot_radius(game, progress)
+local function drawn_core_radius(game, progress)
    State.step_progress = progress
    local drawn = 0
-   H.with_patched(View, {circ_fill = function(_, _, r, _) drawn = math.max(drawn, r) end}, function() Bullet.draw(game) end)
+   local cores = H.matching(H.record_draws(function() Bullet.draw(game) end), {call = "circ_fill", alpha = 1})
+   for _, core in ipairs(cores) do drawn = math.max(drawn, core.r) end
    return drawn
 end
 
@@ -23,8 +24,8 @@ local Tests = {}
 function Tests.a_charged_shot_pulses_between_steps()
    local game = H.new_game()
    local charged_shot = Bullet.spawn(100, 200, "charged", "player")
-   H.near(drawn_shot_radius(game, 0), charged_shot.size, "a charged shot")
-   assert(drawn_shot_radius(game, 0.5) > charged_shot.size, "it grows before the next step")
+   H.near(drawn_core_radius(game, 0), charged_shot.size, "a charged shot")
+   assert(drawn_core_radius(game, 0.5) > charged_shot.size, "it grows before the next step")
 end
 
 function Tests.the_ship_is_drawn_between_its_last_two_places()

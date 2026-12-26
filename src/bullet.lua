@@ -50,7 +50,31 @@ function Bullet.move(game)
    end
 end
 
+---@param b table
+local function draw_halo(b)
+   local x, y = View.position(b)
+   local glow = Config.SHOT_GLOWS[b.kind]
+   local enemy_color = b.kind == "charged" and gfx.COLOR_ORANGE or gfx.COLOR_RED
+   View.glow(x, y, glow.radius, b.owner == "player" and gfx.COLOR_BLUE or enemy_color, glow.alpha)
+end
+
+---@param b table
+local function draw_trail(b)
+   local x, y = View.position(b)
+   local trail = Config.SHOT_TRAILS[b.kind]
+   for i = trail.circles, 1, -1 do
+      local age = i * trail.interval
+      local r, alpha = b.size * (1 - i / (trail.circles + 2)), Config.TRAIL_ALPHA * (1 - i / (trail.circles + 1))
+      View.circ_fill(x - b.vx * age, y - b.vy * age, r, gfx.COLOR_BLUE, alpha)
+   end
+end
+
+---@param game table
 function Bullet.draw(game)
+   for _, b in ipairs(game.bullets) do
+      if b.owner == "player" then draw_trail(b) end
+      draw_halo(b)
+   end
    for _, b in ipairs(game.bullets) do
       local x, y = View.position(b)
       local friendly = b.owner == "player"

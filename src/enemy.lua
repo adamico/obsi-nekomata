@@ -295,8 +295,12 @@ end
 
 function Enemy.draw(game)
    for _, e in ipairs(game.enemies) do
+      if e.kind == "treasure" then View.bobbing_glow(e, Config.PRIZE_GLOWS.treasure, gfx.COLOR_YELLOW) end
+   end
+   for _, e in ipairs(game.enemies) do
       local frame = Enemy.frame(e)
       local x, y = View.position(e)
+      if e.kind == "treasure" then x, y = View.bobbing_position(e, Config.PRIZE_GLOWS.treasure) end
       if Timers.active(e, "flash") then
          View.sprite(e.kind, frame, x, y, "silhouette", gfx.COLOR_WHITE)
       elseif warning_visible(e) then

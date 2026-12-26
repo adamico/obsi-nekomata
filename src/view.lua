@@ -6,7 +6,7 @@ local Sprites = require("src.sprites")
 
 local View = {}
 
-local SCREEN, FIELD = Config.SCREEN, Config.FIELD
+local SCREEN, FIELD, GLOW = Config.SCREEN, Config.FIELD, Config.GLOW
 local LEFT, TOP = (SCREEN.width - FIELD.width) // 2, (SCREEN.height - FIELD.height) // 2
 local LINE_HEIGHT = 16
 local FONT_HEIGHT = 12
@@ -80,6 +80,29 @@ function View.time()
    return State.time + State.step_progress * Clock.STEP
 end
 
+---@param reach number
+---@return number offset between -reach and reach that swings with time
+function View.swing(reach)
+   return math.sin(View.time() * Config.BOB_SPEED) * reach
+end
+
+---@param thing table
+---@param glow BobbingGlow
+---@return number x
+---@return number y
+function View.bobbing_position(thing, glow)
+   local x, y = View.position(thing)
+   return x, y + View.swing(glow.bob)
+end
+
+---@param thing table
+---@param glow BobbingGlow
+---@param color integer
+function View.bobbing_glow(thing, glow, color)
+   local x, y = View.bobbing_position(thing, glow)
+   View.glow(x, y, glow.radius + View.swing(glow.pulse), color, glow.alpha)
+end
+
 -- A square of `size` pixels, one by default.
 ---@param x number
 ---@param y number
@@ -116,6 +139,16 @@ end
 ---@param alpha number? from 0, invisible, to 1, the default
 function View.circ_fill(x, y, r, color, alpha)
    gfx.circ_fill(px(x), px(y), r, color, alpha or 1)
+end
+
+---@param x number
+---@param y number
+---@param r number radius of the widest circle
+---@param color integer
+---@param alpha number from 0, invisible, to 1
+function View.glow(x, y, r, color, alpha)
+   local circles = GLOW.circles
+   for i = circles, 1, -1 do View.circ_fill(x, y, r * i / circles, color, alpha * GLOW.strength / circles) end
 end
 
 -- Draws a frame, counted from 0, of a sprite in src/sprites.lua over the

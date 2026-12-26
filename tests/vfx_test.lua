@@ -74,7 +74,143 @@ local function assert_fades_out(alphas, what)
    assert(alphas[#alphas] < 0.1, what.." vanishes at alpha "..alphas[#alphas])
 end
 
+---@param x number
+---@param y number
+---@return DrawCall[] translucent circles centred there, in drawing order
+local function light_at(x, y)
+   local circles = H.matching(H.record_draws(GamePlay.draw), {
+      call = "circ_fill", x = math.floor(x), y = math.floor(y),
+   })
+   local light = {}
+   for _, circle in ipairs(circles) do
+      if circle.alpha < 1 then light[#light + 1] = circle end
+   end
+   return light
+end
+
+---@param x number
+---@param y number
+---@return DrawCall? widest translucent circle centred there
+local function halo_at(x, y)
+   local widest
+   for _, circle in ipairs(light_at(x, y)) do
+      if not widest or circle.r > widest.r then widest = circle end
+   end
+   return widest
+end
+
 return {
+   ["every shot has a halo under a solid core"] = function()
+      local halos = {
+         {kind = "normal", owner = "player", r = 8, color = gfx.COLOR_BLUE},
+         {kind = "rapid_fire", owner = "player", r = 7, color = gfx.COLOR_BLUE},
+         {kind = "piercing", owner = "player", r = 7.5, color = gfx.COLOR_BLUE},
+         {kind = "charged", owner = "player", r = 18, color = gfx.COLOR_BLUE},
+         {kind = "normal", owner = "enemy", r = 8, color = gfx.COLOR_RED},
+         {kind = "charged", owner = "enemy", r = 18, color = gfx.COLOR_ORANGE},
+      }
+      H.new_game()
+      for i, halo in ipairs(halos) do Bullet.spawn(i * 6 + 100, 100, halo.kind, halo.owner) end
+      local draws = H.record_draws(GamePlay.draw)
+      local first_core, last_light = math.huge, 0
+      for i, halo in ipairs(halos) do
+         local what = halo.kind.." shot of the "..halo.owner
+         local widest = halo_at(i * 6 + 100, 100)
+         assert(widest, "no halo around a "..what)
+         equal(widest.r, halo.r, "radius for a "..what)
+         equal(widest.color, halo.color, "color for a "..what)
+      end
+      for i, draw in ipairs(draws) do
+         if draw.call == "circ_fill" and draw.y == 100 then
+            if draw.alpha == 1 then first_core = math.min(first_core, i) else last_light = i end
+         end
+      end
+      assert(last_light < first_core, "light covers a core")
+      assert(halo_at(124, 100).alpha > halo_at(106, 100).alpha, "a Charged Shot's halo isn't stronger")
+   end,
+
+   ["only the player's shots leave a trail, along their own direction"] = function()
+      local directions = {{0, -180}, {90, -120}, {-120, -90}}
+      for _, kind in ipairs({"normal", "charged", "rapid_fire", "piercing"}) do
+         for _, direction in ipairs(directions) do
+            for _, owner in ipairs({"player", "enemy"}) do
+               H.new_game()
+               local shot = Bullet.spawn(160, 100, kind, owner)
+               shot.vx, shot.vy = direction[1], direction[2]
+               local trail = {}
+               for _, circle in ipairs(H.matching(H.record_draws(GamePlay.draw), {call = "circ_fill"})) do
+                  if circle.x ~= 160 or circle.y ~= 100 then trail[#trail + 1] = circle end
+               end
+               local what = kind.." shot of the "..owner
+               equal(#trail, owner == "enemy" and 0 or kind == "charged" and 7 or 5, "trail of a "..what)
+               for i, circle in ipairs(trail) do
+                  local dx, dy = 160 - circle.x, 100 - circle.y
+                  assert(dx * shot.vx + dy * shot.vy > 0, "it isn't behind a "..what)
+                  local off_line = math.abs(dx * shot.vy - dy * shot.vx) / util.vec_dist({x = 0, y = 0}, {x = shot.vx, y = shot.vy})
+                  assert(off_line <= 1.5, "it leaves the path of a "..what)
+                  assert(circle.alpha < 1, "it is solid behind a "..what)
+                  assert(circle.r < shot.size, "it is wider than a "..what)
+                  if i > 1 then assert(circle.r > trail[i - 1].r, "it doesn't shrink behind a "..what) end
+               end
+            end
+         end
+      end
+   end,
+
+   ["the Charge's halo grows with it and blinks red before a Burnout"] = function()
+      local game = H.new_game()
+      local p = game.player
+      repeat step(1, true) until p.state == "charging"
+      local halos, reds, blues_after_red = {}, 0, 0
+      while p.state ~= "burnout" do
+         local warned = p.state == "charged" and p.timers.burnout <= 0.5
+         local draws = H.record_draws(GamePlay.draw)
+         local core = H.matching(draws, {call = "circ_fill", alpha = 1})[1]
+         local halo = halo_at(core.x, core.y)
+         equal(core.x, math.floor((View.position(p))), "the halo's x")
+         equal(halo.color, core.color, "the halo's color")
+         if halo.color == gfx.COLOR_RED then
+            assert(warned, "it is red too early")
+            reds = reds + 1
+         elseif reds > 0 then
+            blues_after_red = blues_after_red + 1
+         end
+         halos[#halos + 1] = halo
+         step(1, true)
+      end
+      H.near(halos[1].r, 6, "radius at first")
+      equal(halos[#halos].r, 18, "radius when complete")
+      for i = 2, #halos do
+         assert(halos[i].r >= halos[i - 1].r and halos[i].alpha >= halos[i - 1].alpha, "it shrinks at step "..i)
+      end
+      assert(reds > 5 and blues_after_red > 5, "it doesn't blink red")
+   end,
+
+   ["powerups and the Treasure bob with their glow, but not where they are hit"] = function()
+      local game = H.new_game()
+      game.time_scale = {ship = 0, enemies = 0, shots = 0, effects = 0}
+      Powerup.spawn(100, 120, "piercing")
+      H.place("treasure", "still", 220, 60)
+      for _, thing in ipairs({
+         {sprite = "piercing", x = 100, y = 120, reach = 1.5}, {sprite = "treasure", x = 220, y = 60, reach = 1},
+      }) do
+         local highest, lowest = math.huge, -math.huge
+         for frame = 0, 120 do
+            State.time = frame / 60
+            local draws = H.record_draws(GamePlay.draw)
+            local sprite = H.matching(draws, {sprite = thing.sprite, alpha = 1})[1]
+            local center_y = sprite.y + sprite.h / 2
+            assert(halo_at(thing.x, center_y), "the glow left the "..thing.sprite.." at frame "..frame)
+            highest, lowest = math.min(highest, center_y), math.max(lowest, center_y)
+         end
+         assert(lowest > highest, thing.sprite.." stays still")
+         assert(highest >= math.floor(thing.y - thing.reach), thing.sprite.." rises too far")
+         assert(lowest <= math.floor(thing.y + thing.reach), thing.sprite.." sinks too far")
+      end
+      equal(game.powerups[1].y, 120, "the powerup's place")
+      equal(game.enemies[1].y, 60, "the Treasure's place")
+   end,
+
    ["a particle fades out"] = function()
       H.new_game()
       Vfx.particles(1, 160, 100, 0, 0, 0.5, gfx.COLOR_PINK)
