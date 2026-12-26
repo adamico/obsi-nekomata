@@ -74,6 +74,7 @@ end
 ---@field size number the hitbox's radius
 ---@field health integer
 ---@field heat number
+---@field heat_cued boolean whether the Heat Cue has sounded since the cannons were cool
 ---@field powerups {timers: table<string, number>}
 ---@field shape integer
 ---@field morph_from integer
@@ -94,7 +95,7 @@ local function reset(p)
    p.press_dir = p.dir
    p.vx, p.target_vx, p.accel_rate = SPEEDS.normal.speed * p.dir, SPEEDS.normal.speed * p.dir, 0
    p.button_held = false
-   p.heat = 0
+   p.heat, p.heat_cued = 0, false
    p.timers = {}
    p.recoil_size = 0
    Player.stop_volley(p)
@@ -128,9 +129,10 @@ end
 
 ---@param p Ship
 local function heat_up(p)
-   local was_hot = p.heat >= HEAT.warning
    p.heat = math.min(p.heat + HEAT.per_tap, HEAT.limit)
-   if p.heat >= HEAT.warning and not was_hot then Audio.play("heat_high", p.x) end
+   if p.heat < HEAT.warning or p.heat_cued then return end
+   p.heat_cued = true
+   Audio.play("heat_high", p.x)
 end
 
 -- With rapid fire, the first shot of a volley, which heats the cannons as much as a
@@ -304,6 +306,7 @@ end
 local function cool_down(p, dt)
    local cooling = p.state == "burnout" and HEAT.limit / CONFIG.cooldown_duration or HEAT.cooling
    p.heat = math.max(p.heat - cooling * dt, 0)
+   if p.heat < HEAT.rearm then p.heat_cued = false end
 end
 
 local function move(p, dt)

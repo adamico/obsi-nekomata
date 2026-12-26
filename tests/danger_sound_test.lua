@@ -76,23 +76,25 @@ return {
       local game = H.new_game()
       equal(heat_cues(game, 74.9), 1, "a Tap across the threshold")
       equal(heat_cues(game, 84), 0, "a Tap above it")
-      equal(heat_cues(game, 40), 0, "a Tap below it")
+      equal(heat_cues(game, 35), 0, "a Tap below it")
       equal(heat_cues(game, 61), 1, "a Tap across it again")
    end,
 
-   ["while Heat hovers around the threshold, its Cue sounds each time the bar starts to blink"] = function()
+   ["while Heat hovers around the threshold its Cue sounds once, and again after the cannons have cooled"] = function()
       local game = H.new_game()
       game.player.heat = 65
-      for tap = 1, 3 do
-         equal(heat_cues(game), 1, "Tap "..tap)
+      for _, case in ipairs({{61, 1}, {52, 0}, {64, 0}, {49.5, 0}, {64, 0}, {61, 1}}) do
+         local fades_to, cues = case[1], case[2]
+         equal(heat_cues(game), cues, "Cues of the Tap before Heat fades to "..fades_to)
          equal(H.count_sounds("heat_high", function()
-            H.step_until(function() return game.player.heat < Config.HEAT.warning end)
-         end), 0, "Cues as Heat fades after Tap "..tap)
+            H.step_until(function() return game.player.heat < fades_to end)
+         end), 0, "Cues as Heat fades to "..fades_to)
       end
    end,
 
    ["a Burnout has no Heat Cue, whatever caused it"] = function()
       local game = H.new_game()
+      heat_cues(game, 74.9)
       equal(heat_cues(game, 90), 0, "too many Taps")
       equal(game.player.state, "burnout")
       game = H.new_game()
@@ -172,8 +174,8 @@ return {
       end), 0)
    end,
 
-   ["a crowd's Attack Warnings, dives and shots are thinned out, further than other sounds"] = function()
-      for name, steps in pairs({attack_warning = 9, dive = 12, enemy_shot = 6}) do
+   ["a crowd's Attack Warnings and shots are thinned out, further than other sounds"] = function()
+      for name, steps in pairs({attack_warning = 9, enemy_shot = 6}) do
          H.new_game()
          equal(H.count_sounds(name, function()
             for _ = 1, steps do
@@ -183,6 +185,22 @@ return {
          end), 1, name.." from a crowd")
          equal(H.count_sounds(name, function() Audio.play(name, 80) end), 1, name.." after that")
       end
+   end,
+
+   ["two Divers that leave shortly one after the other are both heard, each from its side"] = function()
+      H.new_game()
+      local divers = {H.place("k", "active", 80, 60), H.place("k", "active", 240, 60)}
+      local calls = H.record_sounds(function()
+         for _, e in ipairs(divers) do
+            about_to(e, "dive")
+            e.warned = true
+            H.step(3)
+         end
+      end)
+      local dives = H.matching(calls, {name = "dive"})
+      equal(#dives, 2, "sounds")
+      H.near(dives[1].pan, -0.25, "the left one")
+      H.near(dives[2].pan, 0.25, "the right one")
    end,
 
    ["the fastest volley of one Enemy keeps a sound for each shot"] = function()

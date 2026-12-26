@@ -197,7 +197,9 @@ end
 local machine = Fsm.new(
    "arrive:entering>waiting,start:waiting>active,dive:active>diving,turn_back:diving>returning,rejoin:returning>active",
    {
-      waiting = function(e) Audio.play("settle", e.x) end,
+      waiting = function(e)
+         if not Player.is_destroyed(State.game.player) then Audio.play("settle", e.x) end
+      end,
       active = function(e)
          start_behavior(e)
          local speed = Enemy.config(e).speed

@@ -167,7 +167,16 @@ Config.BULLETS = {
 
 -- What keeps the player from tapping as fast as they can: at `limit` the ship burns
 -- out. Heat fades by `cooling` a second, and its bar blinks from `warning` on.
-Config.HEAT = {per_tap = 15, cooling = 36, warning = 75, limit = 100}
+
+---@class HeatConfig
+---@field per_tap number
+---@field cooling number a second
+---@field warning number from where the bar blinks and the Cue sounds
+---@field rearm number below which the Cue can sound again
+---@field limit number
+
+---@type HeatConfig
+Config.HEAT = {per_tap = 15, cooling = 36, warning = 75, rearm = 50, limit = 100}
 
 -- A combo ends `combo_duration` seconds after its last hit, or on a miss.
 -- A combo of two or more pays `combo_payout` a hit when it ends, or `record_payout`
@@ -345,7 +354,7 @@ Config.PUFF = {duration = 0.9, rise_speed = 28, first_radius = 2, last_radius = 
 ---@type SoundConfig
 Config.SOUND = {
    max_pan = 0.5, repeat_delay = 0.05,
-   repeat_delays = {enemy_shot = 0.1, attack_warning = 0.15, dive = 0.2},
+   repeat_delays = {enemy_shot = 0.1, attack_warning = 0.15},
    scales = {combo_hit = {0, 2, 3, 5, 7, 8, 10, 12}},
 }
 
