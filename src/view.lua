@@ -30,6 +30,13 @@ function View.begin()
    gfx.camera(-LEFT, -TOP)
 end
 
+---Moves what is drawn next by x, y pixels, until the next View.begin.
+---@param x integer
+---@param y integer
+function View.offset(x, y)
+   gfx.camera(-LEFT - x, -TOP - y)
+end
+
 -- Fills the whole screen, panels included.
 function View.clear(color)
    gfx.clear(color)

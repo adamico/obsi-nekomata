@@ -285,13 +285,6 @@ return {
       equal(records.max_wave, 4)
    end,
 
-   ["the game over screen stops the screen shake"] = function()
-      H.new_game()
-      local stopped = 0
-      H.with_patched(effect, {stop = function() stopped = stopped + 1 end}, GameOver.enter)
-      equal(stopped, 1)
-   end,
-
    ["a combo still running at death counts for the best combo"] = function()
       for running, best in pairs({[9] = 9, [3] = 5}) do
          local game = H.new_game()

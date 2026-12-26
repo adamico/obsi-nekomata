@@ -1,4 +1,5 @@
 local Bullet = require("src.bullet")
+local Config = require("src.config")
 local GamePlay = require("src.scenes.game_play")
 local Input = require("src.input")
 local Player = require("src.player")
@@ -213,14 +214,14 @@ return {
       local game = H.new_game()
       step(134, true)
       equal(game.player.state, "burnout")
-      Bullet.spawn(game.player.x, 227, "normal", "enemy")
+      Bullet.spawn(game.player.x, game.player.y, "normal", "enemy")
       step(1, true)
       equal(game.player.health, 2)
    end,
 
    ["the ship bounces off the edges"] = function()
       local game = H.new_game()
-      equal(game.player.y, 227)
+      equal(game.player.y, Config.PLAYER.y)
       game.player.x = 310
       step(3)
       equal(game.player.dir, -1)

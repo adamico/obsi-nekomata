@@ -74,7 +74,7 @@ function GamePlay.update(dt)
    Powerup.update(game)
    Combat.update_shockwaves(game)
    Combat.update_contacts(game)
-   Vfx.update(game)
+   Vfx.update(game, dt)
    Score.update(game, dt)
    WaveFsm.update(game, dt)
    remove_dead(game)
@@ -82,9 +82,9 @@ end
 
 function GamePlay.draw()
    local game = State.game
-   -- screen shake uncovers the clear color around the screen, so it is the panels'
    View.clear(PANEL_COLOR)
    View.rect_fill(0, 0, Config.FIELD.width, Config.FIELD.height, gfx.COLOR_DARK_BLUE)
+   if game.shake then View.offset(game.shake.x, game.shake.y) end
    Stars.draw()
    Vfx.draw_particles(game)
    Powerup.draw_shield(game)
@@ -95,6 +95,7 @@ function GamePlay.draw()
    Bullet.draw(game)
    Vfx.draw_texts(game)
    Combat.draw_shockwaves(game)
+   View.begin()
    View.margins(PANEL_COLOR, gfx.COLOR_INDIGO)
    Hud.draw(game)
 end

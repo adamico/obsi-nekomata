@@ -1,7 +1,6 @@
 local Audio = require("src.audio")
 local Leaderboard = require("src.leaderboard")
 local Score = require("src.score")
-local Vfx = require("src.vfx")
 local View = require("src.view")
 local Waves = require("src.waves")
 
@@ -12,7 +11,6 @@ local BUTTON_DELAY = 0.75
 
 function GameOver.enter()
    Audio.stop_charge()
-   Vfx.stop_shake()
    Audio.music("game_over")
    Score.end_run(State.game)
    State.end_screen = {

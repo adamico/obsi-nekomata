@@ -1,4 +1,5 @@
 -- The Boss fight: 180 frames of shooting, 180 of calling minions, 180 of rest.
+local Config = require("src.config")
 local Enemy = require("src.enemy")
 local GamePlay = require("src.scenes.game_play")
 local H = require("tests.helper")
@@ -63,7 +64,7 @@ return {
       local boss = game.enemies[1]
       equal(boss.kind, "B")
       equal(boss.x, 160)
-      equal(boss.y, 56)
+      equal(boss.y, Config.ENEMIES.B.home_y)
       equal(boss.health, 50)
    end,
 
@@ -102,7 +103,7 @@ return {
       H.near(math.sqrt((minion.x - x) ^ 2 + (minion.y - y) ^ 2), 5, "minion speed")
       while minion.state == "entering" do step(1) end
       equal(minion.x, 88)
-      equal(minion.y, 140)
+      equal(minion.y, Config.FORMATION.y + 5 * Config.FORMATION.spacing_y)
       step(100)
       equal(#game.enemies, before + 1, "enemies with every place taken")
    end,
