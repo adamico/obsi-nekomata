@@ -37,6 +37,8 @@ How the code, the art and the saves are laid out. Read it before changing them.
 - `tools/bake_sheets.py`: regenerates the recolored sheets from `sprites.png`
 - `tests/helper.lua`: steps the game, and `record_draws` lists what a scene draws. A
   `gfx` function that no scene used before needs a line in its `DRAWING`
+- `tests.lua`: runs one suite a frame, because `nekomata check` stops any callback that
+  takes 10 seconds
 
 Everything mutable lives in the global `State`, as plain data, so live reload
 keeps a run going. State names and timers are stored; functions are not.
