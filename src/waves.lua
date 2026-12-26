@@ -11,7 +11,7 @@ local PATTERNS = {
    s = {order = "spiral", entry = "random", interval = 2 / 60},
 }
 
-local COMBAT_SONGS = {"combat_1"}
+local COMBAT_SONGS = {"combat_1", "combat_2", "combat_3"}
 local SONG_SECTIONS = {"waves_1", "waves_4", "waves_7"}
 
 local COLUMNS, ROWS = Config.FORMATION.columns, 5

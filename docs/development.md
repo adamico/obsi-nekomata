@@ -147,7 +147,8 @@ are in `instruments/`, with names that start with `song_`, and only Songs and Ji
 - No chord tone is A or Ab in the first two bars of `quiet`: the wave clear recording, in F
   major, plays over them.
 - A Song and the Jingle over it use at most 10 voices. A note whose envelope is longer than
-  the time to the next one takes a second voice.
+  the time to the next one takes a second voice. Above 120 bpm that includes `song_bass`: use
+  `song_bass_short`, and leave a step between notes of the kick, the snare and the open hat.
 
 ## Sound test page
 
