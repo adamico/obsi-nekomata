@@ -219,7 +219,7 @@ local function count_miss(game, bullet)
 end
 
 local function enemy_bullet_hits(game, bullet)
-   local shield = game.shield
+   local shield = Powerup.raised_shield(game)
    if shield and overlap(bullet, shield) then
       -- the shield takes all of it: nothing goes through or splashes the ship inside
       hit_shield(game, bullet.damage)
@@ -254,7 +254,7 @@ end
 function Combat.update_contacts(game)
    for _, e in ipairs(game.enemies) do
       if not e.dead then
-         local shield = game.shield
+         local shield = Powerup.raised_shield(game)
          if shield and overlap(e, shield) then
             hit_shield(game, Config.ENEMY.contact_damage)
             e.dead = true
@@ -286,7 +286,8 @@ function Combat.update_shockwaves(game)
          end
       end
       if not wave.only_enemies then
-         if game.shield and reaches(game.shield) then
+         local shield = Powerup.raised_shield(game)
+         if shield and reaches(shield) then
             wave.hit[game.player] = true -- the shield takes the whole hit
             hit_shield(game, 1)
          end

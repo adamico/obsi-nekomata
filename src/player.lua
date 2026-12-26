@@ -214,13 +214,15 @@ function Player.is_destroyed(p)
    return p.state == "destroyed"
 end
 
-function Player.is_vulnerable(p)
-   return not Player.is_destroyed(p) and not Timers.active(p, "invincible")
-end
-
 -- Whether the ship is on the field, rather than waiting, fading in or fading out.
 function Player.is_on_field(p)
    return p.state ~= "pre_entry" and p.state ~= "exiting" and not Player.is_destroyed(p)
+end
+
+---@param p table
+---@return boolean
+function Player.is_vulnerable(p)
+   return Player.is_on_field(p) and not Timers.active(p, "invincible")
 end
 
 -- Whether the player controls the ship.

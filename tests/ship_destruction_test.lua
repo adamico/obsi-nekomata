@@ -192,15 +192,23 @@ return {
       end
    end,
 
-   ["a ship lost while it leaves after a wave is destroyed too"] = function()
-      local game = H.new_game()
-      game.spawn_queue = {}
-      step(2)
-      equal(game.state, "transition")
-      lose_ship(game)
-      step(DESTRUCTION_STEPS)
-      equal(State.next_scene, "game_over")
-      equal(game.wave, 1)
+   ["nothing can hit a ship that leaves after a wave, nor its shield"] = function()
+      for _, powerups in ipairs({{}, {"shield"}}) do
+         local game = H.new_game()
+         H.arm(game, powerups)
+         game.player.health = 1
+         game.spawn_queue = {}
+         step(2)
+         equal(game.player.state, "exiting")
+         Bullet.spawn(game.player.x, game.player.y, "normal", "enemy")
+         Combat.shockwave(game.player.x, game.player.y, 40)
+         H.place("k", "diving", game.player.x, game.player.y)
+         step(20)
+         equal(game.player.health, 1, "health")
+         equal(game.shield ~= nil, #powerups > 0, "a shield")
+         equal(game.state, "transition")
+         equal(State.next_scene, nil)
+      end
    end,
 
    ["the ship breaks into 9 fading pieces of its own frame, and isn't drawn whole"] = function()
