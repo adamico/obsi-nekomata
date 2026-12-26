@@ -81,13 +81,13 @@ end
 local function smoke_at(share)
    start_damaged(share)
    step(120)
-   local gray, orange = 0, 0
-   for _ = 1, 60 do
-      step(1)
+   local gray, orange, samples = 0, 0, 100
+   for _ = 1, samples do
+      step(13)
       gray += count_puffs(gfx.COLOR_LIGHT_GRAY)
       orange += count_puffs(gfx.COLOR_ORANGE)
    end
-   return gray / 60, orange / 60
+   return gray / samples, orange / samples
 end
 
 ---@return number radius of the widest yellow circle over the Boss
