@@ -334,7 +334,16 @@ Config.BOSS_SMOKE = {reach_x = 22, reach_y = 15}
 ---@field alpha number at first
 Config.PUFF = {duration = 0.9, rise_speed = 28, first_radius = 2, last_radius = 7, alpha = 0.4}
 
-Config.SOUND = {max_pan = 0.5, repeat_delay = 0.05}
+---@class SoundConfig
+---@field max_pan number
+---@field repeat_delay number seconds
+---@field scales table<string, integer[]> semitones above an instrument's own pitch, by its file name
+
+---@type SoundConfig
+Config.SOUND = {
+   max_pan = 0.5, repeat_delay = 0.05,
+   scales = {combo_hit = {0, 2, 3, 5, 7, 8, 10, 12}},
+}
 
 -- What slow motion can slow separately.
 local EVERYTHING = {"ship", "enemies", "shots", "effects"}

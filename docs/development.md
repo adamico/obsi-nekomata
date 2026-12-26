@@ -161,6 +161,13 @@ A Jingle is a file like a Song's, without loops: it plays once.
   ready and wave clear (`Config.TRANSITION_DURATION`).
 - `song_fanfare` is the lead for Jingles, 10 dB louder than `song_lead`.
 
+## Sound effects
+
+- `Audio.play(name, x, step)` pitches a sound by its scale in `Config.SOUND.scales`. Combo hits
+  climb F natural minor, the scale of the Songs, and stay on its last step.
+- The same sound starts at most once every 50 ms. When a Combo gets several hits within that time,
+  the first one sounds, and the next to be heard has the pitch of the whole count.
+
 ## Sound test page
 
 `python3 tools/build_sound_test.py` writes `export/sound_test.html`, a page with a button
@@ -170,6 +177,7 @@ sound: it finds new files by itself. The first build downloads the engine's web 
 
 - The page's code is in a hidden folder because `nekomata export` bundles every other
   `.lua` file in the repository.
+- A sound with a scale goes up a step with each press, until "stop".
 - The instruments that start with `song_` have no button: a Song's sections play them.
 
 ## Saved data

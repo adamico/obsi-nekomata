@@ -159,6 +159,7 @@ end
 ---@field name string|nil the instrument or the piece of music, nil for a sound or song started before the recording
 ---@field row integer|nil the row a song starts at or moves to, counting from 0
 ---@field bpm number|nil the tempo a song starts at
+---@field freq number|nil the pitch a sound effect starts at, in Hz
 ---@field pan number|nil where a sound effect was last placed, from -1 on the left to 1 on the right
 
 ---@param folder string
@@ -215,6 +216,7 @@ function Helper.record_sounds(run)
          voices[id] = file_name("instruments", instrument)
          record(call, voices[id])
          starts[id] = calls[#calls]
+         starts[id].freq = instrument.freq
          return id
       end
    end

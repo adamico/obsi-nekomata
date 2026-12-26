@@ -29,6 +29,7 @@ function GameOver.update(dt)
    elseif pressed.button then
       State.next_scene = "game_play"
    end
+   if State.next_scene then Audio.play("menu_confirm") end
 end
 
 function GameOver.draw()

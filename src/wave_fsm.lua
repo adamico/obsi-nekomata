@@ -120,7 +120,10 @@ local TIMER_CALLBACKS = {
    combo = Score.break_combo,
    next_wave = function(game) machine:send(game, "start_wave") end,
    game_over = function() State.next_scene = "game_over" end,
-   treasure = function() Enemy.spawn("treasure", 0, 1, "center") end,
+   treasure = function()
+      local treasure = Enemy.spawn("treasure", 0, 1, "center")
+      Audio.play("treasure", treasure.x)
+   end,
    firework = function(game)
       local field = Config.FIELD
       local x, y = math.random(0, field.right), math.random(0, field.height * 3 // 4)
