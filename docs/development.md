@@ -161,6 +161,17 @@ A Jingle is a file like a Song's, without loops: it plays once.
   ready and wave clear (`Config.TRANSITION_DURATION`).
 - `song_fanfare` is the lead for Jingles, 10 dB louder than `song_lead`.
 
+## Sound effects
+
+A sound effect is a file in `instruments/`, played by its name with `Audio.play`. These are
+levels of the loudest 400 ms, alone:
+
+- Hits on the ship and its shield, and Cues: -15 to -19 dB. Cues are tuned to F.
+- The player's shots, their hits and kills: about -21 to -24 dB.
+- Enemy shots, Attack Warnings and dives: -34 to -38 dB. A full Formation in Wave 9 makes 6 of
+  them a second. Together they stay about 5 dB below the combat Song, also because
+  `Config.SOUND.repeat_delays` holds them back for longer than other sounds.
+
 ## Sound test page
 
 `python3 tools/build_sound_test.py` writes `export/sound_test.html`, a page with a button

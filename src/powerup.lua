@@ -86,17 +86,44 @@ function Powerup.update(game)
    end
 end
 
+---@param game Game
+---@return table<string, number> seconds left of each powerup that runs out, by kind
+local function times_left(game)
+   local left = {}
+   for kind, config in pairs(Config.POWERUPS) do
+      if config.duration then left[kind] = Powerup.time_left(game, kind) end
+   end
+   return left
+end
+
+---@param left number seconds
+---@return boolean
+local function is_ending(left)
+   return left < Config.POWERUP_ENDING
+end
+
+---@param game Game
+---@param before table<string, number> what `times_left` returned before this step
+local function cue_endings(game, before)
+   for kind, left in pairs(times_left(game)) do
+      if is_ending(left) and not is_ending(before[kind]) then Audio.play("powerup_ending", game.player.x) end
+   end
+end
+
 -- Runs what the ship has collected. Its time stands still while the ship is not in
 -- play, so that none of it is lost between waves.
 function Powerup.update_active(game)
    local player, shield, dt = game.player, game.shield, game.time_scale.ship
    if shield then shield.x, shield.y = player.x, player.y end
    if not Player.is_in_play(player) then return end
+   local before = times_left(game)
    Timers.update(player.powerups, dt)
-   if not shield then return end
-   Timers.update(shield, dt, function(_, name)
-      if name == "duration" then game.shield = nil end
-   end)
+   if shield then
+      Timers.update(shield, dt, function(_, name)
+         if name == "duration" then game.shield = nil end
+      end)
+   end
+   cue_endings(game, before)
 end
 
 function Powerup.draw(game)
@@ -119,7 +146,7 @@ end
 function Powerup.draw_shield(game)
    local shield = Powerup.raised_shield(game)
    if not shield then return end
-   if shield.timers.duration < 1 and View.blink(12 / 60) then return end
+   if is_ending(shield.timers.duration) and View.blink(12 / 60) then return end
    local x, y = View.position(shield)
    View.circ_fill(x, y, shield.size, gfx.COLOR_GREEN, Config.POWERUPS.shield.alpha)
    View.circ(x, y, shield.size, gfx.COLOR_GREEN)

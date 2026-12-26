@@ -58,18 +58,39 @@ local FIELD_SOUNDS = {
       game.player.x = 80
       Combat.hit_player(game, 1)
    end,
-   hit = function(game)
+   shield_break = function(game)
       game.player.x = 80
       Powerup.apply(game, "shield")
       Bullet.spawn(80, game.player.y, "normal", "enemy")
       Combat.update_bullets(game)
+   end,
+   attack_warning = function(game)
+      local e = H.place("p", "active", 80, 100)
+      e.step = 2
+      Enemy.update(game)
+   end,
+   dive = function(game)
+      local e = H.place("k", "active", 80, 100)
+      e.step, e.warned = 2, true
+      Enemy.update(game)
+   end,
+   heat_high = function(game)
+      game.player.x, game.player.heat = 80, Config.HEAT.warning - 1
+      Player.update(game.player, {true, false}, 0)
+   end,
+   powerup_ending = function(game)
+      game.player.x = 80
+      Powerup.apply(game, "piercing")
+      game.player.powerups.timers.piercing = Config.POWERUP_ENDING
+      game.time_scale.ship = 1 / 60
+      Powerup.update_active(game)
    end,
    settle = function(game)
       local e = H.place("p", "entering", 80, 100)
       e.home_x = 80
       Enemy.update(game)
    end,
-   shot = function(game)
+   enemy_shot = function(game)
       H.place("a", "waiting", 80, 100).stored = 1
       Enemy.update(game)
    end,
@@ -128,6 +149,7 @@ local MADE_BY_THE_SYNTH = {
    "charging", "charge_ready", "charged_shot", "rapid_shot", "pierce_shot", "burnout", "player_hit",
    "settle", "reflect", "absorb", "absorber_burst", "elite_absorber_burst",
    "powerup_drop", "powerup", "best_combo", "firework",
+   "enemy_shot", "attack_warning", "dive", "heat_high", "powerup_ending", "shield_break",
 }
 
 return {
