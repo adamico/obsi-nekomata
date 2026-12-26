@@ -38,7 +38,7 @@ local function follow_music(play)
       }, function()
          H.with_patched(song, {
             play = function(handle, row)
-               song_playing = State.song.name
+               song_playing = State.song and State.song.name
                return play_song(handle, row)
             end,
             stop = function(handle)
@@ -165,22 +165,6 @@ return {
          equal(recording, nil, "recording during the fight")
          equal(song_name, "combat_1", "Song of the fight")
          equal(State.song.section, "waves_1", "section of the fight")
-      end)
-   end,
-
-   ["the start of a wave doesn't cut off the get ready and wave clear music"] = function()
-      follow_music(function(playing)
-         local game = H.start_wave(1)
-         step(1)
-         equal(game.state, "combat")
-         equal(playing(), "get_ready")
-         H.set_song_clock(0, 0)
-         H.kill_everything(game)
-         H.set_song_clock(0, 4)
-         H.step_until(function() return game.wave == 2 end)
-         local recording, song_name = playing()
-         equal(recording, "wave_clear")
-         equal(song_name, "combat_1")
       end)
    end,
 

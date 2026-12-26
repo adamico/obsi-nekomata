@@ -5,8 +5,6 @@ local Audio = {}
 
 local SOUND, FIELD = Config.SOUND, Config.FIELD
 
-local ONCE = {get_ready = true, wave_clear = true}
-
 -- Seconds of music/<name>_intro.ogg before music/<name>.ogg starts looping.
 local INTROS = {game_over = 6.241, victory = 6.241}
 
@@ -15,16 +13,20 @@ local BEAT = {track = 1, steps = 4}
 ---@class SongState
 ---@field name string the Song's file in `songs/`
 ---@field section string the section it plays or moves to when the bar ends
----@field waiting WaitingMusic|nil what starts on the next beat
+---@field waiting WaitingJingle|nil what starts on the next beat
 
----@class WaitingMusic
----@field music string the recording
+---@class JingleState
+---@field name string the Jingle's file in `songs/`
+---@field left number seconds of real time until it is over
+
+---@class WaitingJingle
+---@field name string the Jingle's file in `songs/`
 ---@field section string the section the Song starts again in at that moment
 ---@field beat integer|nil the beat of the bar that the Song was on, counting from 0
 
 ---@class AudioState the fields of `State` that belong to this module
 ---@field song SongState|nil the Song that plays
----@field recording string|nil the last recorded music started
+---@field jingle JingleState|nil the Jingle that plays
 ---@field intro {next: string, left: number}|nil the loop that follows the recording, and the seconds until then
 ---@field charge_sound integer|nil the voice of the charge or burnout sound
 ---@field recent_sounds RecentSounds|nil the sounds that are too recent to start again
@@ -35,6 +37,8 @@ local BEAT = {track = 1, steps = 4}
 
 ---@type integer|nil
 local song_handle
+---@type integer|nil
+local jingle_handle
 
 ---@param x number field pixels
 ---@return number pan from -1 on the left to 1 on the right
@@ -134,7 +138,48 @@ local function stop_song()
    song_handle, State.song = nil, nil
 end
 
----Starts a Song in one of its sections. If it plays already, it moves there when the bar ends.
+---@param data table a song file's data
+---@return number beats from its first row to its last
+local function count_beats(data)
+   local total = 0
+   for _, row in ipairs(data.rows) do
+      local longest = 0
+      for track = 1, 8 do
+         local beats = 0
+         for _, entry in ipairs(data.chains[row[track]] or {}) do
+            local phrase = data.phrases[type(entry) == "table" and entry.phrase or entry]
+            beats += #phrase.steps / phrase.steps_per_beat
+         end
+         longest = math.max(longest, beats)
+      end
+      total += longest
+   end
+   return total
+end
+
+---@param name string
+local function start_jingle(name)
+   local data = require("songs."..name)
+   local bpm = State.song and require("songs."..State.song.name).bpm or data.bpm
+   jingle_handle = song.compile(setmetatable({bpm = bpm}, {__index = data}))
+   song.play(jingle_handle)
+   State.jingle = {name = name, left = count_beats(data) * 60 / bpm}
+end
+
+local function stop_jingle()
+   if jingle_handle then song.stop(jingle_handle) end
+   jingle_handle, State.jingle = nil, nil
+end
+
+---Whether no Jingle plays or waits for the beat. It is true after a Jingle's length even where
+---there is no sound, so the game can wait for it.
+---@return boolean
+function Audio.is_jingle_over()
+   return not State.jingle and not (State.song and State.song.waiting)
+end
+
+---Starts a Song in one of its sections, in place of all other music. If it plays already, it
+---moves there when the bar ends, and a Jingle over it plays on.
 ---@param name string
 ---@param section string
 function Audio.play_song(name, section)
@@ -145,59 +190,59 @@ function Audio.play_song(name, section)
       if not playing.waiting then song.jump(song_handle, first_row(name, section)) end
       return
    end
-   stop_song()
-   if not ONCE[State.recording] then Audio.stop_music() end
+   Audio.stop_music()
    State.song = {name = name, section = section}
    start_song(State.song, section)
 end
 
+---Plays recorded music in place of all other music.
 ---@param name string
-local function start_recording(name)
-   State.intro, State.recording = nil, name
+function Audio.music(name)
+   Audio.stop_music()
    if INTROS[name] then
       music.play(name.."_intro")
       State.intro = {next = name, left = INTROS[name]}
-   elseif ONCE[name] then
-      music.play(name)
    else
       music.loop(name)
    end
 end
 
----Plays recorded music in place of the Song.
+---Plays a Jingle at once, in place of all other music.
 ---@param name string
-function Audio.music(name)
-   stop_song()
-   start_recording(name)
+function Audio.play_jingle(name)
+   Audio.stop_music()
+   start_jingle(name)
 end
 
----Plays recorded music over the Song from its next beat, when the Song also starts again in
----another section. With no Song, the music starts at once.
+---Plays a Jingle over the Song from its next beat, in the Song's tempo, when the Song also starts
+---again in another section. With no Song, the Jingle starts at once.
 ---@param name string
 ---@param section string
 function Audio.play_on_beat(name, section)
    local playing = State.song
    if not playing then
-      start_recording(name)
+      Audio.play_jingle(name)
       return
    end
    playing.section = section
-   playing.waiting = {music = name, section = section, beat = current_beat()}
+   playing.waiting = {name = name, section = section, beat = current_beat()}
 end
 
 function Audio.stop_music()
    stop_song()
-   State.intro, State.recording = nil, nil
+   stop_jingle()
+   State.intro = nil
    music.stop()
 end
 
 ---@param playing SongState
----@param waiting WaitingMusic
+---@param waiting WaitingJingle
 local function start_waiting(playing, waiting)
    if song_handle then song.stop(song_handle) end
+   stop_jingle()
    playing.waiting = nil
    start_song(playing, waiting.section)
-   start_recording(waiting.music)
+   start_jingle(waiting.name)
    if playing.section ~= waiting.section then song.jump(song_handle, first_row(playing.name, playing.section)) end
 end
 
@@ -211,9 +256,21 @@ local function update_song(playing)
    end
 end
 
+---@param jingle JingleState
+---@param dt number seconds of real time
+local function update_jingle(jingle, dt)
+   if not jingle_handle then
+      start_jingle(jingle.name)
+      return
+   end
+   jingle.left -= dt
+   if jingle.left <= 0 then stop_jingle() end
+end
+
 ---@param dt number seconds of real time, which slow motion doesn't change
 function Audio.update(dt)
    Timers.update(recent_sounds(), dt)
+   if State.jingle then update_jingle(State.jingle, dt) end
    if State.song then update_song(State.song) end
    local intro = State.intro
    if not intro then return end
