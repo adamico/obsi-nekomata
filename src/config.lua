@@ -433,40 +433,51 @@ local BOSS = {{"shoot_loop", 3}, {"spawn_minions", 3}, {"idle", 3}}
 -- src/sprites.lua; capitals are elites. The treasure isn't in the DSL, so
 -- it has a full name.
 Config.ENEMIES = {
-   p = {kind = "foe", health = 1, size = 6, score = 16, drop = 0.03, sway = true, behavior = SHOOTER},
+   p = {
+      kind = "foe", health = 1, size = 6, score = 16, drop = 0.03, sway = true, behavior = SHOOTER,
+      death_sound = "kill",
+   },
    P = {
       kind = "foe", elite = true, health = 2, size = 8, score = 48, drop = 0.06, sway = true,
-      behavior = ELITE_SHOOTER,
+      behavior = ELITE_SHOOTER, death_sound = "kill",
    },
-   k = {kind = "foe", health = 2, size = 8, score = 32, drop = 0.08, sway = true, behavior = DIVER},
+   k = {
+      kind = "foe", health = 2, size = 8, score = 32, drop = 0.08, sway = true, behavior = DIVER,
+      death_sound = "kill",
+   },
    K = {
       kind = "foe", elite = true, health = 4, size = 10, score = 64, drop = 0.16, sway = true,
-      behavior = ELITE_DIVER, chases = true,
+      behavior = ELITE_DIVER, chases = true, death_sound = "kill",
    },
-   r = {kind = "reflector", health = 3, size = 8, score = 160, drop = 0.15, sway = true},
+   r = {
+      kind = "reflector", health = 3, size = 8, score = 160, drop = 0.15, sway = true, death_sound = "kill",
+   },
    R = {
       kind = "reflector", elite = true, health = 5, size = 10, score = 336, drop = 0.3, sway = true,
+      death_sound = "kill",
       split = {offset = 8, speed = 90}, -- sends back two shots, moving apart
    },
    a = {
       kind = "absorber", health = 1, size = 8, score = 256, drop = 0.15, sway = true,
       max_stored = 3, spit_delay = 1.5, spit_interval = 0.25,
+      death_sound = "kill", burst_sound = "absorber_burst",
    },
    A = {
       kind = "absorber", elite = true, health = 2, size = 10, score = 512, drop = 0.3, sway = true,
       max_stored = 5, spit_delay = 1, spit_interval = 0.2, shards = 8,
+      death_sound = "elite_absorber_burst",
    },
    -- these two patrol, turning `patrol_margin` before the field's edges
    treasure = {
       kind = "foe", health = 1, size = 8, score = 500, drop = 1,
       home_x = FIELD.center_x, home_y = 22, speed = 75, patrol_margin = 8,
-      glow = Config.BOBBING_GLOWS.treasure,
+      glow = Config.BOBBING_GLOWS.treasure, death_sound = "kill",
    },
    B = {
       kind = "boss", health = "boss_health", size = 28, score = 800,
       home_x = FIELD.center_x, home_y = 64, speed = 60, patrol_margin = 32,
       behavior = BOSS, shoot_rate = "boss_shoot_rate", spawn_rate = "boss_spawn_rate",
-      shows_damage = true,
+      shows_damage = true, death_sound = "boss_explosion",
    },
 }
 

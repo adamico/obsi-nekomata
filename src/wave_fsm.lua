@@ -70,8 +70,7 @@ local machine = Fsm.new(
          game.timers = {}
       end,
       boss_defeated = function(game)
-         game.timers = {firework = Config.FIREWORK_INTERVAL}
-         Audio.play_jingle("victory")
+         game.timers = {firework = Config.FIREWORK_INTERVAL, next_wave = Audio.play_jingle("victory")}
          Vfx.shake(15)
          Stars.rush(State.sky)
       end,
@@ -92,8 +91,7 @@ local function resume_combat_song(game)
    Audio.play_song(Waves.song(last_wave), Waves.song_section(last_wave))
 end
 
----Moves on once the Boss has burst: to the celebration, or to the rest of the fight if Enemies are left.
----@param game table
+---@param game table once the Boss has burst, with or without Enemies left
 function WaveFsm.end_explosion(game)
    if game.state == "combat" then resume_combat_song(game) else machine:send(game, "boss_defeated") end
 end
@@ -183,18 +181,10 @@ end
 
 ---@param game table
 ---@param dt number seconds, not slowed by slow motion
-local function update_celebration(game, dt)
-   if Audio.is_jingle_over() then machine:send(game, "start_wave") else update_timers(game, dt) end
-end
-
-local UPDATES = {combat = update_combat, boss_defeated = update_celebration}
-
----@param game table
----@param dt number seconds, not slowed by slow motion
 function WaveFsm.update(game, dt)
    if Player.is_destroyed(game.player) and machine:send(game, "destroy_ship") then return end
    if game.state == "ship_destroyed" and game.formation_ready then sway(game) end
-   local update = UPDATES[game.state] or update_timers
+   local update = game.state == "combat" and update_combat or update_timers
    update(game, dt)
 end
 

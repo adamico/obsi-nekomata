@@ -14,16 +14,6 @@ local function about_to(e, action)
    end
 end
 
----@param calls SoundCall[]
----@return string names of the sound effects that start, oldest first, separated by spaces
-local function sounds(calls)
-   local names = {}
-   for _, made in ipairs(calls) do
-      if made.call == "synth.sfx" then names[#names + 1] = made.name end
-   end
-   return table.concat(names, " ")
-end
-
 ---@param game Game
 ---@param heat number|nil what the cannons hold just before the Tap, nil to leave it
 ---@return integer times the Heat Cue starts during a Tap
@@ -42,7 +32,7 @@ return {
          local e = H.place(kind, "active", 80, 60)
          about_to(e, action)
          e.warned = true
-         equal(sounds(H.record_sounds(function() H.step(1) end)), "enemy_shot", kind)
+         equal(H.sound_names(H.record_sounds(function() H.step(1) end)), "enemy_shot", kind)
          equal(H.count_shots(game, "enemy"), 1, kind.."'s shots")
       end
    end,
@@ -51,7 +41,7 @@ return {
       H.new_game()
       H.place("a", "active", 80, 60).stored = 2
       local spacing = math.ceil(Config.ENEMIES.a.spit_interval * 60)
-      equal(sounds(H.record_sounds(function() H.step(spacing + 2) end)), "enemy_shot enemy_shot")
+      equal(H.sound_names(H.record_sounds(function() H.step(spacing + 2) end)), "enemy_shot enemy_shot")
    end,
 
    ["an Attack Warning sounds as it starts, once, for a shot and for a dive"] = function()
@@ -59,12 +49,12 @@ return {
          H.new_game(9)
          local e = H.place(kind, "active", 80, 60)
          about_to(e, action)
-         local before = sounds(H.record_sounds(function()
+         local before = H.sound_names(H.record_sounds(function()
             H.step_until(function() return e.timers.warning end)
          end))
          equal(before, "attack_warning", kind)
          local left = math.floor(e.timers.warning * 60 + 0.5) - 1
-         equal(sounds(H.record_sounds(function() H.step(left) end)), "", kind.." while it blinks")
+         equal(H.sound_names(H.record_sounds(function() H.step(left) end)), "", kind.." while it blinks")
       end
    end,
 
@@ -74,9 +64,9 @@ return {
          local e = H.place(kind, "active", 80, 60)
          about_to(e, "dive")
          e.warned = true
-         equal(sounds(H.record_sounds(function() H.step(1) end)), "dive", kind)
+         equal(H.sound_names(H.record_sounds(function() H.step(1) end)), "dive", kind)
          equal(e.state, "diving", kind.."'s state")
-         equal(sounds(H.record_sounds(function()
+         equal(H.sound_names(H.record_sounds(function()
             H.step_until(function() return e.state == "returning" end)
          end)), "", kind.." on its way down")
       end
@@ -115,9 +105,9 @@ return {
          local game = H.new_game()
          H.arm(game, {kind})
          local steps = Config.POWERUPS[kind].duration * 60 - 60
-         equal(sounds(H.record_sounds(function() H.step(steps) end)), "", kind.." before its last second")
-         equal(sounds(H.record_sounds(function() H.step(1) end)), "powerup_ending", kind)
-         equal(sounds(H.record_sounds(function() H.step(120) end)), "", kind.." until after its end")
+         equal(H.sound_names(H.record_sounds(function() H.step(steps) end)), "", kind.." before its last second")
+         equal(H.sound_names(H.record_sounds(function() H.step(1) end)), "powerup_ending", kind)
+         equal(H.sound_names(H.record_sounds(function() H.step(120) end)), "", kind.." until after its end")
       end
    end,
 
@@ -168,9 +158,9 @@ return {
       local game = H.new_game()
       H.arm(game, {"shield"})
       game.shield.health = 2
-      equal(sounds(H.record_sounds(function() H.hit_ship(game) end)), "hit", "the first hit")
+      equal(H.sound_names(H.record_sounds(function() H.hit_ship(game) end)), "hit", "the first hit")
       H.step(math.ceil(Config.ENEMY.invincible_duration * 60))
-      equal(sounds(H.record_sounds(function() H.hit_ship(game) end)), "shield_break", "the last hit")
+      equal(H.sound_names(H.record_sounds(function() H.hit_ship(game) end)), "shield_break", "the last hit")
       equal(game.shield, nil, "the shield")
    end,
 
@@ -182,7 +172,7 @@ return {
       end), 0)
    end,
 
-   ["a crowd's warnings, dives and shots are thinned out, further than other sounds"] = function()
+   ["a crowd's Attack Warnings, dives and shots are thinned out, further than other sounds"] = function()
       for name, steps in pairs({attack_warning = 9, dive = 12, enemy_shot = 6}) do
          H.new_game()
          equal(H.count_sounds(name, function()
@@ -204,8 +194,7 @@ return {
 
    ["the Heat and powerup Cues are in tune with F"] = function()
       for _, name in ipairs({"heat_high", "powerup_ending"}) do
-         local semitones_above_f4 = 12 * math.log(require("instruments."..name).freq / 349.23, 2)
-         H.near(semitones_above_f4 % 12, 0, name)
+         H.near(H.semitones_above_f4(require("instruments."..name).freq) % 12, 0, name)
       end
    end,
 }

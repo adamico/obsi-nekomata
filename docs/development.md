@@ -159,7 +159,6 @@ combat Song goes in `COMBAT_SONGS` in `src/waves.lua` instead.
   notes of the louder section still fade. A note whose envelope is longer than the time to the
   next one takes a second voice. Above 120 bpm that includes `song_bass`: use
   `song_bass_short`, and leave a step between notes of the kick, the snare and the open hat.
-
 - The title and game over Songs have the sections `intro`, which plays once, and `loop`. They
   start in `intro`, and the Song's own markers do the rest.
 - `song_arp_echo`, the title's arpeggio, relies on the title's 100 bpm: the engine's echo of
@@ -173,20 +172,22 @@ file and start it with one of the two functions below.
   clear Jingle plays over the first bar of `quiet`, in F minor.
 - `Audio.play_jingle` can name a Song and a section to play after the Jingle. The new record
   Jingle, as long as the game over Song's `intro` and in its tempo, leads into `loop` that way.
-- `Audio.is_jingle_over` tells when it has ended. The length comes from the file, and time counts
-  it down, because a song's clock stands still where there is no sound. Don't use `TPO` or `HOP`
-  steps in a Jingle: the count doesn't know them.
+- `Audio.play_jingle` returns the Jingle's length, for a timer that waits for its end. The length
+  comes from the file, because a song's clock stands still where there is no sound. Don't use `TPO`
+  or `HOP` steps in a Jingle: the count doesn't know them.
 - A Jingle without a Song lasts less than the time until what follows it: 2 seconds for get
   ready and wave clear (`Config.TRANSITION_DURATION`), and 0.88 seconds for the Boss warning, from
   the Boss's arrival to the start of the fight. Only victory can have any length: the next Cycle
-  waits for its end.
+  starts at its end.
 - `song_fanfare` is the lead for Jingles, 10 dB louder than `song_lead`.
 
 ## Sound effects
 
 A sound effect is a file in `instruments/`, played by its name with `Audio.play`. To add
 one, save its file there and call `Audio.play(name, x)` where the moment happens, with the x of
-what makes the sound, or none for a sound of the menus or the whole field.
+what makes the sound, or none for a sound of the menus or the whole field. The sound of an Enemy's
+death is its `death_sound` in `Config.ENEMIES`, and of an Absorber that takes one shot too many its
+`burst_sound`.
 
 - `Audio.play(name, x, step)` pitches a sound by its scale in `Config.SOUND.scales`. Combo hits
   climb F natural minor, the scale of the Songs, and stay on its last step.

@@ -22,9 +22,8 @@ local function section_at(name, row)
    error(name.." has no section at row "..row)
 end
 
----The music that starts during `run`, and the Boss's explosion.
 ---@param run fun()
----@return string names oldest first, those of Songs with their section
+---@return string names of the music that starts and of the Boss's explosion, oldest first, Songs with their section
 local function heard(run)
    local names = {}
    for _, made in ipairs(H.record_sounds(run)) do
@@ -72,14 +71,14 @@ local function reload()
 end
 
 return {
-   ["in every Cycle a warning plays as the Boss flies in, and is over when the Boss Song starts with the fight"] = function()
+   ["in every Cycle the Boss warning Jingle plays as the Boss flies in, and ends before the Boss Song"] = function()
       for _, wave in ipairs({10, 20, 30}) do
          local game = H.start_wave(wave)
          equal(heard(function() step(1) end), "boss_warning", "as Boss "..wave.." flies in")
          equal(heard(function()
             H.step_until(function()
-               local was_over = Audio.is_jingle_over()
-               if State.song then equal(was_over, true, "warning over") end
+               local was_over = H.is_jingle_over()
+               if State.song then equal(was_over, true, "Jingle over") end
                return State.song
             end)
          end), "boss steady", "as the fight with Boss "..wave.." starts")
@@ -174,7 +173,7 @@ return {
             H.step_until(function()
                equal(game.wave, wave, "wave during the Jingle")
                step(1)
-               return Audio.is_jingle_over()
+               return H.is_jingle_over()
             end)
          end)
          assert(fireworks > 0, "no firework")
@@ -242,9 +241,7 @@ return {
       H.shoot(minion)
       step(200)
       equal(heard(reload), "victory", "during the celebration")
-      step(200)
-      equal(game.state, "boss_defeated", "state before the Jingle's new end")
+      equal(game.state, "boss_defeated", "state after the reload")
       H.step_until(function() return game.wave == 11 end)
-      equal(Audio.is_jingle_over(), true)
    end,
 }

@@ -189,14 +189,12 @@ end
 ---@field step integer|nil the step every track is on, nil for the engine's own
 local song_clock = {}
 
----Moves the playing songs, while `Helper.record_sounds` runs. The engine doesn't in `nekomata check`.
----@param row integer counting from 0
+---@param row integer where `Helper.record_sounds` puts the playing songs, counting from 0
 ---@param step integer|nil counting from 0
 function Helper.set_song_clock(row, step)
    song_clock.row, song_clock.step = row, step or 0
 end
 
----Does what a live reload does to the songs and to the variables of `src/audio.lua`.
 function Helper.reload_audio()
    song.stop_all()
    package.loaded["src.audio"] = nil
@@ -204,9 +202,8 @@ function Helper.reload_audio()
    package.loaded["src.audio"] = Audio
 end
 
----Records each sound that starts or stops during `run`. The engine still gets every call.
 ---@param run fun()
----@return SoundCall[] calls oldest first
+---@return SoundCall[] calls that start, move or stop a sound during `run`, oldest first
 function Helper.record_sounds(run)
    local calls, voices, starts, songs, tempos = {}, {}, {}, {}, {}
    local function record(call, name, row) calls[#calls + 1] = {call = call, name = name, row = row} end
@@ -281,12 +278,35 @@ function Helper.count_calls(calls, call, name)
    return count
 end
 
----How often this sound effect starts during `run`.
----@param name string
+---@param name string a sound effect
 ---@param run fun()
----@return integer
+---@return integer count of its starts during `run`
 function Helper.count_sounds(name, run)
    return Helper.count_calls(Helper.record_sounds(run), "synth.sfx", name)
+end
+
+---@param calls SoundCall[]
+---@return string names of the sound effects that start, oldest first, separated by spaces
+function Helper.sound_names(calls)
+   local names = {}
+   for _, made in ipairs(Helper.matching(calls, {call = "synth.sfx"})) do names[#names + 1] = made.name end
+   return table.concat(names, " ")
+end
+
+---@param freq number in Hz
+---@return number semitones above F4
+function Helper.semitones_above_f4(freq)
+   return 12 * math.log(freq / 349.23, 2)
+end
+
+---@param seconds number that pass for the music alone
+function Helper.wait_for_music(seconds)
+   for _ = 1, math.floor(seconds * 60 + 0.5) do Audio.update(1 / 60) end
+end
+
+---@return boolean over false while a Jingle plays or waits for the beat
+function Helper.is_jingle_over()
+   return not State.jingle and not (State.song and State.song.waiting)
 end
 
 ---@class DrawCall what one engine call draws, in field coordinates, with any shake included

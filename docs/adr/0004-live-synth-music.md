@@ -12,3 +12,5 @@ The music was a set of recordings from the PICO-8 version. From now on the Songs
 - Songs share the synth's 32 voices with the sound effects, and the engine's manual promises no dropouts only up to 16.
 - A Song keeps its tempo during slow motion.
 - A section changes at the end of a bar, so that the music never sounds cut. The one exception is a cleared Wave: up to 2 seconds of waiting made its music feel late, so the Song breaks off on its next beat, at most half a second later at 120 bpm.
+- The handles of the playing Song and Jingle are variables of `src/audio.lua`, not in `State`: a live reload kills every handle, and a variable that the reload clears tells the module to start again what `State` names.
+- The sound of a Charge or a Burnout starts even right after the same one: a sound held back would leave the ship silent for as long as the state lasts.

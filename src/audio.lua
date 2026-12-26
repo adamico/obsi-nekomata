@@ -7,23 +7,25 @@ local SOUND, FIELD = Config.SOUND, Config.FIELD
 
 local BEAT = {track = 1, steps = 4}
 
+---@alias SectionName "quiet"|"waves_1"|"waves_4"|"waves_7"|"steady"|"frantic"|"intro"|"loop"
+
 ---@class SongState
 ---@field name string the Song's file in `songs/`
----@field section string the section it plays or moves to when the bar ends
+---@field section SectionName the section it plays or moves to when the bar ends
 ---@field waiting WaitingJingle|nil what starts on the next beat
 
 ---@class JingleState
 ---@field name string the Jingle's file in `songs/`
----@field left number seconds of real time until it is over
+---@field timers {left: number} seconds of real time until it is over
 ---@field next SongStart|nil what plays after it
 
 ---@class SongStart
 ---@field name string the Song's file in `songs/`
----@field section string the section it starts in
+---@field section SectionName the section it starts in
 
 ---@class WaitingJingle
 ---@field name string the Jingle's file in `songs/`
----@field section string the section the Song starts again in at that moment
+---@field section SectionName the section the Song starts again in at that moment
 ---@field beat integer|nil the beat of the bar that the Song was on, counting from 0
 
 ---@class AudioState the fields of `State` that belong to this module
@@ -90,18 +92,15 @@ function Audio.stop_charge()
    end
 end
 
----Starts the sound of a Charge or a Burnout in place of the last one. It is never held back,
----since the ship would then go without it for as long as it lasts.
----@param name string an instrument's file name
+---@param name "charging"|"burnout" replaces the one that plays, however recent
 ---@param x number where on the field the ship is
 function Audio.play_charge(name, x)
    Audio.stop_charge()
    State.charge_sound = start(name, x)
 end
 
----The sections of a Song or Jingle, in the order of its rows.
----@param name string
----@return SongSection[]
+---@param name string a Song or a Jingle
+---@return SongSection[] sections in the order of its rows
 function Audio.sections(name)
    local sections = {}
    local starts = true
@@ -119,7 +118,7 @@ function Audio.sections(name)
 end
 
 ---@param name string
----@param section string
+---@param section SectionName
 ---@return integer row
 local function first_row(name, section)
    for _, candidate in ipairs(Audio.sections(name)) do
@@ -136,7 +135,7 @@ local function current_beat()
 end
 
 ---@param playing SongState
----@param section string
+---@param section SectionName
 local function start_song(playing, section)
    song_handle = song.compile(require("songs."..playing.name))
    song.play(song_handle, first_row(playing.name, section))
@@ -173,7 +172,7 @@ local function start_jingle(name, next_song)
    local bpm = State.song and require("songs."..State.song.name).bpm or data.bpm
    jingle_handle = song.compile(setmetatable({bpm = bpm}, {__index = data}))
    song.play(jingle_handle)
-   State.jingle = {name = name, left = count_beats(data) * 60 / bpm, next = next_song}
+   State.jingle = {name = name, timers = {left = count_beats(data) * 60 / bpm}, next = next_song}
 end
 
 local function stop_jingle()
@@ -181,17 +180,8 @@ local function stop_jingle()
    jingle_handle, State.jingle = nil, nil
 end
 
----Whether no Jingle plays or waits for the beat. It is true after a Jingle's length even where
----there is no sound, so the game can wait for it.
----@return boolean
-function Audio.is_jingle_over()
-   return not State.jingle and not (State.song and State.song.waiting)
-end
-
----Starts a Song in one of its sections, in place of all other music. If it plays already, it
----moves there when the bar ends, and a Jingle over it plays on.
----@param name string
----@param section string
+---@param name string starts in place of all other music, unless it plays already
+---@param section SectionName where a Song that plays already goes when the bar ends
 function Audio.play_song(name, section)
    local playing = State.song
    if playing and playing.name == name and song_handle then
@@ -205,25 +195,23 @@ function Audio.play_song(name, section)
    start_song(State.song, section)
 end
 
----Moves a Song to another of its sections when the bar ends. It does nothing when that Song doesn't play.
----@param name string
----@param section string
+---@param name string only this Song moves
+---@param section SectionName where it goes when the bar ends
 function Audio.move_song(name, section)
    if State.song and State.song.name == name then Audio.play_song(name, section) end
 end
 
----Plays a Jingle at once, in place of all other music.
----@param name string
+---@param name string starts at once, in place of all other music
 ---@param next_song SongStart|nil the Song that starts when the Jingle is over
+---@return number seconds until it is over
 function Audio.play_jingle(name, next_song)
    Audio.stop_music()
    start_jingle(name, next_song)
+   return State.jingle.timers.left
 end
 
----Plays a Jingle over the Song from its next beat, in the Song's tempo, when the Song also starts
----again in another section. With no Song, the Jingle starts at once.
----@param name string
----@param section string
+---@param name string starts on the Song's next beat, in its tempo, or at once when no Song plays
+---@param section SectionName where the Song starts again on that beat
 function Audio.play_on_beat(name, section)
    local playing = State.song
    if not playing then
@@ -261,16 +249,19 @@ local function update_song(playing)
 end
 
 ---@param jingle JingleState
+local function end_jingle(jingle)
+   stop_jingle()
+   if jingle.next then Audio.play_song(jingle.next.name, jingle.next.section) end
+end
+
+---@param jingle JingleState
 ---@param dt number seconds of real time
 local function update_jingle(jingle, dt)
    if not jingle_handle then
       start_jingle(jingle.name, jingle.next)
       return
    end
-   jingle.left -= dt
-   if jingle.left > 0 then return end
-   stop_jingle()
-   if jingle.next then Audio.play_song(jingle.next.name, jingle.next.section) end
+   Timers.update(jingle, dt, end_jingle)
 end
 
 ---@param dt number seconds of real time, which slow motion doesn't change

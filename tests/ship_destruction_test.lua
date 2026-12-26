@@ -254,13 +254,8 @@ return {
          lose_ship(game)
          step(SHIP_BREAKUP_STEPS)
       end)
-      local started = {}
-      for _, made in ipairs(calls) do
-         if made.call == "song.play" or made.call == "synth.sfx" then
-            started[#started + 1] = made.name
-         end
-      end
-      equal(table.concat(started, " "), "ship_explosion", "what starts")
+      equal(H.sound_names(calls), "ship_explosion", "sounds")
+      equal(#H.matching(calls, {call = "song.play"}), 0, "music")
       H.near(H.matching(calls, {name = "ship_explosion"})[1].pan, -0.25, "its place")
       equal(State.song, nil, "the Song")
       equal(State.next_scene, "game_over")
@@ -270,7 +265,7 @@ return {
       local game = H.new_game()
       Audio.play_jingle("wave_clear")
       lose_ship(game)
-      equal(Audio.is_jingle_over(), true)
+      equal(H.is_jingle_over(), true)
    end,
 
    ["the score is saved at the last hit, once"] = function()

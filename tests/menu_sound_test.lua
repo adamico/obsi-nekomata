@@ -4,24 +4,18 @@ local H = require("tests.helper")
 local Title = require("src.scenes.title")
 local equal = H.equal
 
----The menu sounds that start as these buttons and keys go down in one step.
 ---@param scene table
----@param ... string names in State.input.pressed
----@return string names oldest first, separated by spaces
+---@param ... string names in State.input.pressed, of buttons and keys that go down in one step
+---@return string names of the sounds that start, oldest first, separated by spaces
 local function sounds_of(scene, ...)
    State.input.pressed = {}
    for _, name in ipairs({...}) do State.input.pressed[name] = true end
-   local names = {}
-   for _, made in ipairs(H.record_sounds(function()
+   local calls = H.record_sounds(function()
       scene.update(0.1)
       Audio.update(0.1)
-   end)) do
-      if made.call == "synth.sfx" then
-         equal(made.pan, nil, "pan of "..made.name)
-         names[#names + 1] = made.name
-      end
-   end
-   return table.concat(names, " ")
+   end)
+   for _, made in ipairs(calls) do equal(made.pan, nil, "pan of "..(made.name or made.call)) end
+   return H.sound_names(calls)
 end
 
 ---@param max_wave integer

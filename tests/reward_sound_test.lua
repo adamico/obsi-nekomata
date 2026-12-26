@@ -13,15 +13,8 @@ local function starts_of(name, run)
    return H.matching(H.record_sounds(run), {call = "synth.sfx", name = name})
 end
 
----@param freq number
----@return number semitones above F4
-local function above_f4(freq)
-   return 12 * math.log(freq / 349.23, 2)
-end
-
----Lands shots on one Enemy, far enough apart for each of them to be heard.
 ---@param e Enemy
----@param count integer
+---@param count integer hits that are far enough apart to be heard
 ---@return number[] pitches of the Combo sounds, in semitones above F4
 local function land_hits(e, count)
    local pitches = {}
@@ -32,7 +25,7 @@ local function land_hits(e, count)
          Combat.update_bullets(State.game)
          Audio.update(0.1)
       end
-   end)) do pitches[#pitches + 1] = above_f4(made.freq) end
+   end)) do pitches[#pitches + 1] = H.semitones_above_f4(made.freq) end
    return pitches
 end
 
@@ -77,7 +70,7 @@ return {
       equal(#together, 1, "sounds")
       near(together[1].pan, -0.375, "pan")
       Audio.update(0.1)
-      near(land_hits(e, 1)[1] - above_f4(together[1].freq), 5, "the fourth hit")
+      near(land_hits(e, 1)[1] - H.semitones_above_f4(together[1].freq), 5, "the fourth hit")
    end,
 
    ["a multi-kill plays its sound once, however many Enemies it counts"] = function()

@@ -39,22 +39,11 @@ local function row_of(section)
    error("no section "..section, 2)
 end
 
----@param name string
----@param run fun()
-local function wait_for(name, run)
-   for _ = 1, 600 do
-      if State.game.player.state == name then return end
-      run()
-   end
-   error("the ship is never "..name, 2)
-end
-
 local function play_until_fight()
-   wait_for("moving", function() step(1) end)
+   H.step_until(function() return State.game.player.state == "moving" end)
 end
 
----Shows the game over screen of a run that ends with this score.
----@param score integer
+---@param score integer of the run that the game over screen follows
 local function end_run(score)
    H.new_game()
    State.records.scores = {500, 400, 300, 200, 100}
@@ -64,15 +53,8 @@ local function end_run(score)
    GameOver.enter()
 end
 
----@param seconds number
-local function wait(seconds)
-   for _ = 1, math.floor(seconds * 60 + 0.5) do Audio.update(1 / 60) end
-end
-
 local function clear_wave()
-   for _, e in ipairs(State.game.enemies) do e.dead = true end
-   State.game.spawn_queue = {}
-   step(1)
+   H.kill_everything(State.game)
 end
 
 return {
@@ -99,7 +81,7 @@ return {
       end
    end,
 
-   ["on the beat after a Wave is cleared the wave clear Jingle starts and the Song goes back to its quiet section"] = function()
+   ["on the beat after a Wave is cleared the wave clear Jingle starts and the Song turns quiet"] = function()
       for cleared, beat in pairs({[0] = 4, [3] = 4, [6] = 8, [15] = 0}) do
          local loud = row_of("waves_1") + 2
          H.start_wave(3)
@@ -125,7 +107,7 @@ return {
          clear_wave()
          H.set_song_clock(row_of("waves_1"), 4)
          step(1)
-         wait_for("pre_entry", function() step(1) end)
+         H.step_until(function() return State.game.player.state == "pre_entry" end)
          play_until_fight()
       end)
       assert(music:match("song.play combat_1 quiet, song.play wave_clear, .*song.jump combat_1 waves_4$"), music)
@@ -187,9 +169,9 @@ return {
       H.new_game()
       Title.enter()
       local music = record_music(function()
-         wait(1)
+         H.wait_for_music(1)
          GamePlay.enter()
-         wait(1)
+         H.wait_for_music(1)
       end)
       assert(music:match("^song.stop.*, song.play get_ready$"), music)
       equal(State.song, nil, "Song")
@@ -214,7 +196,7 @@ return {
       for _, score in ipairs({50, 500, 450}) do
          local music = record_music(function()
             end_run(score)
-            wait(10)
+            H.wait_for_music(10)
          end)
          assert(music:match("song.play game_over intro$"), music)
          equal(music:match("new_record"), nil, "Jingle at "..score)
@@ -226,9 +208,9 @@ return {
          end_run(501)
          H.step_until(function()
             Audio.update(1 / 60)
-            return Audio.is_jingle_over()
+            return H.is_jingle_over()
          end)
-         wait(1)
+         H.wait_for_music(1)
       end)
       assert(music:match("song.play new_record, song.stop new_record, .*song.play game_over loop$"), music)
       equal(music:match("game_over intro"), nil, "intro")
@@ -237,16 +219,16 @@ return {
    ["the game over Song still follows the new record Jingle after a live reload"] = function()
       end_run(501)
       H.reload_audio()
-      local music = record_music(function() wait(10) end)
+      local music = record_music(function() H.wait_for_music(10) end)
       assert(music:match("^song.play new_record, .*song.play game_over loop$"), music)
    end,
 
    ["leaving the game over screen during the new record Jingle keeps its Song from starting"] = function()
       end_run(501)
       local music = record_music(function()
-         wait(1)
+         H.wait_for_music(1)
          Title.enter()
-         wait(10)
+         H.wait_for_music(10)
       end)
       equal(music:match("game_over"), nil, "game over Song")
       assert(music:match("song.play title intro$"), music)

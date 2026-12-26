@@ -77,7 +77,6 @@ local function shatter(e, shards)
       shard.volley = nil -- nobody aimed it: only its hits count for the combo
       shard.vx, shard.vy = math.cos(angle) * speed, math.sin(angle) * speed
    end
-   Audio.play("elite_absorber_burst", e.x)
 end
 
 ---@param game table
@@ -91,17 +90,20 @@ local function break_up(game, e)
    Breakup.start(config.elite and "elite" or "enemy", e.kind, Enemy.frame(e), e.x, e.y)
 end
 
-function Combat.kill_enemy(game, e)
+---@param game Game
+---@param e Enemy
+---@param sound string|nil in place of its death sound
+function Combat.kill_enemy(game, e, sound)
    local config = Enemy.config(e)
    e.dead = true
    Score.reward(game, e.x, e.y, config.score)
    break_up(game, e)
+   Audio.play(sound or config.death_sound, e.x)
    if config.kind == "boss" then
       Vfx.particles(20, e.x, e.y, 360, 360, 0.5, gfx.COLOR_WHITE)
       Combat.shockwave(e.x, e.y, SHOCKWAVES.boss_death)
       SlowMotion.trigger(game, "boss_death")
       Audio.stop_music()
-      Audio.play("boss_explosion", e.x)
       return
    end
    if config.shards then shatter(e, config.shards) end
@@ -118,7 +120,6 @@ local function damage_enemy(game, e, amount)
    if not damage(e, amount, Config.ENEMY.invincible_duration) then return end
    if e.health <= 0 then
       Combat.kill_enemy(game, e)
-      if Enemy.config(e).kind ~= "boss" then Audio.play("kill", e.x) end
    else
       Audio.play("hit", e.x)
       if is_boss_half_beaten(e) then Audio.move_song("boss", "frantic") end
@@ -173,9 +174,8 @@ local function absorb(game, e, bullet)
       return
    end
    -- one bullet too many: it bursts, whatever health it had left
-   Combat.kill_enemy(game, e)
+   Combat.kill_enemy(game, e, Enemy.config(e).burst_sound)
    Combat.shockwave(e.x, e.y, SHOCKWAVES.absorber_burst)
-   if not Enemy.config(e).shards then Audio.play("absorber_burst", e.x) end
 end
 
 local function hit_foe(game, e, bullet)

@@ -9,8 +9,25 @@ local STOP = {label = "stop", x = WIDTH - MARGIN - BUTTON_WIDTH, y = MARGIN, col
 local TITLES = {song = "SONGS AND JINGLES", sound = "SOUND EFFECTS"}
 local COLORS = {song = gfx.COLOR_DARK_PURPLE, sound = gfx.COLOR_DARK_GREEN}
 
+---@class SoundTestPlace
+---@field button SoundTestButton
+---@field label string
+---@field color integer
+---@field x number
+---@field y number
+
+---@class SoundTestLayout
+---@field titles {text: string, y: number}[]
+---@field buttons SoundTestPlace[]
+---@field height number that the page needs
+
+---@class SoundTestState: AudioState
+---@field time number seconds since the start
+---@field page SoundTestPage
+---@field layout SoundTestLayout
+
 ---@param page SoundTestPage
----@return table layout the titles and buttons with their places, and the height they need
+---@return SoundTestLayout
 local function lay_out(page)
    local layout = {titles = {}, buttons = {}}
    local y, column, kind = MARGIN, 0, nil
@@ -63,6 +80,7 @@ function _config()
 end
 
 function _init()
+   ---@type SoundTestState
    State = {time = 0, page = new_page()}
    State.layout = lay_out(State.page)
 end

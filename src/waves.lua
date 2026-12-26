@@ -12,7 +12,9 @@ local PATTERNS = {
 }
 
 local COMBAT_SONGS = {"combat_1", "combat_2", "combat_3"}
+---@type SectionName[]
 local SONG_SECTIONS = {"waves_1", "waves_4", "waves_7"}
+local WAVES_PER_SECTION = 3
 
 local COLUMNS, ROWS = Config.FORMATION.columns, 5
 
@@ -73,9 +75,9 @@ function Waves.song(wave)
 end
 
 ---@param wave integer not a boss wave
----@return string section the part of the combat Song with this wave's layers
+---@return SectionName section the part of the combat Song with this wave's layers
 function Waves.song_section(wave)
-   return SONG_SECTIONS[(wave - 1) % Config.WAVES_PER_CYCLE // 3 + 1]
+   return SONG_SECTIONS[(wave - 1) % Config.WAVES_PER_CYCLE // WAVES_PER_SECTION + 1]
 end
 
 -- The definition of a wave, which is the same in every cycle.

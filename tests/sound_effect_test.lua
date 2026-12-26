@@ -10,10 +10,9 @@ local Score = require("src.score")
 local SlowMotion = require("src.slow_motion")
 local equal, near = H.equal, H.near
 
----The pan of the only sound effect of this name that starts during `run`.
----@param name string
+---@param name string a sound effect that starts once during `run`
 ---@param run fun()
----@return number|nil
+---@return number|nil pan
 local function pan_of(name, run)
    local pan, count = nil, 0
    for _, made in ipairs(H.record_sounds(run)) do
@@ -45,8 +44,7 @@ local function shoot_at(kind, stored)
    end
 end
 
----What makes each sound of the field start at x = 80, a quarter of the field from the left.
----@type table<string, fun(game: table)>
+---@type table<string, fun(game: table)> what makes each sound start at x = 80, a quarter of the field from the left
 local FIELD_SOUNDS = {
    reflect = shoot_at("r", 0),
    absorb = shoot_at("a", 0),
@@ -132,9 +130,8 @@ local function full_level_duration(part)
    error("no level envelope")
 end
 
----The sounds of a new best Combo and of the bursts of both Absorbers that start during `run`.
 ---@param run fun()
----@return string names oldest first, separated by spaces
+---@return string names of the new best Combo's sound and those of Absorber bursts, oldest first, separated by spaces
 local function rewards_and_bursts(run)
    local names = {}
    for _, made in ipairs(H.record_sounds(run)) do
@@ -262,7 +259,9 @@ return {
       for file in files:lines() do
          local name = file:match("^(.+)%.lua$")
          assert(Audio.play(name, 80), name)
-         for _, part in ipairs(parts_of(require("instruments."..name))) do equal(part.sample, nil, name.."'s recording") end
+         for _, part in ipairs(parts_of(require("instruments."..name))) do
+            equal(part.sample, nil, name.."'s recording")
+         end
          played = played + 1
       end
       files:close()
@@ -279,6 +278,33 @@ return {
       equal(rewards_and_bursts(function()
          Combat.kill_enemy(H.new_game(), H.place("A", "still", 80, 100))
       end), "elite_absorber_burst", "an elite absorber killed while it has room")
+   end,
+
+   ["a shot that kills an Enemy makes one sound of its death"] = function()
+      local death_sounds = {
+         p = "kill", P = "kill", k = "kill", K = "kill", r = "kill", R = "kill", treasure = "kill",
+         a = "absorber_burst", A = "elite_absorber_burst", B = "boss_explosion",
+      }
+      for kind, name in pairs(death_sounds) do
+         local game = H.new_game()
+         local e = H.place(kind, "still", 80, 100)
+         e.health, e.stored = 1, Config.ENEMIES[kind].max_stored or 0
+         local calls = H.record_sounds(function()
+            Bullet.spawn(80, 100, "normal", "player")
+            Combat.update_bullets(game)
+         end)
+         equal(H.count_calls(calls, "synth.sfx", name), 1, name.." of "..kind)
+      end
+      for kind, name in pairs({a = "kill", A = "elite_absorber_burst"}) do
+         local game = H.new_game()
+         game.time_scale.effects = 1
+         H.place(kind, "still", 80, 100).health = 1
+         Combat.shockwave(80, 100, 40, {only_enemies = true})
+         local calls = H.record_sounds(function()
+            H.with_patched(Powerup, {maybe_drop = function() end}, function() Combat.update_shockwaves(game) end)
+         end)
+         equal(H.sound_names(calls), name, kind.." in a shockwave")
+      end
    end,
 
    ["a firework comes from where it goes off"] = function()
