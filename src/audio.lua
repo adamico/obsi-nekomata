@@ -10,10 +10,17 @@ local ONCE = {get_ready = true, wave_clear = true}
 -- Seconds of music/<name>_intro.ogg before music/<name>.ogg starts looping.
 local INTROS = {game_over = 6.241, victory = 6.241}
 
+local BEAT = {track = 1, steps = 4}
+
 ---@class SongState
 ---@field name string the Song's file in `songs/`
 ---@field section string the section it plays or moves to when the bar ends
----@field waiting string|nil the recording to play once that section starts
+---@field waiting WaitingMusic|nil what starts on the next beat
+
+---@class WaitingMusic
+---@field music string the recording
+---@field section string the section the Song starts again in at that moment
+---@field beat integer|nil the beat of the bar that the Song was on, counting from 0
 
 ---@class AudioState the fields of `State` that belong to this module
 ---@field song SongState|nil the Song that plays
@@ -98,29 +105,28 @@ function Audio.sections(name)
    return sections
 end
 
----@param playing SongState
+---@param name string
+---@param section string
 ---@return integer row
-local function first_row(playing)
-   for _, section in ipairs(Audio.sections(playing.name)) do
-      if section.name == playing.section then return section.row end
+local function first_row(name, section)
+   for _, candidate in ipairs(Audio.sections(name)) do
+      if candidate.name == section then return candidate.row end
    end
-   error("the song "..playing.name.." has no section "..playing.section, 0)
+   error("the song "..name.." has no section "..section, 0)
+end
+
+---@return integer|nil beat of the bar, counting from 0, nil when no Song plays
+local function current_beat()
+   if not song_handle then return nil end
+   local _, _, step = song.position(song_handle, BEAT.track)
+   return step and step // BEAT.steps
 end
 
 ---@param playing SongState
----@return boolean
-local function is_in_section(playing)
-   local row, current = song.row(song_handle), nil
-   for _, section in ipairs(Audio.sections(playing.name)) do
-      if row and section.row <= row then current = section.name end
-   end
-   return current == playing.section
-end
-
----@param playing SongState
-local function start_song(playing)
+---@param section string
+local function start_song(playing, section)
    song_handle = song.compile(require("songs."..playing.name))
-   song.play(song_handle, first_row(playing))
+   song.play(song_handle, first_row(playing.name, section))
 end
 
 local function stop_song()
@@ -135,25 +141,18 @@ function Audio.play_song(name, section)
    local playing = State.song
    if playing and playing.name == name and song_handle then
       if playing.section == section then return end
-      playing.section, playing.waiting = section, nil
-      song.jump(song_handle, first_row(playing))
+      playing.section = section
+      if not playing.waiting then song.jump(song_handle, first_row(name, section)) end
       return
    end
    stop_song()
    if not ONCE[State.recording] then Audio.stop_music() end
    State.song = {name = name, section = section}
-   start_song(State.song)
+   start_song(State.song, section)
 end
 
----Plays recorded music in place of the Song. Music that plays once leaves the Song on,
----and starts with the section that the Song is moving to.
 ---@param name string
-function Audio.music(name)
-   if ONCE[name] and State.song then
-      State.song.waiting = name
-      return
-   end
-   stop_song()
+local function start_recording(name)
    State.intro, State.recording = nil, name
    if INTROS[name] then
       music.play(name.."_intro")
@@ -165,6 +164,27 @@ function Audio.music(name)
    end
 end
 
+---Plays recorded music in place of the Song.
+---@param name string
+function Audio.music(name)
+   stop_song()
+   start_recording(name)
+end
+
+---Plays recorded music over the Song from its next beat, when the Song also starts again in
+---another section. With no Song, the music starts at once.
+---@param name string
+---@param section string
+function Audio.play_on_beat(name, section)
+   local playing = State.song
+   if not playing then
+      start_recording(name)
+      return
+   end
+   playing.section = section
+   playing.waiting = {music = name, section = section, beat = current_beat()}
+end
+
 function Audio.stop_music()
    stop_song()
    State.intro, State.recording = nil, nil
@@ -172,11 +192,22 @@ function Audio.stop_music()
 end
 
 ---@param playing SongState
+---@param waiting WaitingMusic
+local function start_waiting(playing, waiting)
+   if song_handle then song.stop(song_handle) end
+   playing.waiting = nil
+   start_song(playing, waiting.section)
+   start_recording(waiting.music)
+   if playing.section ~= waiting.section then song.jump(song_handle, first_row(playing.name, playing.section)) end
+end
+
+---@param playing SongState
 local function update_song(playing)
-   if not song_handle then start_song(playing) end
-   if playing.waiting and is_in_section(playing) then
-      music.play(playing.waiting)
-      State.recording, playing.waiting = playing.waiting, nil
+   local waiting = playing.waiting
+   if waiting and (not song_handle or current_beat() ~= waiting.beat) then
+      start_waiting(playing, waiting)
+   elseif not song_handle then
+      start_song(playing, playing.section)
    end
 end
 

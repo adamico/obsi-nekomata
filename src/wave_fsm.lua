@@ -37,10 +37,6 @@ local function pay_wave_bonus(game)
    game.score += game.wave_bonus
 end
 
-local function play_quiet_song(game)
-   Audio.play_song(Waves.song(game.wave), "quiet")
-end
-
 local machine = Fsm.new(
    "wave_clear:combat>transition,boss_defeated:combat>boss_defeated,"
    .."start_wave:run_start|transition|boss_defeated>combat",
@@ -50,8 +46,8 @@ local machine = Fsm.new(
          clear_field(game)
          game.timers = {next_wave = Config.TRANSITION_DURATION}
          SlowMotion.trigger(game, "wave_clear")
-         if Waves.is_boss(game.wave + 1) then Audio.stop_music() else play_quiet_song(game) end
-         Audio.music("wave_clear")
+         if Waves.is_boss(game.wave + 1) then Audio.stop_music() end
+         Audio.play_on_beat("wave_clear", "quiet")
       end,
       combat = function(game)
          game.wave += 1
@@ -59,7 +55,7 @@ local machine = Fsm.new(
          game.formation_ready = false
          game.sway_x, game.sway_time = 0, 0
          game.spawn_queue = Waves.parse(Waves.definition(game.wave))
-         if not Waves.is_boss(game.wave) then play_quiet_song(game) end
+         if not Waves.is_boss(game.wave) then Audio.play_song(Waves.song(game.wave), "quiet") end
       end,
       boss_defeated = function(game)
          pay_wave_bonus(game)

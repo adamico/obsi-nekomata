@@ -88,38 +88,62 @@ return {
       end
    end,
 
-   ["clearing a Wave sends the Song back to its quiet section, and it plays on into the next Wave"] = function()
-      local calls = H.record_sounds(function()
+   ["on the beat after a Wave is cleared the wave clear music starts and the Song goes back to its quiet section"] = function()
+      for cleared, beat in pairs({[0] = 4, [3] = 4, [6] = 8, [15] = 0}) do
+         local loud = row_of("waves_1") + 2
          H.start_wave(3)
          play_until_fight()
-         H.set_song_clock(row_of("waves_1"))
+         equal(record_music(function()
+            H.set_song_clock(loud, cleared)
+            clear_wave()
+            step(1)
+            H.set_song_clock(loud, cleared // 4 * 4 + 3)
+            step(1)
+         end), "", "before the beat, cleared on step "..cleared)
+         equal(record_music(function()
+            H.set_song_clock(beat == 0 and loud + 1 or loud, beat)
+            step(3)
+         end), "song.stop ?, song.play combat_1 quiet, music.play wave_clear", "on step "..beat)
+      end
+   end,
+
+   ["the Song plays on from a cleared Wave into the next one"] = function()
+      local music = record_music(function()
+         H.start_wave(3)
+         play_until_fight()
          clear_wave()
-         H.set_song_clock(row_of("quiet"))
-         Audio.update(1 / 60)
+         H.set_song_clock(row_of("waves_1"), 4)
+         step(1)
          wait_for("pre_entry", function() step(1) end)
          play_until_fight()
       end)
-      equal(H.count_calls(calls, "song.play", "combat_1"), 1, "times the Song starts")
-      equal(H.count_calls(calls, "song.stop", "combat_1"), 0, "times the Song stops")
-      equal(
-         music_of(calls):match("song.jump.*$"),
-         "song.jump combat_1 waves_1, song.jump combat_1 quiet, music.play wave_clear, song.jump combat_1 waves_4"
-      )
+      assert(music:match("song.play combat_1 quiet, music.play wave_clear, song.jump combat_1 waves_4$"), music)
    end,
 
-   ["the wave clear music waits for the quiet section"] = function()
-      H.start_wave(1)
+   ["the wave clear music is neither lost nor repeated by a live reload before the beat"] = function()
+      H.start_wave(3)
       play_until_fight()
-      equal(record_music(function()
-         H.set_song_clock(row_of("waves_1") + 3)
+      clear_wave()
+      H.reload_audio()
+      equal(record_music(function() step(30) end), "song.play combat_1 quiet, music.play wave_clear")
+   end,
+
+   ["a fight that starts before the beat doesn't lose the wave clear music"] = function()
+      H.start_wave(3)
+      play_until_fight()
+      local music = record_music(function()
+         H.set_song_clock(row_of("waves_1"), 1)
          clear_wave()
-         Audio.update(1 / 60)
-      end), "song.jump ? 0", "in the loud section")
-      equal(record_music(function()
-         H.set_song_clock(row_of("quiet"))
-         Audio.update(1 / 60)
-         Audio.update(1 / 60)
-      end), "music.play wave_clear", "in the quiet section")
+         Audio.play_song("combat_1", "waves_4")
+         H.set_song_clock(row_of("waves_1"), 4)
+         step(3)
+      end)
+      equal(music, "song.stop ?, song.play combat_1 quiet, music.play wave_clear, song.jump combat_1 waves_4")
+   end,
+
+   ["the wave clear music starts at once when no Song plays"] = function()
+      H.new_game(3)
+      equal(record_music(function() clear_wave() end), "music.play wave_clear")
    end,
 
    ["the Song stops after Wave 9, and the wave clear music starts at once"] = function()
@@ -170,8 +194,12 @@ return {
       assert(count > 0, "no song files")
    end,
 
-   ["the rows of a combat Song are one bar long"] = function()
+   ["the rows of a combat Song are one bar long, with four steps a beat on the kick's track"] = function()
       local data = require("songs.combat_1")
+      for index, row in ipairs(data.rows) do
+         local phrase = data.phrases[data.chains[row[2]][1]]
+         equal(phrase.steps_per_beat, 4, "steps per beat of row "..index)
+      end
       for name, phrase in pairs(data.phrases) do equal(#phrase.steps, 4 * phrase.steps_per_beat, name) end
       for name, chain in pairs(data.chains) do equal(#chain, 1, name) end
    end,

@@ -107,7 +107,11 @@ are in `instruments/`, with names that start with `song_`, and only Songs and Ji
   or `stop`. Its name is the first chain of that row. The Song tab opens a file with any
   extra field, such as `sections`, read-only.
 - A combat Song has the sections `quiet`, `waves_1`, `waves_4` and `waves_7`. Each row is
-  one bar long, because a Song changes section when a row ends.
+  one bar long, because a Song changes section when a row ends. Its second track, the kick, has
+  four steps a beat in every row: `Audio.play_on_beat` reads the beat there.
+- When a Wave is cleared, the Song starts again in `quiet` on its next beat, together with the
+  wave clear music. `song.play` does nothing to a Song that plays, and a stopped handle is dead,
+  so the module stops the Song and compiles it again.
 - No chord tone is A or Ab in the first two bars of `quiet`: the wave clear recording, in F
   major, plays over them.
 - A Song and the Jingle over it use at most 10 voices. A note whose envelope is longer than
