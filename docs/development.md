@@ -142,12 +142,23 @@ are in `instruments/`, with names that start with `song_`, and only Songs and Ji
   one bar long, because a Song changes section when a row ends. Its second track, the kick, has
   four steps a beat in every row: `Audio.play_on_beat` reads the beat there.
 - When a Wave is cleared, the Song starts again in `quiet` on its next beat, together with the
-  wave clear music. `song.play` does nothing to a Song that plays, and a stopped handle is dead,
+  wave clear Jingle. `song.play` does nothing to a Song that plays, and a stopped handle is dead,
   so the module stops the Song and compiles it again.
-- No chord tone is A or Ab in the first two bars of `quiet`: the wave clear recording, in F
-  major, plays over them.
-- A Song and the Jingle over it use at most 10 voices. A note whose envelope is longer than
-  the time to the next one takes a second voice.
+- A Song and the Jingle over it use at most 10 voices, also at the moment they start, when the
+  notes of the louder section still fade. A note whose envelope is longer than the time to the
+  next one takes a second voice.
+
+A Jingle is a file like a Song's, without loops: it plays once.
+
+- `Audio.play_jingle` plays one in place of all other music, and `Audio.play_on_beat` over the
+  Song. Over a Song it takes the Song's `bpm`, so one file fits every combat Song. The wave
+  clear Jingle plays over the first bar of `quiet`, in F minor.
+- `Audio.is_jingle_over` tells when it has ended. The length comes from the file, and time counts
+  it down, because a song's clock stands still where there is no sound. Don't use `TPO` or `HOP`
+  steps in a Jingle: the count doesn't know them.
+- A Jingle without a Song lasts less than the time until what follows it: 2 seconds for get
+  ready and wave clear (`Config.TRANSITION_DURATION`).
+- `song_fanfare` is the lead for Jingles, 10 dB louder than `song_lead`.
 
 ## Sound test page
 

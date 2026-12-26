@@ -78,16 +78,14 @@ return {
       end
    end,
 
-   ["the get ready music ends over the Song, but the Boss's and the victory music don't"] = function()
-      H.start_wave(1)
-      equal(record_music(function() step(1) end):match("music.stop"), nil, "stops of the get ready music")
+   ["a Song takes the place of recorded music"] = function()
       for _, name in ipairs({"boss", "victory"}) do
          Audio.music(name)
          equal(record_music(function() Audio.play_song("combat_1", "quiet") end):match("music.stop"), "music.stop", name)
       end
    end,
 
-   ["on the beat after a Wave is cleared the wave clear music starts and the Song goes back to its quiet section"] = function()
+   ["on the beat after a Wave is cleared the wave clear Jingle starts and the Song goes back to its quiet section"] = function()
       for cleared, beat in pairs({[0] = 4, [3] = 4, [6] = 8, [15] = 0}) do
          local loud = row_of("waves_1") + 2
          H.start_wave(3)
@@ -102,7 +100,7 @@ return {
          equal(record_music(function()
             H.set_song_clock(beat == 0 and loud + 1 or loud, beat)
             step(3)
-         end), "song.stop ?, song.play combat_1 quiet, music.play wave_clear", "on step "..beat)
+         end), "song.stop ?, song.play combat_1 quiet, song.play wave_clear", "on step "..beat)
       end
    end,
 
@@ -116,18 +114,18 @@ return {
          wait_for("pre_entry", function() step(1) end)
          play_until_fight()
       end)
-      assert(music:match("song.play combat_1 quiet, music.play wave_clear, song.jump combat_1 waves_4$"), music)
+      assert(music:match("song.play combat_1 quiet, song.play wave_clear, .*song.jump combat_1 waves_4$"), music)
    end,
 
-   ["the wave clear music is neither lost nor repeated by a live reload before the beat"] = function()
+   ["the wave clear Jingle is neither lost nor repeated by a live reload before the beat"] = function()
       H.start_wave(3)
       play_until_fight()
       clear_wave()
       H.reload_audio()
-      equal(record_music(function() step(30) end), "song.play combat_1 quiet, music.play wave_clear")
+      equal(record_music(function() step(30) end), "song.play combat_1 quiet, song.play wave_clear")
    end,
 
-   ["a fight that starts before the beat doesn't lose the wave clear music"] = function()
+   ["a fight that starts before the beat doesn't lose the wave clear Jingle"] = function()
       H.start_wave(3)
       play_until_fight()
       local music = record_music(function()
@@ -137,21 +135,22 @@ return {
          H.set_song_clock(row_of("waves_1"), 4)
          step(3)
       end)
-      equal(music, "song.stop ?, song.play combat_1 quiet, music.play wave_clear, song.jump combat_1 waves_4")
+      equal(music, "song.stop ?, song.play combat_1 quiet, song.play wave_clear, song.jump combat_1 waves_4")
    end,
 
-   ["the wave clear music starts at once when no Song plays"] = function()
+   ["the wave clear Jingle starts at once when no Song plays"] = function()
       H.new_game(3)
-      equal(record_music(function() clear_wave() end), "music.play wave_clear")
+      local music = record_music(clear_wave)
+      assert(music:match("song.play wave_clear$"), music)
    end,
 
-   ["the Song stops after Wave 9, and the wave clear music starts at once"] = function()
+   ["the Song stops after Wave 9, and the wave clear Jingle starts at once"] = function()
       local music = record_music(function()
          H.start_wave(9)
          play_until_fight()
          clear_wave()
       end)
-      assert(music:match("song.stop combat_1, music.stop [^,]*, music.play wave_clear$"), music)
+      assert(music:match("song.stop combat_1, .*song.play wave_clear$"), music)
    end,
 
    ["the Song stops on game over and on the title screen"] = function()
@@ -166,7 +165,7 @@ return {
             scene.enter()
             for _ = 1, 10 do Audio.update(1 / 60) end
          end)
-         assert(music:match("song.stop combat_1, music.%a+ "..name.."[_%a]*$"), music)
+         assert(music:match("song.stop combat_1, .*music.%a+ "..name.."[_%a]*$"), music)
       end
    end,
 

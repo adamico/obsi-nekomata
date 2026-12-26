@@ -106,7 +106,7 @@ function GamePlay.enter()
    State.game = new_game(State.selected_wave)
    Stars.rush(State.sky)
    Stars.show_cycle(State.sky, Waves.cycle(State.selected_wave))
-   Audio.music("get_ready")
+   Audio.play_jingle("get_ready")
 end
 
 function GamePlay.update(dt)

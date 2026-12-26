@@ -158,12 +158,14 @@ end
 ---@field call string the engine function, such as "synth.sfx" or "music.loop"
 ---@field name string|nil the instrument or the piece of music, nil for a sound or song started before the recording
 ---@field row integer|nil the row a song starts at or moves to, counting from 0
+---@field bpm number|nil the tempo a song starts at
 ---@field pan number|nil where a sound effect was last placed, from -1 on the left to 1 on the right
 
 ---@param folder string
----@param data table
+---@param data table what the file returns, or a table that inherits from it
 ---@return string
 local function file_name(folder, data)
+   data = (getmetatable(data) or {}).__index or data
    for module, loaded in pairs(package.loaded) do
       local name = loaded == data and module:match("^"..folder.."%.(.+)$")
       if name then return name end
@@ -205,7 +207,7 @@ end
 ---@param run fun()
 ---@return SoundCall[] calls oldest first
 function Helper.record_sounds(run)
-   local calls, voices, starts, songs = {}, {}, {}, {}
+   local calls, voices, starts, songs, tempos = {}, {}, {}, {}, {}
    local function record(call, name, row) calls[#calls + 1] = {call = call, name = name, row = row} end
    local function starting_voice(call, start)
       return function(instrument)
@@ -245,13 +247,15 @@ function Helper.record_sounds(run)
       [song] = {
          compile = function(data)
             local handle = compile(data)
-            songs[handle] = file_name("songs", data)
+            songs[handle], tempos[handle] = file_name("songs", data), data.bpm
             return handle
          end,
-         play = named("song.play", function(handle, row)
+         play = function(handle, row)
             song_clock.row, song_clock.step = nil, nil
+            record("song.play", songs[handle], row)
+            calls[#calls].bpm = tempos[handle]
             return play(handle, row)
-         end, songs),
+         end,
          row = function(handle)
             local row = engine_row(handle)
             return row and song_clock.row or row
