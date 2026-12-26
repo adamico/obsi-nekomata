@@ -7,7 +7,7 @@ local equal, step = H.equal, H.step
 local BURST_STEPS = 83
 
 ---@type table<string, boolean>
-local STARTS = {["song.play"] = true, ["song.jump"] = true, ["music.play"] = true, ["music.loop"] = true}
+local STARTS = {["song.play"] = true, ["song.jump"] = true}
 
 ---@param name string
 ---@param row integer|nil counting from 0

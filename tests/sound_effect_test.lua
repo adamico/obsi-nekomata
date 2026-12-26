@@ -143,16 +143,6 @@ local function rewards_and_bursts(run)
    return table.concat(names, " ")
 end
 
----@type string[]
-local MADE_BY_THE_SYNTH = {
-   "shot", "hit", "kill",
-   "charging", "charge_ready", "charged_shot", "rapid_shot", "pierce_shot", "burnout", "player_hit", "ship_explosion",
-   "settle", "reflect", "absorb", "absorber_burst", "elite_absorber_burst", "boss_explosion",
-   "powerup_drop", "powerup", "best_combo", "firework",
-   "enemy_shot", "attack_warning", "dive", "heat_high", "powerup_ending", "shield_break",
-   "combo_hit", "multi_kill", "treasure", "menu_move", "menu_confirm",
-}
-
 return {
    ["a hit and a kill come from where the enemy is"] = function()
       near(pan_of("hit", shot_at(80, 2)), -0.25, "hit halfway to the left")
@@ -265,13 +255,14 @@ return {
       equal(H.count_calls(calls, "synth.stop", "charging"), 2, "stops")
    end,
 
-   ["every instrument plays in the engine"] = function()
+   ["every instrument plays in the engine, without a recording"] = function()
       H.new_game()
       local files = assert(io.popen("ls instruments"))
       local played = 0
       for file in files:lines() do
          local name = file:match("^(.+)%.lua$")
          assert(Audio.play(name, 80), name)
+         for _, part in ipairs(parts_of(require("instruments."..name))) do equal(part.sample, nil, name.."'s recording") end
          played = played + 1
       end
       files:close()
@@ -297,13 +288,5 @@ return {
       local pan = pan_of("firework", function() H.step(1) end)
       local spark_pan = (game.particles[1].x - 160) / 160 * 0.5
       assert(math.abs(pan - spark_pan) < 0.05, "the sound is at "..pan.." and its sparks at "..spark_pan)
-   end,
-
-   ["the rebuilt sounds are made by the synth"] = function()
-      for _, name in ipairs(MADE_BY_THE_SYNTH) do
-         for _, part in ipairs(parts_of(require("instruments."..name))) do
-            equal(part.sample, nil, name.."'s recording")
-         end
-      end
    end,
 }

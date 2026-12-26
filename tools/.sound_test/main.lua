@@ -6,8 +6,8 @@ local BUTTON_WIDTH, BUTTON_HEIGHT = 128, 26
 local TITLE_HEIGHT = BUTTON_HEIGHT + GAP
 local WIDTH, MIN_HEIGHT = 2 * MARGIN + COLUMNS * BUTTON_WIDTH + (COLUMNS - 1) * GAP, 360
 local STOP = {label = "stop", x = WIDTH - MARGIN - BUTTON_WIDTH, y = MARGIN, color = gfx.COLOR_RED}
-local TITLES = {song = "SONGS AND JINGLES", music = "RECORDED MUSIC", sound = "SOUND EFFECTS"}
-local COLORS = {song = gfx.COLOR_DARK_PURPLE, music = gfx.COLOR_DARK_BLUE, sound = gfx.COLOR_DARK_GREEN}
+local TITLES = {song = "SONGS AND JINGLES", sound = "SOUND EFFECTS"}
+local COLORS = {song = gfx.COLOR_DARK_PURPLE, sound = gfx.COLOR_DARK_GREEN}
 
 ---@param page SoundTestPage
 ---@return table layout the titles and buttons with their places, and the height they need

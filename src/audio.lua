@@ -5,9 +5,6 @@ local Audio = {}
 
 local SOUND, FIELD = Config.SOUND, Config.FIELD
 
--- Seconds of music/<name>_intro.ogg before music/<name>.ogg starts looping.
-local INTROS = {game_over = 6.241}
-
 local BEAT = {track = 1, steps = 4}
 
 ---@class SongState
@@ -32,7 +29,6 @@ local BEAT = {track = 1, steps = 4}
 ---@class AudioState the fields of `State` that belong to this module
 ---@field song SongState|nil the Song that plays
 ---@field jingle JingleState|nil the Jingle that plays
----@field intro {next: string, left: number}|nil the loop that follows the recording, and the seconds until then
 ---@field charge_sound integer|nil the voice of the charge or burnout sound
 ---@field recent_sounds RecentSounds|nil the sounds that are too recent to start again
 
@@ -216,18 +212,6 @@ function Audio.move_song(name, section)
    if State.song and State.song.name == name then Audio.play_song(name, section) end
 end
 
----Plays recorded music in place of all other music.
----@param name string
-function Audio.music(name)
-   Audio.stop_music()
-   if INTROS[name] then
-      music.play(name.."_intro")
-      State.intro = {next = name, left = INTROS[name]}
-   else
-      music.loop(name)
-   end
-end
-
 ---Plays a Jingle at once, in place of all other music.
 ---@param name string
 ---@param next_song SongStart|nil the Song that starts when the Jingle is over
@@ -253,8 +237,6 @@ end
 function Audio.stop_music()
    stop_song()
    stop_jingle()
-   State.intro = nil
-   music.stop()
 end
 
 ---@param playing SongState
@@ -296,13 +278,6 @@ function Audio.update(dt)
    Timers.update(recent_sounds(), dt)
    if State.jingle then update_jingle(State.jingle, dt) end
    if State.song then update_song(State.song) end
-   local intro = State.intro
-   if not intro then return end
-   intro.left -= dt
-   if intro.left <= 0 then
-      State.intro = nil
-      music.loop(intro.next)
-   end
 end
 
 return Audio

@@ -19,7 +19,7 @@ end
 local function music_of(calls)
    local lines = {}
    for _, call in ipairs(calls) do
-      if call.call:match("^music") or call.call:match("^song") then lines[#lines + 1] = describe(call) end
+      if call.call:match("^song") then lines[#lines + 1] = describe(call) end
    end
    return table.concat(lines, ", ")
 end
@@ -96,13 +96,6 @@ return {
             play_until_fight()
          end)
          assert(music:match(quiet..", song.jump "..fight.."$"), "wave "..wave..": "..music)
-      end
-   end,
-
-   ["a Song takes the place of recorded music"] = function()
-      for _, name in ipairs({"title", "game_over"}) do
-         Audio.music(name)
-         equal(record_music(function() Audio.play_song("combat_1", "quiet") end):match("music.stop"), "music.stop", name)
       end
    end,
 

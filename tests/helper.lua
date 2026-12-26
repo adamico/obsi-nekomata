@@ -155,8 +155,8 @@ function Helper.with_patched(owner, replacements, run)
 end
 
 ---@class SoundCall
----@field call string the engine function, such as "synth.sfx" or "music.loop"
----@field name string|nil the instrument or the piece of music, nil for a sound or song started before the recording
+---@field call string the engine function, such as "synth.sfx" or "song.play"
+---@field name string|nil the instrument, Song or Jingle, nil for a sound or song started before the recording
 ---@field row integer|nil the row a song starts at or moves to, counting from 0
 ---@field bpm number|nil the tempo a song starts at
 ---@field freq number|nil the pitch a sound effect starts at, in Hz
@@ -222,7 +222,7 @@ function Helper.record_sounds(run)
    end
    local function named(call, engine_call, names)
       return function(id, row)
-         record(call, names and names[id] or not names and id or nil, row)
+         record(call, names and names[id], row)
          return engine_call(id, row)
       end
    end
@@ -240,11 +240,6 @@ function Helper.record_sounds(run)
          end,
          stop = named("synth.stop", synth.stop, voices),
          stop_all = named("synth.stop_all", synth.stop_all),
-      },
-      [music] = {
-         play = named("music.play", music.play),
-         loop = named("music.loop", music.loop),
-         stop = named("music.stop", music.stop),
       },
       [song] = {
          compile = function(data)

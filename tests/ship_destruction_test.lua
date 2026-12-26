@@ -256,7 +256,7 @@ return {
       end)
       local started = {}
       for _, made in ipairs(calls) do
-         if made.call:match("play$") or made.call:match("loop$") or made.call == "synth.sfx" then
+         if made.call == "song.play" or made.call == "synth.sfx" then
             started[#started + 1] = made.name
          end
       end

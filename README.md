@@ -40,10 +40,10 @@ nekomata export .     # desktop, web and Android builds in export/
 ```
 
 `.nekomata-version` holds the oldest engine version the game runs on. Older ones
-don't have the sample instruments and `nekomata check` that it uses.
+don't have the `nekomata check` that its tests use.
 
-[docs/development.md](docs/development.md) explains the code, the sprite sheet and
-the saved data. [GLOSSARY.md](GLOSSARY.md) defines the game's words.
+[docs/development.md](docs/development.md) explains the code, the sprite sheet, the
+music, the sounds and the saved data. [GLOSSARY.md](GLOSSARY.md) defines the game's words.
 
 ## Credits
 
@@ -54,10 +54,9 @@ from AI coding agents. The state machines started from an idea by
 ## License
 
 - **Code:** [MIT](LICENSE)
-- **Art, sound and music** (`sprites.png`, `images/`, `sfx/`, `music/`,
-  `instruments/`, `songs/`, `tools/ship_cannons.png` and `docs/screenshot.png`):
-  [CC BY-NC 4.0](LICENSE-ASSETS). You can share and adapt them with credit, but not
-  sell them.
+- **Art, sound and music** (`sprites.png`, `images/`, `songs/`, `instruments/`,
+  `tools/ship_cannons.png` and `docs/screenshot.png`): [CC BY-NC 4.0](LICENSE-ASSETS).
+  You can share and adapt them with credit, but not sell them.
 - **Engine files** (`NEKOMATA_MANUAL.md`, `NEKOMATA_AGENTS.md` and `meta/`): written by
   Nekomata, and [MIT or Apache 2.0](https://github.com/nekomata-engine/nekomata#license)
   like the engine.

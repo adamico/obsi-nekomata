@@ -1,6 +1,6 @@
 # Development
 
-How the code, the art and the saves are laid out. Read it before changing them.
+How the code, the art, the music, the sounds and the saves are laid out. Read it before changing them.
 
 ## Layout
 
@@ -29,6 +29,8 @@ How the code, the art and the saves are laid out. Read it before changing them.
   what they could cover, so that ships, Enemies and shots stay solid: `Bullet.draw_light` comes
   long before `Bullet.draw`. There are two exceptions: the glow on the Boss's core goes over its
   sprite, and that of a powerup over the ship
+- `src/audio.lua`: the only module that calls the engine's sound functions. It keeps the names of
+  the Song and Jingle that play in `State`, and starts them again after a live reload
 - `src/random.lua`: random numbers around zero
 - `src/vfx.lua`: particles, smoke, bursts of light, hit texts and the shake, which moves the field only.
   Don't use `effect.screen_shake`: it moves the panels too
@@ -134,6 +136,10 @@ their `gfx.COLOR_*` names. The values come from
 
 A Song is a file in `songs/` that the Song tab of `nekomata tools` opens. Its instruments
 are in `instruments/`, with names that start with `song_`, and only Songs and Jingles use them.
+The engine's synth makes every sound: the game has no recordings.
+
+To add a Song, save its file in `songs/` and start it with `Audio.play_song(name, section)`. A
+combat Song goes in `COMBAT_SONGS` in `src/waves.lua` instead.
 
 - `src/waves.lua` names the combat Song of each cycle and the section of each wave;
   `src/audio.lua` finds a section by its name.
@@ -159,7 +165,8 @@ are in `instruments/`, with names that start with `song_`, and only Songs and Ji
 - `song_arp_echo`, the title's arpeggio, relies on the title's 100 bpm: the engine's echo of
   300 ms is an eighth note there.
 
-A Jingle is a file like a Song's, without loops: it plays once.
+A Jingle is a file in `songs/` like a Song's, without loops: it plays once. To add one, save its
+file and start it with one of the two functions below.
 
 - `Audio.play_jingle` plays one in place of all other music, and `Audio.play_on_beat` over the
   Song. Over a Song it takes the Song's `bpm`, so one file fits every combat Song. The wave
@@ -177,7 +184,9 @@ A Jingle is a file like a Song's, without loops: it plays once.
 
 ## Sound effects
 
-A sound effect is a file in `instruments/`, played by its name with `Audio.play`.
+A sound effect is a file in `instruments/`, played by its name with `Audio.play`. To add
+one, save its file there and call `Audio.play(name, x)` where the moment happens, with the x of
+what makes the sound, or none for a sound of the menus or the whole field.
 
 - `Audio.play(name, x, step)` pitches a sound by its scale in `Config.SOUND.scales`. Combo hits
   climb F natural minor, the scale of the Songs, and stay on its last step.
@@ -196,9 +205,9 @@ These are levels of the loudest 400 ms, alone:
 ## Sound test page
 
 `python3 tools/build_sound_test.py` writes `export/sound_test.html`, a page with a button
-for each sound in `instruments/`, each recording in `music/` and each section of the Songs
-and Jingles in `songs/`. It opens from disk in a browser. Build it again after changing a
-sound: it finds new files by itself. The first build downloads the engine's web template.
+for each sound in `instruments/` and each section of the Songs and Jingles in `songs/`.
+It opens from disk in a browser. Build it again after changing a sound: it finds new files by
+itself. The first build downloads the engine's web template.
 
 - The page's code is in a hidden folder because `nekomata export` bundles every other
   `.lua` file in the repository.
