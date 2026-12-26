@@ -113,6 +113,15 @@ local function charging_tip_y(p)
    return p.y - Sprites.ship_tip(ShipShape.charging_frame(p))
 end
 
+---@param wave integer
+local function start_fight_music(wave)
+   if Waves.is_boss(wave) then
+      Audio.music("boss")
+   else
+      Audio.play_song(Waves.song(wave), Waves.song_section(wave))
+   end
+end
+
 local machine = Fsm.new(
    "start_entry:pre_entry>pacifist,start_firing:pacifist>moving,hold:moving>charging,"
    -- letting go of a hold that burned out does nothing
@@ -128,7 +137,7 @@ local machine = Fsm.new(
       end,
       pacifist = function(p)
          p.timers.pacifist = CONFIG.pacifist_duration
-         Audio.music(Waves.is_boss(State.game.wave) and "boss" or "combat")
+         start_fight_music(State.game.wave)
       end,
       moving = function(p, from)
          Audio.stop_charge()

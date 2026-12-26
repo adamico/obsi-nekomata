@@ -11,6 +11,9 @@ local PATTERNS = {
    s = {order = "spiral", entry = "random", interval = 2 / 60},
 }
 
+local COMBAT_SONGS = {"combat_1"}
+local SONG_SECTIONS = {"waves_1", "waves_4", "waves_7"}
+
 local COLUMNS, ROWS = Config.FORMATION.columns, 5
 
 Waves.DEFINITIONS = {
@@ -61,6 +64,18 @@ end
 
 function Waves.name(wave)
    return Waves.is_boss(wave) and "boss fight!" or "wave "..wave
+end
+
+---@param wave integer
+---@return string name the combat Song of this wave's cycle
+function Waves.song(wave)
+   return COMBAT_SONGS[(Waves.cycle(wave) - 1) % #COMBAT_SONGS + 1]
+end
+
+---@param wave integer not a boss wave
+---@return string section the part of the combat Song with this wave's layers
+function Waves.song_section(wave)
+   return SONG_SECTIONS[(wave - 1) % Config.WAVES_PER_CYCLE // 3 + 1]
 end
 
 -- The definition of a wave, which is the same in every cycle.

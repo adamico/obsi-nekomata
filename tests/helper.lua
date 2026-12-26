@@ -108,6 +108,26 @@ local function with_all_patched(replacements, run)
    run()
 end
 
+---@class SongClock
+---@field row integer|nil the row every playing song is on, nil for the engine's own
+---@field step integer|nil the step every track is on, nil for the engine's own
+local song_clock = {}
+
+---Moves the playing songs, while `Helper.record_sounds` runs. The engine doesn't in `nekomata check`.
+---@param row integer counting from 0
+---@param step integer|nil counting from 0
+function Helper.set_song_clock(row, step)
+   song_clock.row, song_clock.step = row, step or 0
+end
+
+---Does what a live reload does to the songs and to the variables of `src/audio.lua`.
+function Helper.reload_audio()
+   song.stop_all()
+   package.loaded["src.audio"] = nil
+   for name, value in pairs(require("src.audio")) do Audio[name] = value end
+   package.loaded["src.audio"] = Audio
+end
+
 ---Records each sound that starts or stops during `run`. The engine still gets every call.
 ---@param run fun()
 ---@return SoundCall[] calls oldest first
@@ -129,7 +149,10 @@ function Helper.record_sounds(run)
          return engine_call(id, row)
       end
    end
-   local compile, set_pan = song.compile, synth.set_pan
+   local set_pan = synth.set_pan
+   local compile, play = song.compile, song.play
+   local engine_row, engine_position = song.row, song.position
+   song_clock.row, song_clock.step = nil, nil
    with_all_patched({
       [synth] = {
          sfx = starting_voice("synth.sfx", synth.sfx),
@@ -152,7 +175,18 @@ function Helper.record_sounds(run)
             songs[handle] = file_name("songs", data)
             return handle
          end,
-         play = named("song.play", song.play, songs),
+         play = named("song.play", function(handle, row)
+            song_clock.row, song_clock.step = nil, nil
+            return play(handle, row)
+         end, songs),
+         row = function(handle)
+            local row = engine_row(handle)
+            return row and song_clock.row or row
+         end,
+         position = function(handle, track)
+            local row, entry, step = engine_position(handle, track)
+            return row and song_clock.row or row, entry, step and song_clock.step or step
+         end,
          jump = named("song.jump", song.jump, songs),
          stop = named("song.stop", song.stop, songs),
          stop_all = named("song.stop_all", song.stop_all),

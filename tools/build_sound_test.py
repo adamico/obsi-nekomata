@@ -25,8 +25,8 @@ CATALOG = {"sounds": "instruments", "music": "music", "songs": "songs"}
 
 
 def file_names(folder):
-    """The names of a folder's files, without their extensions."""
-    return sorted({path.stem for path in (ROOT / folder).glob("*") if not path.name.startswith(".")})
+    """The names of a folder's files, without their extensions. The Songs' own instruments are left out."""
+    return sorted({path.stem for path in (ROOT / folder).glob("*") if not path.name.startswith((".", "song_"))})
 
 
 def assemble(project):

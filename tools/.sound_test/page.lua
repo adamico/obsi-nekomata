@@ -30,17 +30,9 @@ end
 ---@return SoundTestButton[]
 local function section_buttons(name)
    local buttons = {}
-   local starts = true
-   for index, row in ipairs(require("songs."..name).rows) do
-      if starts or row.loop_start then
-         local chain
-         for track = 8, 1, -1 do
-            if row[track] and row[track] ~= "" then chain = row[track] end
-         end
-         local label = string.format("%s %d %s", name, #buttons + 1, chain or "empty")
-         buttons[#buttons + 1] = {kind = "song", name = name, label = label, row = index - 1}
-      end
-      starts = row.loop_back or row.stop
+   for index, section in ipairs(Audio.sections(name)) do
+      local label = string.format("%s %d %s", name, index, section.name)
+      buttons[index] = {kind = "song", name = name, label = label, row = section.row}
    end
    return buttons
 end
