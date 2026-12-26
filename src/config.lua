@@ -92,7 +92,13 @@ Config.SCORE = {
 }
 
 -- Shockwaves grow by `growth` a second up to the radius of what caused them.
-Config.SHOCKWAVES = {growth = 240, player_hit = 40, absorber_burst = 40, boss_death = 120}
+Config.SHOCKWAVES = {
+   growth = 240, player_hit = 40, absorber_burst = 40, boss_death = 120,
+   first_alpha = 0.42, last_alpha = 0.12,
+}
+
+---@type table<string, number> the share of its life that each kind of effect spends fading out
+Config.FADES = {particle = 2 / 3, text = 1 / 2}
 
 -- What slow motion can slow separately.
 local EVERYTHING = {"ship", "enemies", "shots", "effects"}
@@ -112,7 +118,7 @@ Config.SLOW_MOTIONS = {
 Config.POWERUPS = {
    rapid_fire = {duration = 5, shots = 3, interval = 5 / 60}, -- what one tap fires, `interval` seconds apart
    piercing = {duration = 4},
-   shield = {duration = 6, size = 14, health = 1},
+   shield = {duration = 6, size = 14, health = 1, alpha = 0.16},
    health = {health = 1},
 }
 Config.POWERUP_TYPES = {"rapid_fire", "piercing", "shield", "health"}

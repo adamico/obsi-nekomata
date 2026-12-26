@@ -1,5 +1,6 @@
 local Config = require("src.config")
 local GamePlay = require("src.scenes.game_play")
+local Player = require("src.player")
 local Powerup = require("src.powerup")
 local H = require("tests.helper")
 local equal, step = H.equal, H.step
@@ -18,7 +19,8 @@ local SHAPES = {
 }
 
 local function drawn(game)
-   return H.drawn_frames(game.player)[1]
+   local draws = H.record_draws(function() Player.draw(game.player) end)
+   return H.matching(draws, {sprite = "ship"})[1].frame
 end
 
 -- A ship that has finished changing into `shape`.

@@ -18,7 +18,8 @@ How the code, the art and the saves are laid out. Read it before changing them.
 - `src/waves.lua`, `wave_fsm.lua`: the wave DSL, and progression between waves
 - `src/score.lua`, `leaderboard.lua`: points and combos, and what is saved
 - `src/fsm.lua`: state machines from a string DSL
-- `src/view.lua`: drawing; only it knows where the field sits on the screen
+- `src/view.lua`: drawing; only it knows where the field sits on the screen. Its shapes,
+  sprites and texts take an optional alpha
 - `src/vfx.lua`: particles, hit texts and the shake, which moves the field only. Don't use
   `effect.screen_shake`: it moves the panels too
 - `src/hud.lua`: the side panels and the wave messages
@@ -26,6 +27,8 @@ How the code, the art and the saves are laid out. Read it before changing them.
 - `src/stars.lua`: the background
 - `src/scenes/`: title, game play, game over
 - `tools/bake_sheets.py`: regenerates the recolored sheets from `sprites.png`
+- `tests/helper.lua`: steps the game, and `record_draws` lists what a scene draws. A
+  `gfx` function that no scene used before needs a line in its `DRAWING`
 
 Everything mutable lives in the global `State`, as plain data, so live reload
 keeps a run going. State names and timers are stored; functions are not.
