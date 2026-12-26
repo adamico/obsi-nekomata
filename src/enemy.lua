@@ -5,6 +5,7 @@
 local Config = require("src.config")
 local Audio = require("src.audio")
 local Bullet = require("src.bullet")
+local Clock = require("src.clock")
 local Difficulty = require("src.difficulty")
 local Fsm = require("src.fsm")
 local Sprites = require("src.sprites")
@@ -14,6 +15,9 @@ local View = require("src.view")
 local Enemy = {}
 
 local FIELD, FORMATION, SHARED = Config.FIELD, Config.FORMATION, Config.ENEMY
+local TRAIL = SHARED.trail
+local TRAIL_DURATION = TRAIL.copies * TRAIL.delay + 2 * Clock.STEP
+local FLYING = {diving = true, returning = true}
 local ROUNDING = 1e-9
 
 -- Frames of an enemy's sprite, in the order they sit on the sheet.
@@ -57,6 +61,7 @@ function Enemy.spawn(kind, row, col, entry)
       step_time = 0,
       timers = {},
       stored = 0,
+      trail = {}, ---@type TrailPoint[]
       settled_time = 0, -- seconds since it reached its place, for the animation
    }
    e.x, e.y = ENTRIES[entry](e, math.max(FORMATION.entry_margin, e.size))
@@ -105,6 +110,15 @@ local function shoot_aimed(e, game)
    local distance = math.sqrt(dx * dx + dy * dy)
    local speed = Difficulty.current("bullet_speed")
    bullet.vx, bullet.vy = dx / distance * speed, dy / distance * speed
+end
+
+---@param shot fun(e: table, game: table)
+---@return fun(e: table, game: table)
+local function with_recoil(shot)
+   return function(e, game)
+      e.timers.recoil = SHARED.recoil_duration
+      shot(e, game)
+   end
 end
 
 local function spawn_minion(e, game)
@@ -156,8 +170,8 @@ local machine = Fsm.new(
 -- frame until it lets the warning start.
 local ACTIONS = {
    idle = {},
-   shoot = {warns = true, run = shoot},
-   shoot_aimed = {warns = true, run = shoot_aimed},
+   shoot = {warns = true, run = with_recoil(shoot)},
+   shoot_aimed = {warns = true, run = with_recoil(shoot_aimed)},
    dive = {
       warns = true,
       chance = "dive_chance",
@@ -247,6 +261,18 @@ local TIMER_CALLBACKS = {
    warning = function(e) e.warned = true end,
 }
 
+---@class TrailPoint a place where an enemy has flown, oldest first in its trail
+---@field x number
+---@field y number
+---@field time number the enemy's `settled_time` when it was there
+
+---@param e table
+local function update_trail(e)
+   local trail = e.trail
+   if FLYING[e.state] then trail[#trail + 1] = {x = e.x, y = e.y, time = e.settled_time} end
+   while trail[1] and trail[1].time < e.settled_time - TRAIL_DURATION do table.remove(trail, 1) end
+end
+
 function Enemy.update(game)
    local dt = game.time_scale.enemies
    for _, e in ipairs(game.enemies) do
@@ -255,6 +281,7 @@ function Enemy.update(game)
             e.settled_time += dt
          end
          STATES[e.state](e, game, dt)
+         update_trail(e)
          spit(e)
          Timers.update(e, dt, function(_, name)
             if TIMER_CALLBACKS[name] then TIMER_CALLBACKS[name](e) end
@@ -287,16 +314,52 @@ local function draw_stored(e, x, y)
    for i = 0, e.stored - 1 do View.dot(x - e.stored * 2 + i * 4, y + 2, gfx.COLOR_YELLOW, 2) end
 end
 
+---@param e table
+---@return boolean
 local function warning_visible(e)
-   local left = math.floor((e.timers.warning or 0) * 60 + 0.5) -- in frames
-   local period = math.max(4, left // 5)
-   return left > 0 and left % period < period / 2
+   local progress = 1 - (e.timers.warning or 0) / SHARED.warning_duration
+   return Timers.active(e, "warning") and SHARED.warning_blinks * progress ^ 2 % 1 < 0.5
+end
+
+---@param trail TrailPoint[]
+---@param time number
+---@return number? x nil when it wasn't flying at that time
+---@return number? y
+local function trail_place(trail, time)
+   for i = 2, #trail do
+      local from, to = trail[i - 1], trail[i]
+      if from.time <= time and time < to.time then
+         local progress = (time - from.time) / (to.time - from.time)
+         return util.lerp(from.x, to.x, progress), util.lerp(from.y, to.y, progress)
+      end
+   end
+end
+
+---@param e table
+---@param dt number seconds that passed for enemies in the last step
+local function draw_trail(e, dt)
+   local now = e.settled_time - (1 - State.step_progress) * dt
+   for i = TRAIL.copies, 1, -1 do
+      local x, y = trail_place(e.trail, now - i * TRAIL.delay)
+      if x then
+         local alpha = util.lerp(TRAIL.first_alpha, TRAIL.last_alpha, (i - 1) / (TRAIL.copies - 1))
+         View.sprite(e.kind, Enemy.frame(e), x, y, nil, nil, alpha)
+      end
+   end
+end
+
+---@param e table
+---@return integer pixels above its place
+local function recoil_height(e)
+   return math.ceil(SHARED.recoil * (e.timers.recoil or 0) / SHARED.recoil_duration)
 end
 
 function Enemy.draw(game)
+   for _, e in ipairs(game.enemies) do draw_trail(e, game.time_scale.enemies) end
    for _, e in ipairs(game.enemies) do
       local frame = Enemy.frame(e)
       local x, y = View.position(e)
+      y -= recoil_height(e)
       if Timers.active(e, "flash") then
          View.sprite(e.kind, frame, x, y, "silhouette", gfx.COLOR_WHITE)
       elseif warning_visible(e) then

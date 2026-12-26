@@ -152,6 +152,9 @@ Config.DIFFICULTY = {
 -- What every enemy shares.
 Config.ENEMY = {
    warning_duration = 0.5,
+   warning_blinks = 3,
+   recoil = 2, recoil_duration = 0.12,
+   trail = {copies = 3, delay = 4 / 60, first_alpha = 0.37, last_alpha = 0.12},
    invincible_duration = 5 / 60, -- after a hit
    idle_head_start = 0.5, -- least share of an idle already behind an enemy that takes its place
    contact_damage = 1,
