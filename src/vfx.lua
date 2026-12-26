@@ -7,6 +7,7 @@ local Vfx = {}
 
 local TEXT_SPEED, TEXT_DURATION = 60, 0.5
 local SHAKE_DURATION = 0.15
+local PUFF = Config.PUFF
 
 local function spread(amount)
    return (math.random() * 2 - 1) * amount
@@ -35,6 +36,14 @@ function Vfx.text(x, y, text, color)
    local texts = State.game.texts
    x = util.clamp(x, 2, Config.FIELD.right - 2 - View.text_width(text))
    texts[#texts + 1] = {x = x, y = y, text = text, color = color, life = TEXT_DURATION}
+end
+
+---@param x number
+---@param y number
+---@param color integer
+function Vfx.smoke(x, y, color)
+   local puffs = State.game.puffs
+   puffs[#puffs + 1] = {x = x, y = y, color = color, life = PUFF.duration}
 end
 
 ---@class Shake
@@ -76,6 +85,11 @@ function Vfx.update(game, dt)
       if p.fade then p.color = p.fade[math.max(1, #p.fade - p.life // (10 / 60))] end
       p.dead = p.life <= 0
    end
+   for _, puff in ipairs(game.puffs) do
+      puff.y -= PUFF.rise_speed * particle_dt
+      puff.life -= particle_dt
+      puff.dead = puff.life <= 0
+   end
    for _, t in ipairs(game.texts) do
       t.y -= TEXT_SPEED * text_dt
       t.life -= text_dt
@@ -96,6 +110,15 @@ function Vfx.draw_particles(game)
    for _, p in ipairs(game.particles) do
       local x, y = View.position(p)
       View.dot(x, y, p.color, 2, fade_out(p.life, p.full_life, Config.FADES.particle))
+   end
+end
+
+---@param game table
+function Vfx.draw_smoke(game)
+   for _, puff in ipairs(game.puffs) do
+      local x, y = View.position(puff)
+      local left = puff.life / PUFF.duration
+      View.circ_fill(x, y, util.lerp(PUFF.last_radius, PUFF.first_radius, left), puff.color, PUFF.alpha * left)
    end
 end
 

@@ -1,4 +1,6 @@
 -- The Boss fight: 180 frames of shooting, 180 of calling minions, 180 of rest.
+local Bullet = require("src.bullet")
+local Combat = require("src.combat")
 local Config = require("src.config")
 local Enemy = require("src.enemy")
 local GamePlay = require("src.scenes.game_play")
@@ -48,6 +50,69 @@ local function fill_minion_rows(free)
          if not free[row..","..col] then Enemy.spawn("r", row, col, "center") end
       end
    end
+end
+
+---@param share number of its full health
+---@return table game
+---@return table boss
+local function start_damaged(share)
+   local game, boss = start_fight()
+   boss.health = boss.max_health * share
+   boss.vx = Config.ENEMIES.B.speed
+   State.step_progress = 1
+   return game, boss
+end
+
+---@param fields table<string, any>
+---@return DrawCall[]
+local function drawn(fields)
+   return H.matching(H.record_draws(GamePlay.draw), fields)
+end
+
+---@param color integer
+---@return integer
+local function count_puffs(color)
+   return #drawn({call = "circ_fill", color = color})
+end
+
+---@param share number of the Boss's full health
+---@return number gray puffs on screen, on average
+---@return number orange ones
+local function smoke_at(share)
+   start_damaged(share)
+   step(120)
+   local gray, orange = 0, 0
+   for _ = 1, 60 do
+      step(1)
+      gray += count_puffs(gfx.COLOR_LIGHT_GRAY)
+      orange += count_puffs(gfx.COLOR_ORANGE)
+   end
+   return gray / 60, orange / 60
+end
+
+---@return number radius of the widest yellow circle over the Boss
+---@return DrawCall circle
+local function core_glow()
+   local widest
+   for _, circle in ipairs(drawn({call = "circ_fill", color = gfx.COLOR_YELLOW})) do
+      if not widest or circle.r > widest.r then widest = circle end
+   end
+   return assert(widest, "the core doesn't glow").r, widest
+end
+
+---@param share number of the Boss's full health
+---@return integer beats in ten seconds
+local function count_beats(share)
+   start_damaged(share)
+   local beats, last, growing = 0, core_glow(), false
+   for _ = 1, 600 do
+      step(1)
+      local radius = core_glow()
+      if growing and radius < last then beats = beats + 1 end
+      growing = radius > last
+      last = radius
+   end
+   return beats
 end
 
 return {
@@ -120,5 +185,102 @@ return {
       equal(minion.row, 4)
       equal(minion.col, 7)
       assert(minion.kind ~= "r", "no minion came")
+   end,
+
+   ["the Boss smokes below two thirds of its health"] = function()
+      local gray, orange = smoke_at(0.67)
+      equal(gray + orange, 0, "smoke at 67%")
+      gray, orange = smoke_at(0.66)
+      assert(gray > 3, "no smoke at 66%")
+      equal(orange, 0, "orange smoke at 66%")
+   end,
+
+   ["the smoke is about three times as dense below one third, with some orange"] = function()
+      local light = smoke_at(0.34)
+      local gray, orange = smoke_at(0.33)
+      local ratio = (gray + orange) / light
+      assert(ratio > 2.5 and ratio < 3.5, "the smoke gets "..ratio.." times as dense")
+      assert(orange > 0 and orange < gray, "orange "..orange..", gray "..gray)
+   end,
+
+   ["the smoke fades away once the Boss is gone"] = function()
+      local game, boss = start_damaged(0.2)
+      step(60)
+      assert(count_puffs(gfx.COLOR_LIGHT_GRAY) > 0, "no smoke")
+      boss.dead = true
+      step(60)
+      equal(count_puffs(gfx.COLOR_LIGHT_GRAY) + count_puffs(gfx.COLOR_ORANGE), 0, "smoke")
+      equal(#game.enemies, 0)
+   end,
+
+   ["a yellow glow pulses over the Boss's core, faster below one third"] = function()
+      local calm, hurt = count_beats(1), count_beats(0.3)
+      assert(calm >= 5 and calm <= 8, calm.." beats in ten seconds")
+      assert(hurt >= 1.8 * calm, hurt.." beats when nearly beaten, "..calm.." before")
+   end,
+
+   ["the pulse doesn't jump when it gets faster"] = function()
+      local _, boss = start_damaged(0.4)
+      step(400)
+      local before = core_glow()
+      boss.health = boss.max_health * 0.3
+      step(1)
+      assert(math.abs(core_glow() - before) < 1, "it jumped")
+   end,
+
+   ["the Boss shudders up and down below one third, and is drawn at its real x"] = function()
+      for _, share in ipairs({1, 0.34, 0.33}) do
+         local _, boss = start_damaged(share)
+         local shifts, calm, longest_calm, last = 0, 0, 0, 0
+         for _ = 1, 216 do
+            step(1)
+            local sprite = drawn({sprite = "B"})[1]
+            equal(sprite.x + sprite.w / 2, math.floor(boss.x), "drawn x")
+            local offset = sprite.y + sprite.h / 2 - boss.y
+            assert(offset == 0 or offset == 1, "moved "..offset.." pixels")
+            local _, glow = core_glow()
+            equal(glow.x, math.floor(boss.x), "glow x")
+            equal(glow.y, boss.y + offset, "glow y")
+            calm += 1
+            if offset ~= last then shifts, calm = shifts + 1, 0 end
+            longest_calm = math.max(longest_calm, calm)
+            last = offset
+         end
+         if share < 1 / 3 then
+            assert(shifts >= 12, "only "..shifts.." shifts in three shudders")
+            assert(longest_calm >= 52 and longest_calm <= 60, "calm for "..longest_calm.." steps")
+         else
+            equal(shifts, 0, "shudder at "..share)
+         end
+      end
+   end,
+
+   ["the shudder and the smoke leave the Boss's flight and hitbox alone"] = function()
+      local flights = {}
+      for i, share in ipairs({1, 0.2}) do
+         local _, boss = start_damaged(share)
+         flights[i] = {}
+         for frame = 1, 400 do
+            step(1)
+            flights[i][frame] = boss.x..","..boss.y
+         end
+      end
+      equal(table.concat(flights[2], " "), table.concat(flights[1], " "), "flight")
+
+      local game, boss = start_damaged(0.2)
+      for _ = 1, 72 do
+         step(1)
+         if drawn({sprite = "B"})[1].y + 32 > boss.y then break end
+      end
+      equal(drawn({sprite = "B"})[1].y + 32, boss.y + 1, "drawn y in a shudder")
+      boss.timers.invincible = 0
+      local health = boss.health
+      game.bullets = {}
+      Bullet.spawn(boss.x, boss.y + 31.5, "normal", "player")
+      Combat.update_bullets(game)
+      equal(boss.health, health, "near miss")
+      Bullet.spawn(boss.x, boss.y + 30.5, "normal", "player")
+      Combat.update_bullets(game)
+      equal(boss.health, health - 1, "hit")
    end,
 }
