@@ -149,6 +149,9 @@ combat Song goes in `COMBAT_SONGS` in `src/waves.lua` instead.
 - A combat Song has the sections `quiet`, `waves_1`, `waves_4` and `waves_7`. Each row is
   one bar long, because a Song changes section when a row ends. Its second track, the kick, has
   four steps a beat in every row: `Audio.play_on_beat` reads the beat there.
+- Each fight goes on with the phrase of its section after the one in which the last Wave was
+  cleared, and after the last phrase with the first. So phrases are 8 rows long and count from the
+  section's first row. A new run or another Song starts at the top.
 - The Boss Song has the sections `steady` and `frantic`, with the same riff, bass and chords. It
   moves to `frantic` at half the Boss's health (`Audio.move_song`). Its rows are one bar long too.
   `song_riff` plays the riff.

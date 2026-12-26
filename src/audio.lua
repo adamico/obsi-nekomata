@@ -6,6 +6,7 @@ local Audio = {}
 local SOUND, FIELD = Config.SOUND, Config.FIELD
 
 local BEAT = {track = 1, steps = 4}
+local PHRASE_ROWS = 8
 
 ---@alias SectionName "quiet"|"waves_1"|"waves_4"|"waves_7"|"steady"|"frantic"|"intro"|"loop"
 
@@ -13,6 +14,7 @@ local BEAT = {track = 1, steps = 4}
 ---@field name string the Song's file in `songs/`
 ---@field section SectionName the section it plays or moves to when the bar ends
 ---@field waiting WaitingJingle|nil what starts on the next beat
+---@field left_at table<SectionName, integer> the row of each section, from 0, that the last cleared Wave broke off
 
 ---@class JingleState
 ---@field name string the Jingle's file in `songs/`
@@ -37,6 +39,7 @@ local BEAT = {track = 1, steps = 4}
 ---@class SongSection
 ---@field name string the first chain of its first row
 ---@field row integer its first row, counting from 0
+---@field rows integer
 
 ---@type integer|nil
 local song_handle
@@ -110,8 +113,9 @@ function Audio.sections(name)
          for track = 8, 1, -1 do
             if row[track] and row[track] ~= "" then chain = row[track] end
          end
-         sections[#sections + 1] = {name = chain or "empty", row = index - 1}
+         sections[#sections + 1] = {name = chain or "empty", row = index - 1, rows = 0}
       end
+      sections[#sections].rows += 1
       starts = row.loop_back or row.stop
    end
    return sections
@@ -119,12 +123,31 @@ end
 
 ---@param name string
 ---@param section SectionName
----@return integer row
-local function first_row(name, section)
+---@return SongSection
+local function find_section(name, section)
    for _, candidate in ipairs(Audio.sections(name)) do
-      if candidate.name == section then return candidate.row end
+      if candidate.name == section then return candidate end
    end
    error("the song "..name.." has no section "..section, 0)
+end
+
+---@param playing SongState
+---@param name SectionName
+---@return integer row the start of the section's next phrase, or its first row if it hasn't played
+local function next_phrase_row(playing, name)
+   local section, left_at = find_section(playing.name, name), playing.left_at[name]
+   if not left_at then return section.row end
+   return section.row + (left_at // PHRASE_ROWS + 1) * PHRASE_ROWS % section.rows
+end
+
+---@param playing SongState
+local function remember_row(playing)
+   local row = song_handle and song.row(song_handle)
+   if not row then return end
+   for _, section in ipairs(Audio.sections(playing.name)) do
+      local row_in_section = row - section.row
+      if row_in_section >= 0 and row_in_section < section.rows then playing.left_at[section.name] = row_in_section end
+   end
 end
 
 ---@return integer|nil beat of the bar, counting from 0, nil when no Song plays
@@ -138,7 +161,7 @@ end
 ---@param section SectionName
 local function start_song(playing, section)
    song_handle = song.compile(require("songs."..playing.name))
-   song.play(song_handle, first_row(playing.name, section))
+   song.play(song_handle, find_section(playing.name, section).row)
 end
 
 local function stop_song()
@@ -187,11 +210,11 @@ function Audio.play_song(name, section)
    if playing and playing.name == name and song_handle then
       if playing.section == section then return end
       playing.section = section
-      if not playing.waiting then song.jump(song_handle, first_row(name, section)) end
+      if not playing.waiting then song.jump(song_handle, next_phrase_row(playing, section)) end
       return
    end
    Audio.stop_music()
-   State.song = {name = name, section = section}
+   State.song = {name = name, section = section, left_at = {}}
    start_song(State.song, section)
 end
 
@@ -230,12 +253,15 @@ end
 ---@param playing SongState
 ---@param waiting WaitingJingle
 local function start_waiting(playing, waiting)
+   remember_row(playing)
    if song_handle then song.stop(song_handle) end
    stop_jingle()
    playing.waiting = nil
    start_song(playing, waiting.section)
    start_jingle(waiting.name)
-   if playing.section ~= waiting.section then song.jump(song_handle, first_row(playing.name, playing.section)) end
+   if playing.section ~= waiting.section then
+      song.jump(song_handle, next_phrase_row(playing, playing.section))
+   end
 end
 
 ---@param playing SongState

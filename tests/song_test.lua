@@ -113,6 +113,48 @@ return {
       assert(music:match("song.play combat_1 quiet, song.play wave_clear, .*song.jump combat_1 waves_4$"), music)
    end,
 
+   ["each fight goes on with the phrase of its section after the one where the last fight ended"] = function()
+      local cases = {
+         {wave = 1, section = "waves_1", bars = {0, 2, 8, 15, 0}},
+         {wave = 4, section = "waves_4", bars = {0, 7, 8}},
+         {wave = 7, section = "waves_7", bars = {0, 12, 16, 23, 0}},
+      }
+      for _, case in ipairs(cases) do
+         local first = row_of(case.section)
+         for i = 1, #case.bars, 2 do
+            if i == 1 then H.start_wave(case.wave) end
+            local calls = H.record_sounds(play_until_fight)
+            local jumps = H.matching(calls, {call = "song.jump"})
+            equal(jumps[#jumps].row - first, case.bars[i], case.section.." bar of fight "..(i + 1) // 2)
+            local left_in = case.bars[i + 1]
+            if left_in then
+               H.record_sounds(function()
+                  H.set_song_clock(first + left_in, 0)
+                  clear_wave()
+                  H.set_song_clock(first + left_in, 4)
+                  H.step_until(function() return State.game.player.state == "pre_entry" end)
+               end)
+            end
+         end
+      end
+   end,
+
+   ["a new run starts the Wave's section from its first bar"] = function()
+      H.start_wave(1)
+      play_until_fight()
+      H.record_sounds(function()
+         H.set_song_clock(row_of("waves_1") + 2, 0)
+         clear_wave()
+         H.set_song_clock(row_of("waves_1") + 2, 4)
+         step(10)
+      end)
+      local music = record_music(function()
+         H.start_wave(1)
+         play_until_fight()
+      end)
+      assert(music:match("song.jump combat_1 waves_1$"), music)
+   end,
+
    ["the wave clear Jingle is neither lost nor repeated by a live reload before the beat"] = function()
       H.start_wave(3)
       play_until_fight()
