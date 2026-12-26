@@ -1,4 +1,6 @@
+local Audio = require("src.audio")
 local Bullet = require("src.bullet")
+local Config = require("src.config")
 local GamePlay = require("src.scenes.game_play")
 local GameOver = require("src.scenes.game_over")
 local Leaderboard = require("src.leaderboard")
@@ -8,25 +10,44 @@ local Title = require("src.scenes.title")
 local H = require("tests.helper")
 local equal, step = H.equal, H.step
 
-local function kill_everything(game)
-   for _, e in ipairs(game.enemies) do e.dead = true end
-   game.spawn_queue = {}
-   step(1)
-end
-
-local function play_until(done)
-   for _ = 1, 600 do
-      if done() then return end
-      step(1)
-   end
-   error("still waiting after 600 frames", 2)
-end
-
 -- Loads the records while the engine's load does what `engine_load` does.
 local function load_save(engine_load)
    local records
    H.with_patched(neko, {load = engine_load}, function() records = Leaderboard.load() end)
    return records
+end
+
+---@return DrawCall[] messages the texts over the field, from top to bottom
+local function field_messages()
+   local messages = {}
+   for _, call in ipairs(H.record_draws(GamePlay.draw)) do
+      if call.text and call.x >= 0 and call.x < Config.FIELD.width then messages[#messages + 1] = call end
+   end
+   table.sort(messages, function(a, b) return a.y < b.y end)
+   return messages
+end
+
+---@param play fun(playing: fun(): string?, string?) `playing` returns the recording and the Song that play
+local function follow_music(play)
+   local recording, song_playing
+   local function start(name) recording = name end
+   H.record_sounds(function()
+      local play_song, stop_song = song.play, song.stop
+      H.with_patched(music, {
+         play = start, loop = start, stop = function() recording = nil end,
+      }, function()
+         H.with_patched(song, {
+            play = function(handle, row)
+               song_playing = State.song.name
+               return play_song(handle, row)
+            end,
+            stop = function(handle)
+               song_playing = nil
+               return stop_song(handle)
+            end,
+         }, function() play(function() return recording, song_playing end) end)
+      end)
+   end)
 end
 
 return {
@@ -47,7 +68,7 @@ return {
 
    ["clearing a wave pays a bonus and unlocks the next one"] = function()
       local game = H.new_game(2)
-      kill_everything(game)
+      H.kill_everything(game)
       equal(game.state, "transition")
       assert(game.score > 0)
       equal(State.records.max_wave, 3)
@@ -58,7 +79,7 @@ return {
    ["health carries over to the next wave"] = function()
       local game = H.new_game(1)
       game.player.health = 1
-      kill_everything(game)
+      H.kill_everything(game)
       step(121)
       equal(game.wave, 2)
       equal(game.player.health, 1)
@@ -69,8 +90,8 @@ return {
          local game = H.new_game(wave)
          H.arm(game, {"rapid_fire", "piercing", "shield"})
          step(99)
-         kill_everything(game)
-         play_until(function() return game.player.state == "pacifist" end)
+         H.kill_everything(game)
+         H.step_until(function() return game.player.state == "pacifist" end)
          equal(game.wave, wave + 1)
          step(29)
          equal(game.player.state, "pacifist")
@@ -94,15 +115,16 @@ return {
 
    ["beating the boss starts a celebration, then the next cycle"] = function()
       local game = H.new_game(10)
-      kill_everything(game)
+      H.kill_everything(game)
       equal(game.state, "boss_defeated")
-      step(179)
+      local steps = math.ceil(Config.CELEBRATION_DURATION * 60)
+      step(steps - 1)
       equal(game.wave, 10, "wave during the celebration")
       step(1)
       equal(game.state, "combat")
       equal(game.wave, 11)
       equal(State.next_scene, nil)
-      play_until(function() return game.player.state == "moving" end)
+      H.step_until(function() return game.player.state == "moving" end)
       local rows = {0, 0, 0, 0, 0}
       for _, e in ipairs(game.enemies) do
          equal(e.kind, "p")
@@ -111,12 +133,63 @@ return {
       equal(table.concat(rows, " "), "3 4 4 4 3", "enemies in each row")
    end,
 
+   ["the fireworks end when the next cycle starts"] = function()
+      local game = H.new_game(10)
+      local fireworks = 0
+      H.with_patched(Audio, {
+         play = function(name) if name == "firework" then fireworks = fireworks + 1 end end,
+      }, function()
+         H.kill_everything(game)
+         H.step_until(function() return game.state == "combat" end)
+         assert(fireworks > 0, "no firework during the celebration")
+         fireworks = 0
+         H.step_until(function() return game.player.state == "moving" end)
+         step(300)
+      end)
+      equal(game.wave, 11)
+      equal(fireworks, 0, "fireworks in the next cycle")
+   end,
+
+   ["the victory music has ended when the next cycle starts"] = function()
+      follow_music(function(playing)
+         local game = H.new_game(10)
+         H.kill_everything(game)
+         equal(playing(), "victory_intro", "music of the celebration")
+         H.step_until(function() return game.state == "combat" end)
+         local recording, song_name = playing()
+         equal(recording, nil, "recording as the formation flies in")
+         equal(song_name, "combat_1", "Song as the formation flies in")
+         equal(State.song.section, "quiet", "section as the formation flies in")
+         H.step_until(function() return game.player.state == "moving" end)
+         recording, song_name = playing()
+         equal(recording, nil, "recording during the fight")
+         equal(song_name, "combat_1", "Song of the fight")
+         equal(State.song.section, "waves_1", "section of the fight")
+      end)
+   end,
+
+   ["the start of a wave doesn't cut off the get ready and wave clear music"] = function()
+      follow_music(function(playing)
+         local game = H.start_wave(1)
+         step(1)
+         equal(game.state, "combat")
+         equal(playing(), "get_ready")
+         H.set_song_clock(0, 0)
+         H.kill_everything(game)
+         H.set_song_clock(0, 4)
+         H.step_until(function() return game.wave == 2 end)
+         local recording, song_name = playing()
+         equal(recording, "wave_clear")
+         equal(song_name, "combat_1")
+      end)
+   end,
+
    ["health, score and best combo carry over into the next cycle"] = function()
       local game = H.new_game(10)
       game.player.health, game.score, game.best_combo = 2, 1234, 7
       game.wave_time = 200 -- too slow for a bonus
-      kill_everything(game)
-      play_until(function() return game.wave == 11 and game.player.state == "moving" end)
+      H.kill_everything(game)
+      H.step_until(function() return game.wave == 11 and game.player.state == "moving" end)
       equal(game.player.health, 2)
       equal(game.score, 1234)
       equal(game.best_combo, 7)
@@ -126,7 +199,7 @@ return {
       local game = H.new_game(10)
       Bullet.spawn(20, 100, "normal", "enemy")
       Powerup.spawn(20, 100, "health")
-      kill_everything(game)
+      H.kill_everything(game)
       equal(#game.bullets, 0, "shots")
       equal(#game.powerups, 0, "powerups")
    end,
@@ -138,7 +211,7 @@ return {
          step(1, true)
          step(1)
          equal(#game.bullets, 1, "shots before the end of wave "..wave)
-         kill_everything(game)
+         H.kill_everything(game)
          equal(game.state, state)
          step(30)
          equal(#game.bullets, 0, "shots after wave "..wave)
@@ -147,45 +220,45 @@ return {
 
    ["the second cycle ends with a tougher boss, and a third follows"] = function()
       local game = H.new_game(19)
-      kill_everything(game)
+      H.kill_everything(game)
       equal(game.state, "transition")
       local calls = H.record_sounds(function()
-         play_until(function() return game.wave == 20 and game.player.state == "moving" end)
+         H.step_until(function() return game.wave == 20 and game.player.state == "moving" end)
       end)
       equal(H.count_calls(calls, "music.loop", "boss"), 1, "times the boss music starts")
       equal(H.count_calls(calls, "music.loop", "combat"), 0, "times the combat music starts")
       equal(#game.enemies, 1)
       equal(game.enemies[1].kind, "B")
       equal(game.enemies[1].health, 62.5)
-      kill_everything(game)
+      H.kill_everything(game)
       equal(game.state, "boss_defeated")
-      play_until(function() return game.wave == 21 and game.formation_ready end)
+      H.step_until(function() return game.wave == 21 and game.formation_ready end)
       equal(#game.enemies, 18)
    end,
 
    ["a run can only start from waves 1 to 10"] = function()
       local game = H.new_game(10)
       State.records.max_wave = 10
-      kill_everything(game)
-      play_until(function() return game.wave == 11 end)
-      kill_everything(game)
+      H.kill_everything(game)
+      H.step_until(function() return game.wave == 11 end)
+      H.kill_everything(game)
       equal(game.state, "transition")
       State.input.pressed = {right = true}
-      for _ = 1, 20 do Title.update() end
+      for _ = 1, 20 do Title.update(1 / 60) end
       equal(State.selected_wave, 10, "last wave to choose")
       State.input.pressed = {left = true}
-      for _ = 1, 20 do Title.update() end
+      for _ = 1, 20 do Title.update(1 / 60) end
       equal(State.selected_wave, 1, "first wave to choose")
    end,
 
    ["beating the boss pays the wave clear bonus and shows it"] = function()
       local game = H.new_game(10)
       game.wave_time = 20.5
-      kill_everything(game)
+      H.kill_everything(game)
       equal(game.state, "boss_defeated")
       equal(game.score, 180 * 10 * 3)
       local shown = {}
-      for _, message in ipairs(H.field_messages(game)) do shown[message.text] = true end
+      for _, message in ipairs(field_messages()) do shown[message.text] = true end
       assert(shown["Bonus: 5400"], "the bonus is not shown")
       assert(shown["Time: 00:20"], "the time is not shown")
    end,
@@ -193,7 +266,7 @@ return {
    ["wave messages are in the vertical middle of the field"] = function()
       local LINE = 12 -- the height of the font
       local function check(what)
-         local messages = H.field_messages(State.game)
+         local messages = field_messages()
          local top, bottom = messages[1].y, messages[#messages].y + LINE
          assert(math.abs((top + bottom) / 2 - 120) <= 1, what.." goes from "..top.." to "..bottom)
       end
@@ -202,7 +275,7 @@ return {
       check("the start of a run")
       for _, wave in ipairs({1, 10}) do
          local game = H.new_game(wave)
-         kill_everything(game)
+         H.kill_everything(game)
          check("the end of wave "..wave)
       end
    end,
@@ -230,7 +303,7 @@ return {
       State.records = Leaderboard.load()
       equal(table.concat(State.records.scores, ","), "0,0,0,0,0")
       State.input.pressed = {right = true}
-      for _ = 1, 20 do Title.update() end
+      for _ = 1, 20 do Title.update(1 / 60) end
       equal(State.selected_wave, 4, "last wave to choose")
 
       Leaderboard.add(State.records, 120)
@@ -285,7 +358,7 @@ return {
          game.player.health, game.score = 1, 40
          game.best_combo, game.combo = 5, running
          Bullet.spawn(game.player.x, game.player.y, "normal", "enemy")
-         step(1)
+         step(67)
          equal(State.next_scene, "game_over")
          GameOver.enter()
          equal(game.best_combo, best, "best combo after dying at x"..running)

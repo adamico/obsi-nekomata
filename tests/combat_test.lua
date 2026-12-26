@@ -356,7 +356,7 @@ return {
       local game = H.new_game()
       game.player.health = 1
       Bullet.spawn(game.player.x, game.player.y, "normal", "enemy")
-      step(1)
+      step(67)
       equal(State.next_scene, "game_over")
    end,
 }

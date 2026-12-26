@@ -1,6 +1,6 @@
 local Audio = require("src.audio")
 local Leaderboard = require("src.leaderboard")
-local Score = require("src.score")
+local Stars = require("src.stars")
 local View = require("src.view")
 local Waves = require("src.waves")
 
@@ -12,14 +12,15 @@ local BUTTON_DELAY = 0.75
 function GameOver.enter()
    Audio.stop_charge()
    Audio.music("game_over")
-   Score.end_run(State.game)
+   Stars.calm(State.sky)
    State.end_screen = {
-      rank = Leaderboard.add(State.records, State.game.score),
+      rank = State.game.rank,
       delay = util.timer(BUTTON_DELAY),
    }
 end
 
 function GameOver.update(dt)
+   Stars.update(State.sky, dt)
    local pressed = State.input.pressed
    State.end_screen.delay:update(dt)
    if State.end_screen.delay.left > 0 then return end
@@ -33,7 +34,7 @@ end
 function GameOver.draw()
    local game, rank = State.game, State.end_screen.rank
    local record = rank == 1
-   View.clear(gfx.COLOR_BLACK)
+   Stars.draw_sky(State.sky)
    View.text_center("Game over", 14, gfx.COLOR_RED, 2)
    View.text_center("Score: "..game.score, 60, record and gfx.COLOR_YELLOW or gfx.COLOR_GREEN)
    if record and View.blink(1) then View.text_center("New record!", 44, gfx.COLOR_YELLOW) end

@@ -1,10 +1,45 @@
+local Bullet = require("src.bullet")
+local Combat = require("src.combat")
 local Config = require("src.config")
 local Enemy = require("src.enemy")
 local H = require("tests.helper")
-local equal, step = H.equal, H.step
+local SlowMotion = require("src.slow_motion")
+local equal, step, drawn = H.equal, H.step, H.drawn
 
 local function active(kind, x)
    return H.place(kind, "active", x)
+end
+
+---@param kind string
+---@return DrawCall[] copies from the faintest to the strongest
+---@return DrawCall solid the enemy itself
+local function drawn_diver(kind)
+   local copies, solid = {}, nil
+   for _, call in ipairs(drawn({sprite = kind})) do
+      if call.alpha < 1 then
+         copies[#copies + 1] = call
+      else
+         equal(solid, nil, "a second solid enemy")
+         solid = call
+      end
+   end
+   table.sort(copies, function(a, b) return a.alpha < b.alpha end)
+   return copies, solid
+end
+
+---@param kind string
+---@param frames integer
+---@return table game
+---@return table e an enemy that has been diving for this many steps
+local function dive(kind, frames)
+   local game = H.new_game()
+   local e = active(kind, 20)
+   game.player.x = 160
+   e.step, e.warned = 2, true
+   step(1)
+   equal(e.state, "diving")
+   step(frames)
+   return game, e
 end
 
 return {
@@ -27,7 +62,7 @@ return {
       equal(Enemy.frame(e), CLOSED)
       step(5)
       equal(Enemy.frame(e), CLOSED)
-      while e.state == "entering" do step(1) end
+      H.step_until(function() return e.state ~= "entering" end)
       local expected = {
          {OPENING, 8}, {HALF_OPEN, 8}, {OPEN, 8},
          {OPEN, 15}, {RIGHT, 15}, {OPEN, 15}, {LEFT, 15}, {OPEN, 15}, {RIGHT, 15},
@@ -114,5 +149,99 @@ return {
       equal(e.stored, 2)
       step(1)
       equal(e.stored, 1)
+   end,
+
+   ["the attack warning starts lit, and each of its three blinks is shorter than the one before"] = function()
+      H.new_game()
+      local e = active("p")
+      e.step = 2
+      local blinks, was_lit = {}, false
+      step(1)
+      while e.timers.warning > 0 do
+         local lit = #drawn({sprite = "p", color = gfx.COLOR_PEACH}) == 1
+         if #blinks == 0 then assert(lit, "it starts dark") end
+         if lit and not was_lit then blinks[#blinks + 1] = 0 end
+         if lit then blinks[#blinks] = blinks[#blinks] + 1 end
+         was_lit = lit
+         step(1)
+      end
+      equal(#blinks, 3, "blinks")
+      for i = 2, #blinks do assert(blinks[i] < blinks[i - 1], "blink "..i.." is no shorter") end
+   end,
+
+   ["a shooter jumps up when it fires, and its shot starts where it always did"] = function()
+      for _, kind in ipairs({"p", "P"}) do
+         local game = H.new_game()
+         local e = active(kind)
+         e.step = 2
+         step(30)
+         local rest = drawn({sprite = kind})[1].y
+         step(1)
+         equal(#game.bullets, 1, "shots")
+         equal(game.bullets[1].y, e.home_y, "where the shot starts")
+         equal(drawn({sprite = kind})[1].y, rest - 2, "drawn as it fires")
+         equal(e.y, e.home_y, "its real place")
+         step(8)
+         equal(drawn({sprite = kind})[1].y, rest, "drawn after the jump")
+      end
+   end,
+
+   ["a diver leaves three fading copies behind while it dives and returns"] = function()
+      for _, kind in ipairs({"k", "K"}) do
+         local game, e = dive(kind, 20)
+         local copies, solid = drawn_diver(kind)
+         equal(#copies, 3, "copies in the dive")
+         assert(copies[1].y < copies[2].y and copies[2].y < copies[3].y and copies[3].y < solid.y, "out of order")
+         assert(copies[1].alpha < copies[2].alpha and copies[2].alpha < copies[3].alpha, "no fade")
+
+         while e.state == "diving" do
+            game.player.x = 160
+            step(1)
+         end
+         step(20)
+         equal(e.state, "returning")
+         copies, solid = drawn_diver(kind)
+         equal(#copies, 3, "copies on the way back")
+         assert(copies[1].y > copies[2].y and copies[2].y > copies[3].y and copies[3].y > solid.y, "out of order")
+
+         H.step_until(function() return e.state ~= "returning" end)
+         step(20)
+         equal(#drawn_diver(kind), 0, "copies back in the formation")
+      end
+   end,
+
+   ["a shot goes through the copies behind a diver"] = function()
+      local game, e = dive("k", 20)
+      local bullet = Bullet.spawn(e.x, e.y - 20, "normal", "player")
+      local health = e.health
+      equal(#drawn_diver("k"), 3, "copies")
+      Combat.update_bullets(game)
+      equal(bullet.dead, nil, "the shot")
+      equal(e.health, health, "the diver's health")
+   end,
+
+   ["slow motion doesn't pull the copies behind a diver together"] = function()
+      local game = dive("k", 20)
+      local copies, solid = drawn_diver("k")
+      local length = solid.y - copies[1].y
+      SlowMotion.trigger(game, "charged_impact")
+      for _ = 1, 14 do
+         step(1)
+         copies, solid = drawn_diver("k")
+         equal(#copies, 3, "copies")
+         assert(math.abs(solid.y - copies[1].y - length) <= 1, "the trail changed its length")
+      end
+   end,
+
+   ["the copies behind a diver move with it between two steps"] = function()
+      dive("K", 20)
+      H.with_patched(Config.DIFFICULTY.dive_speed, {base = 600, max = 600}, function()
+         step(13)
+         local before, solid_before = drawn_diver("K")
+         State.step_progress = 0.5
+         local after, solid_after = drawn_diver("K")
+         assert(solid_after.y - solid_before.y >= 4, "the diver stands still")
+         for i = 1, 3 do assert(after[i].y - before[i].y >= 4, "copy "..i.." stands still") end
+      end)
    end,
 }

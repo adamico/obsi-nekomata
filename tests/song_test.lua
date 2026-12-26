@@ -1,5 +1,4 @@
 local Audio = require("src.audio")
-local Bullet = require("src.bullet")
 local GameOver = require("src.scenes.game_over")
 local Title = require("src.scenes.title")
 local H = require("tests.helper")
@@ -161,10 +160,8 @@ return {
             H.start_wave(1)
             play_until_fight()
             if name == "game_over" then
-               State.game.player.health = 1
-               Bullet.spawn(State.game.player.x, State.game.player.y, "normal", "enemy")
-               step(1)
-               equal(State.next_scene, "game_over")
+               H.lose_ship(State.game)
+               H.step_until(function() return State.next_scene == "game_over" end)
             end
             scene.enter()
             for _ = 1, 10 do Audio.update(1 / 60) end

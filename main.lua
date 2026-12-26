@@ -9,6 +9,7 @@ local Config = require("src.config")
 local Input = require("src.input")
 local Leaderboard = require("src.leaderboard")
 local Sprites = require("src.sprites")
+local Stars = require("src.stars")
 local View = require("src.view")
 
 local SCENES = {
@@ -36,7 +37,22 @@ local function enter_scene(name)
    SCENES[name].enter()
 end
 
+---@class State: AudioState everything that changes while the game runs
+---@field accumulator number seconds still to be played in game steps
+---@field step_progress number how far the time is into the next step, from 0 to 1
+---@field time number seconds of game steps since the start
+---@field scene string? a key of SCENES
+---@field next_scene string? the scene to enter after this step
+---@field records {scores: integer[], max_wave: integer}
+---@field selected_wave integer
+---@field input {samples: boolean[], pressed: table<string, boolean>}
+---@field sky Sky
+---@field menu integer? the selected line of the title screen
+---@field game Game? the run being played, or the last one
+---@field end_screen {rank: integer?, delay: table}? of the game over screen
+
 function _init()
+   ---@type State
    State = {
       accumulator = 0,
       step_progress = 0,
@@ -44,6 +60,7 @@ function _init()
       records = Leaderboard.load(),
       selected_wave = 1,
       input = Input.new(),
+      sky = Stars.new(),
    }
    enter_scene("title")
 end

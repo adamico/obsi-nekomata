@@ -12,6 +12,47 @@ FIELD.right, FIELD.bottom = FIELD.width - 1, FIELD.height - 1
 FIELD.center_x = FIELD.width // 2
 Config.FIELD = FIELD
 
+---@class StarLayer
+---@field count integer
+---@field speed number
+---@field height integer
+---@field alpha number
+---@field shade "dim"|"bright"|"white" "white" stays the same in every Cycle
+
+---@class TwinkleConfig
+---@field every integer one star in this many twinkles
+---@field lowest number the share of its alpha that a star dims to
+---@field speeds number[] radians per second
+
+---@class RushConfig
+---@field speed number times the normal one
+---@field build_up number seconds to reach that speed
+---@field calm_down number seconds to leave it
+---@field streak number how far stars stretch, in seconds of the added speed
+---@field streak_alpha number share of the star's alpha
+
+---@class SkyConfig
+---@field top_alpha number how much dark blue covers the black at the top of the screen
+---@field bottom_alpha number
+---@field band_height integer
+---@field twinkle TwinkleConfig
+---@field rush RushConfig
+---@field color_fade number seconds that a new Cycle's color takes to fade in
+---@field layers StarLayer[] from the farthest to the nearest
+Config.SKY = {
+   top_alpha = 0.22, bottom_alpha = 0.64, band_height = 10,
+   twinkle = {every = 10, lowest = 0.35, speeds = {2, 3, 4}},
+   rush = {speed = 8, build_up = 0.5, calm_down = 1, streak = 0.045, streak_alpha = 0.45},
+   color_fade = 1.5,
+   layers = {
+      {count = 76, speed = 5, height = 1, alpha = 0.45, shade = "dim"},
+      {count = 54, speed = 12, height = 1, alpha = 0.7, shade = "dim"},
+      {count = 38, speed = 22, height = 1, alpha = 0.6, shade = "bright"},
+      {count = 22, speed = 38, height = 2, alpha = 0.8, shade = "bright"},
+      {count = 12, speed = 60, height = 2, alpha = 0.75, shade = "white"},
+   },
+}
+
 -- Where enemies line up and how they get there. Row and column count from 0.
 Config.FORMATION = {
    x = 40, y = 42,
@@ -28,7 +69,7 @@ Config.FORMATION = {
 Config.WAVES_PER_CYCLE = 10 -- the last one is the boss. Waves keep counting up in the next cycle
 Config.TREASURE_DELAY = 30
 Config.TRANSITION_DURATION = 2
-Config.CELEBRATION_DURATION = 3
+Config.CELEBRATION_DURATION = 6.2
 Config.FIREWORK_INTERVAL = 0.2
 
 Config.PLAYER = {
@@ -45,6 +86,61 @@ Config.PLAYER = {
    cooldown_duration = 1,
    morph_frame_duration = 8 / 60, -- how long each frame of a change of shape shows
    invincible_duration = 2,
+   lean_shift = 1,
+   lean_duration = 0.12,
+   recoil_duration = 0.12,
+}
+
+---@class BurstSize
+---@field radius number at its widest
+---@field duration number
+
+---@class DoubleBurst
+---@field outer_burst BurstSize
+---@field inner_burst BurstSize
+
+---@class ShipDestructionConfig: DoubleBurst from the last hit to the game over screen
+---@field duration number seconds, not slowed by slow motion
+Config.SHIP_DESTRUCTION = {
+   duration = 1.1,
+   outer_burst = {radius = 34, duration = 0.29}, inner_burst = {radius = 22, duration = 0.37},
+}
+
+---@class FlameConfig
+---@field root_y integer where it starts, below the ship's centre and inside the hull
+---@field root_length integer how much of it the hull hides
+---@field lengths table<string, integer> how far it comes out in each way of flying
+---@field flicker_steps integer how many lengths it flickers between, one pixel apart
+---@field flicker_rate number changes of length per second
+---@field half_width integer pixels on each side of the middle one
+---@field taper number how much half width is left, times the share of the length left
+---@field first_alpha number of the glow, where it starts
+---@field last_alpha number of the glow, at its tip
+---@field core_alpha number of the bright middle, where it starts
+---@field core_share number how much of the length has a bright middle
+Config.FLAME = {
+   root_y = 2, root_length = 4,
+   lengths = {normal = 6, hold = 3, burnout = 11},
+   flicker_steps = 3, flicker_rate = 30,
+   half_width = 2, taper = 2.4,
+   first_alpha = 0.85, last_alpha = 0.35,
+   core_alpha = 0.9, core_share = 0.6,
+}
+
+---@class ArrivalConfig the lights that close in on the ship while it enters
+---@field lights integer
+---@field light_size integer
+---@field rings integer how many distances the lights start at
+---@field first_distance number of the nearest ring, at first
+---@field ring_gap number
+---@field turn number radians that the lights turn around the ship on their way
+---@field first_alpha number of the lights, which end solid
+---@field glow {first_radius: number, last_radius: number, alpha: number} alpha is the highest, halfway
+Config.ARRIVAL = {
+   lights = 16, light_size = 2,
+   rings = 4, first_distance = 18, ring_gap = 6,
+   turn = 1.5, first_alpha = 0.3,
+   glow = {first_radius = 6, last_radius = 16, alpha = 0.5},
 }
 
 -- accel is the number of seconds taken to reach the speed.
@@ -57,16 +153,16 @@ Config.SPEEDS = {
 -- `flash` is the size of the muzzle flash, and `stored_as` how many shots it counts
 -- as inside an absorber.
 Config.BULLETS = {
-   normal = {speed = 180, size = 3, damage = 1, pierce = 0, stored_as = 1, flash = 3, sound = "shot"},
+   normal = {speed = 180, size = 3, damage = 1, pierce = 0, stored_as = 1, flash = 3, recoil = 1, sound = "shot"},
    charged = {
       speed = 120, size = 6, damage = 2, pierce = 0, stored_as = 2, splash_radius = 40,
-      flash = 8, sound = "charged_shot",
+      flash = 8, recoil = 3, sound = "charged_shot",
    },
    rapid_fire = {
-      speed = 180, size = 2, damage = 1, pierce = 0, stored_as = 1, flash = 3, sound = "rapid_shot",
+      speed = 180, size = 2, damage = 1, pierce = 0, stored_as = 1, flash = 3, recoil = 1, sound = "rapid_shot",
    },
    piercing = {
-      speed = 240, size = 2.5, damage = 1, pierce = 2, stored_as = 1, flash = 4, sound = "pierce_shot",
+      speed = 240, size = 2.5, damage = 1, pierce = 2, stored_as = 1, flash = 4, recoil = 1, sound = "pierce_shot",
    },
 }
 
@@ -92,7 +188,151 @@ Config.SCORE = {
 }
 
 -- Shockwaves grow by `growth` a second up to the radius of what caused them.
-Config.SHOCKWAVES = {growth = 240, player_hit = 40, absorber_burst = 40, boss_death = 120}
+Config.SHOCKWAVES = {
+   growth = 240, player_hit = 40, absorber_burst = 40, boss_death = 120,
+   first_alpha = 0.42, last_alpha = 0.12,
+}
+
+---@type table<string, number> the share of its life that each kind of effect spends fading out
+Config.FADES = {particle = 2 / 3, text = 1 / 2}
+
+---@class Glow
+---@field radius number
+---@field alpha number
+
+---@type {circles: integer, strength: number} each circle of a glow has its alpha * strength / circles
+Config.GLOW = {circles = 5, strength = 1.6}
+
+---@type {first_radius: number, last_radius: number, alpha: number} alpha is that of a complete Charge
+Config.CHARGE_GLOW = {first_radius = 6, last_radius = 18, alpha = 0.5}
+
+---@type number radians per second
+Config.BOB_SPEED = 5
+
+---@class BobbingGlow: Glow
+---@field pulse number how far the radius swings around `radius`
+---@field bob number how far the thing and its glow swing up and down
+
+---@type table<string, BobbingGlow>
+Config.BOBBING_GLOWS = {
+   powerup = {radius = 14, alpha = 0.25, pulse = 2, bob = 1.5},
+   treasure = {radius = 16, alpha = 0.35, pulse = 0, bob = 1},
+}
+
+---@class Trail
+---@field circles integer
+---@field interval number seconds of flight between two circles
+
+---@type table<string, Glow> by kind of shot
+Config.SHOT_GLOWS = {
+   normal = {radius = 8, alpha = 0.3},
+   charged = {radius = 18, alpha = 0.45},
+   rapid_fire = {radius = 7, alpha = 0.3},
+   piercing = {radius = 7.5, alpha = 0.3},
+}
+
+---@class TrailFade
+---@field alpha number right behind the shot
+---@field radius_steps integer how many circles after the last one the radius would reach 0
+---@field alpha_steps integer how many circles after the last one the alpha would reach 0
+Config.TRAIL_FADE = {alpha = 0.45, radius_steps = 2, alpha_steps = 1}
+
+---@type table<string, Trail> by kind of the player's shot
+Config.SHOT_TRAILS = {
+   normal = {circles = 5, interval = 0.014},
+   charged = {circles = 7, interval = 0.022},
+   rapid_fire = {circles = 5, interval = 0.014},
+   piercing = {circles = 5, interval = 0.014},
+}
+
+---@class BreakupConfig
+---@field parts integer how many pieces in a row, and how many rows
+---@field duration number seconds until the pieces are gone
+---@field speed number how fast they drift outwards
+---@field flash number? seconds of white before the sprite breaks
+
+---@type table<string, BreakupConfig>
+Config.BREAKUPS = {
+   enemy = {parts = 2, duration = 0.4, speed = 60, flash = 3 / 60},
+   elite = {parts = 4, duration = 0.4, speed = 75, flash = 3 / 60},
+   boss = {parts = 8, duration = 1.1, speed = 110},
+   ship = {parts = 3, duration = 0.8, speed = 75},
+}
+
+---@class ExplosionConfig
+---@field interval number seconds between two of them
+---@field reach number how far from the wreck's centre they are, at most
+---@field min_radius number
+---@field max_radius number
+---@field duration number
+
+---@class WreckConfig: DoubleBurst the beaten Boss, from its death to its final burst
+---@field duration number
+---@field alpha number
+---@field flash_period number seconds between two pale flashes, at least a third
+---@field explosion ExplosionConfig the small ones
+---@field shake number pixels
+Config.WRECK = {
+   duration = 1, alpha = 0.85, flash_period = 0.35,
+   explosion = {interval = 0.08, reach = 24, min_radius = 8, max_radius = 16, duration = 0.3},
+   outer_burst = {radius = 70, duration = 0.45}, inner_burst = {radius = 46, duration = 0.7},
+   shake = 8,
+}
+
+---@class BurstConfig a disc of light that grows and fades, with a brighter core
+---@field first_share number of its radius that it starts with
+---@field alpha number at first
+---@field core_share number of the radius
+---@field core_alpha number
+Config.BURST = {first_share = 0.35, alpha = 0.5, core_share = 0.6, core_alpha = 0.4}
+
+---@class PiecesConfig what the pieces of every break-up share
+---@field alpha number at first
+---@field speed_spread number the largest share of the speed added or taken away
+---@field scatter number the largest speed added in any direction
+---@field spin number the fastest turn, in radians per second
+Config.PIECES = {alpha = 0.9, speed_spread = 0.4, scatter = 10, spin = 4}
+
+---@class Shudder
+---@field reach integer how many pixels the Boss moves down
+---@field interval number seconds between two moves
+---@field duration number
+---@field period number seconds from one shudder to the next
+
+---@class BossStage
+---@field from number the least share of its health
+---@field pulse_speed number radians per second
+---@field smoke_interval number? seconds between two puffs
+---@field orange_share number? how many of the puffs are orange
+---@field shudder Shudder?
+
+---@type BossStage[] how a Boss shows its damage, from the healthiest
+Config.BOSS_STAGES = {
+   {from = 2 / 3, pulse_speed = 4},
+   {from = 1 / 3, pulse_speed = 4, smoke_interval = 0.12, orange_share = 0},
+   {
+      from = 0, pulse_speed = 9, smoke_interval = 0.04, orange_share = 1 / 3,
+      shudder = {reach = 1, interval = 0.05, duration = 0.3, period = 1.2},
+   },
+}
+
+---@class BossGlow from the faintest to the strongest
+---@field first_radius number
+---@field last_radius number
+---@field first_alpha number
+---@field last_alpha number
+Config.BOSS_GLOW = {first_radius = 12, last_radius = 18, first_alpha = 0.2, last_alpha = 0.5}
+
+---@type {reach_x: number, reach_y: number} how far from the Boss's centre a puff starts
+Config.BOSS_SMOKE = {reach_x = 22, reach_y = 15}
+
+---@class PuffConfig
+---@field duration number
+---@field rise_speed number
+---@field first_radius number
+---@field last_radius number
+---@field alpha number at first
+Config.PUFF = {duration = 0.9, rise_speed = 28, first_radius = 2, last_radius = 7, alpha = 0.4}
 
 Config.SOUND = {max_pan = 0.5, repeat_delay = 0.05}
 
@@ -109,12 +349,16 @@ Config.SLOW_MOTIONS = {
    player_hit = {duration = 10 / 60, slowest = 0.2, ramp_down = 1 / 60, ramp_up = 6 / 60, slows = EVERYTHING},
    wave_clear = {duration = 12 / 60, slowest = 0.3, ramp_down = 2 / 60, ramp_up = 8 / 60, slows = {"enemies"}},
    boss_death = {duration = 30 / 60, slowest = 0.05, ramp_down = 3 / 60, ramp_up = 15 / 60, slows = EVERYTHING},
+   ship_destroyed = {
+      duration = Config.SHIP_DESTRUCTION.duration + 1 / 60, slowest = 0.35, ramp_down = 0, ramp_up = 0,
+      slows = EVERYTHING,
+   },
 }
 
 Config.POWERUPS = {
    rapid_fire = {duration = 5, shots = 3, interval = 5 / 60}, -- what one tap fires, `interval` seconds apart
    piercing = {duration = 4},
-   shield = {duration = 6, size = 14, health = 1},
+   shield = {duration = 6, size = 14, health = 1, alpha = 0.16},
    health = {health = 1},
 }
 Config.POWERUP_TYPES = {"rapid_fire", "piercing", "shield", "health"}
@@ -148,6 +392,9 @@ Config.DIFFICULTY = {
 -- What every enemy shares.
 Config.ENEMY = {
    warning_duration = 0.5,
+   warning_blinks = 3,
+   recoil = 2, recoil_duration = 0.12,
+   trail = {copies = 3, delay = 4 / 60, first_alpha = 0.37, last_alpha = 0.12},
    invincible_duration = 5 / 60, -- after a hit
    idle_head_start = 0.5, -- least share of an idle already behind an enemy that takes its place
    contact_damage = 1,
@@ -172,15 +419,18 @@ local BOSS = {{"shoot_loop", 3}, {"spawn_minions", 3}, {"idle", 3}}
 -- it has a full name.
 Config.ENEMIES = {
    p = {kind = "foe", health = 1, size = 6, score = 16, drop = 0.03, sway = true, behavior = SHOOTER},
-   P = {kind = "foe", health = 2, size = 8, score = 48, drop = 0.06, sway = true, behavior = ELITE_SHOOTER},
+   P = {
+      kind = "foe", elite = true, health = 2, size = 8, score = 48, drop = 0.06, sway = true,
+      behavior = ELITE_SHOOTER,
+   },
    k = {kind = "foe", health = 2, size = 8, score = 32, drop = 0.08, sway = true, behavior = DIVER},
    K = {
-      kind = "foe", health = 4, size = 10, score = 64, drop = 0.16, sway = true,
+      kind = "foe", elite = true, health = 4, size = 10, score = 64, drop = 0.16, sway = true,
       behavior = ELITE_DIVER, chases = true,
    },
    r = {kind = "reflector", health = 3, size = 8, score = 160, drop = 0.15, sway = true},
    R = {
-      kind = "reflector", health = 5, size = 10, score = 336, drop = 0.3, sway = true,
+      kind = "reflector", elite = true, health = 5, size = 10, score = 336, drop = 0.3, sway = true,
       split = {offset = 8, speed = 90}, -- sends back two shots, moving apart
    },
    a = {
@@ -188,18 +438,20 @@ Config.ENEMIES = {
       max_stored = 3, spit_delay = 1.5, spit_interval = 0.25, burst_sound = "record",
    },
    A = {
-      kind = "absorber", health = 2, size = 10, score = 512, drop = 0.3, sway = true,
+      kind = "absorber", elite = true, health = 2, size = 10, score = 512, drop = 0.3, sway = true,
       max_stored = 5, spit_delay = 1, spit_interval = 0.2, burst_sound = "charged_shot", shards = 8,
    },
    -- these two patrol, turning `patrol_margin` before the field's edges
    treasure = {
       kind = "foe", health = 1, size = 8, score = 500, drop = 1,
       home_x = FIELD.center_x, home_y = 22, speed = 75, patrol_margin = 8,
+      glow = Config.BOBBING_GLOWS.treasure,
    },
    B = {
       kind = "boss", health = "boss_health", size = 28, score = 800,
       home_x = FIELD.center_x, home_y = 64, speed = 60, patrol_margin = 32,
       behavior = BOSS, shoot_rate = "boss_shoot_rate", spawn_rate = "boss_spawn_rate",
+      shows_damage = true,
    },
 }
 

@@ -1,0 +1,128 @@
+local GamePlay = require("src.scenes.game_play")
+local H = require("tests.helper")
+local equal, near, step = H.equal, H.near, H.step
+
+---@return DrawCall? ship
+---@return DrawCall[] draws everything drawn with it
+local function drawn_ship()
+   local draws = H.record_draws(GamePlay.draw)
+   local ships = H.matching(draws, {sprite = "ship"})
+   assert(#ships <= 1, "the ship is drawn once")
+   return ships[1], draws
+end
+
+---@param game table
+---@param state string
+---@return integer steps played until the ship is in this state
+local function play_until(game, state)
+   return H.step_until(function() return game.player.state == state end)
+end
+
+---@param powerups string[]?
+---@return table game with a full Formation and a ship that has just begun to enter
+local function entering_game(powerups)
+   local game = H.start_wave(1)
+   H.arm(game, powerups or {})
+   for _ = 1, 600 do
+      step(1)
+      if game.formation_ready then return game end
+      assert(not drawn_ship(), "no ship before it enters")
+   end
+   error("the Formation never filled")
+end
+
+---@param powerups string[]?
+---@return table game with a cleared Wave and a ship that has just begun to leave
+local function leaving_game(powerups)
+   local game = H.new_game()
+   H.arm(game, powerups or {})
+   step(40)
+   game.formation_ready = true
+   game.spawn_queue = {}
+   play_until(game, "exiting")
+   return game
+end
+
+---@param draws DrawCall[]
+---@return number[] distances of the lights from the ship's centre
+local function light_distances(game, draws)
+   local distances = {}
+   for _, call in ipairs(H.matching(draws, {call = "rect_fill", w = 2, h = 2})) do
+      distances[#distances + 1] = util.vec_dist(call, game.player)
+   end
+   return distances
+end
+
+return {
+   ["the ship isn't drawn before it enters, and is solid once it has"] = function()
+      local game = entering_game()
+      equal(play_until(game, "pacifist"), 30, "steps to enter")
+      equal(drawn_ship().alpha, 1, "alpha in the pacifist state")
+      equal(play_until(game, "moving"), 30, "steps until the button works")
+      equal(drawn_ship().alpha, 1, "alpha under control")
+   end,
+
+   ["the ship fades in over half a second"] = function()
+      local game = entering_game()
+      step(15)
+      near(drawn_ship().alpha, 0.5, "alpha halfway")
+      local last = 0.5
+      for _ = 1, 14 do
+         step(1)
+         local alpha = drawn_ship().alpha
+         assert(alpha > last and alpha < 1, "the ship keeps getting more solid")
+         last = alpha
+      end
+      step(1)
+      equal(game.player.state, "pacifist")
+   end,
+
+   ["the ship fades out over half a second, then is gone"] = function()
+      local game = leaving_game()
+      step(15)
+      near(drawn_ship().alpha, 0.5, "alpha halfway")
+      equal(play_until(game, "pre_entry"), 15, "steps left")
+      equal(drawn_ship(), nil, "ship after it left")
+   end,
+
+   ["the ship keeps the shape and colours of its powerups in both fades"] = function()
+      local frames = {[6] = {"piercing"}, [12] = {"rapid_fire"}, [18] = {"piercing", "rapid_fire"}}
+      for frame, powerups in pairs(frames) do
+         for what, start in pairs({entering = entering_game, leaving = leaving_game}) do
+            start(powerups)
+            step(15)
+            local ship = drawn_ship()
+            equal(ship.frame, frame, what)
+            equal(ship.image, nil, what..", recolored sheet")
+            equal(ship.color, gfx.COLOR_TRUE_WHITE, what..", tint")
+         end
+      end
+   end,
+
+   ["lights close in on the entering ship, and a glow surrounds it"] = function()
+      local game = entering_game()
+      step(5)
+      local _, early = drawn_ship()
+      step(20)
+      local _, late = drawn_ship()
+      local before, after = light_distances(game, early), light_distances(game, late)
+      assert(#before > 0, "lights")
+      equal(#after, #before, "lights later on")
+      for i = 1, #before do assert(after[i] < before[i], "light "..i.." came closer") end
+
+      local glows = H.matching(late, {call = "circ_fill", x = game.player.x, y = game.player.y})
+      assert(#glows > 0, "glow")
+      for _, glow in ipairs(glows) do assert(glow.alpha < 1, "the glow is translucent") end
+
+      play_until(game, "pacifist")
+      local _, entered = drawn_ship()
+      equal(#light_distances(game, entered), 0, "lights around a ship on the field")
+   end,
+
+   ["no lights surround a leaving ship"] = function()
+      local game = leaving_game()
+      step(15)
+      local _, draws = drawn_ship()
+      equal(#light_distances(game, draws), 0, "lights")
+   end,
+}

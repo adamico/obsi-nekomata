@@ -7,11 +7,13 @@
 -- release  a full charge fires a big shot, and the ship carries on its way
 local Config = require("src.config")
 local Audio = require("src.audio")
+local Breakup = require("src.breakup")
 local Bullet = require("src.bullet")
 local Fsm = require("src.fsm")
 local ShipShape = require("src.ship_shape")
 local Sprites = require("src.sprites")
 local Timers = require("src.timers")
+local Vfx = require("src.vfx")
 local View = require("src.view")
 local Waves = require("src.waves")
 
@@ -20,6 +22,8 @@ local Player = {}
 local CONFIG = Config.PLAYER
 local SPEEDS = Config.SPEEDS
 local HEAT = Config.HEAT
+local FLAME = Config.FLAME
+local ARRIVAL = Config.ARRIVAL
 local RAPID_FIRE = Config.POWERUPS.rapid_fire
 
 -- From the ship's centre up to the top of the bar, clear of the shield.
@@ -48,6 +52,35 @@ local function start_acceleration(p, name)
    p.timers.accel = target.accel
 end
 
+---@param p table
+---@param dir integer -1 for left, 1 for right
+local function turn(p, dir)
+   if dir == p.dir then return end
+   p.dir = dir
+   p.timers.lean = CONFIG.lean_duration
+end
+
+---@class Ship
+---@field state string of the ship's machine
+---@field timers table<string, number>
+---@field x number the centre of the hitbox
+---@field y number
+---@field vx number pixels per second
+---@field target_vx number
+---@field accel_rate number
+---@field dir integer -1 for left, 1 for right
+---@field press_dir integer the direction when the button went down
+---@field button_held boolean
+---@field size number the hitbox's radius
+---@field health integer
+---@field heat number
+---@field powerups {timers: table<string, number>}
+---@field shape integer
+---@field morph_from integer
+---@field volley {kind: string, shots: table, left: integer}? shots of a rapid fire volley still to come
+---@field muzzle_flash_size number? of the last shot
+---@field recoil_size integer pixels, of the last shot
+
 -- Drops the shots of a rapid fire volley that are still to come.
 function Player.stop_volley(p)
    p.volley = nil
@@ -63,6 +96,7 @@ local function reset(p)
    p.button_held = false
    p.heat = 0
    p.timers = {}
+   p.recoil_size = 0
    Player.stop_volley(p)
 end
 
@@ -87,6 +121,8 @@ local function shoot(p, y, kind, volley)
    local config = Config.BULLETS[kind]
    p.timers.muzzle_flash = 3 / 60
    p.muzzle_flash_size = config.flash
+   p.timers.recoil = CONFIG.recoil_duration
+   p.recoil_size = config.recoil
    Audio.play(config.sound, p.x)
 end
 
@@ -127,7 +163,7 @@ local machine = Fsm.new(
    -- letting go of a hold that burned out does nothing
    .."release:charging|charged>moving,charge_complete:charging>charged,"
    .."burn:charged>burnout,overheat:moving>burnout,cool:burnout>moving,"
-   .."exit:*>exiting,complete_exit:exiting>pre_entry",
+   .."exit:*>exiting,complete_exit:exiting>pre_entry,destroy:*>destroyed",
    {
       pre_entry = reset,
       exiting = function(p)
@@ -143,7 +179,7 @@ local machine = Fsm.new(
          Audio.stop_charge()
          if from == "burnout" then p.heat = 0 end
          if from == "charging" then
-            p.dir = -p.press_dir
+            turn(p, -p.press_dir)
             fire_tap(p, charging_tip_y(p))
          elseif from == "charged" then
             shoot(p, charging_tip_y(p), "charged")
@@ -168,6 +204,11 @@ local machine = Fsm.new(
          Audio.play_charge("burnout", p.x)
          start_acceleration(p, "burnout")
       end,
+      destroyed = function(p)
+         Player.stop_volley(p)
+         Audio.stop_charge()
+         p.timers = {}
+      end,
    }
 )
 
@@ -187,13 +228,29 @@ function Player.exit(p)
    machine:send(p, "exit")
 end
 
-function Player.is_vulnerable(p)
-   return not Timers.active(p, "invincible")
+---Breaks the ship up where it is.
+---@param p table
+function Player.destroy(p)
+   Breakup.start("ship", "ship", frame(p), p.x, p.y)
+   Vfx.double_burst(p.x, p.y, Config.SHIP_DESTRUCTION, gfx.COLOR_RED)
+   machine:send(p, "destroy")
+end
+
+---@param p table
+---@return boolean
+function Player.is_destroyed(p)
+   return p.state == "destroyed"
 end
 
 -- Whether the ship is on the field, rather than waiting, fading in or fading out.
 function Player.is_on_field(p)
-   return p.state ~= "pre_entry" and p.state ~= "exiting"
+   return p.state ~= "pre_entry" and p.state ~= "exiting" and not Player.is_destroyed(p)
+end
+
+---@param p table
+---@return boolean
+function Player.is_vulnerable(p)
+   return Player.is_on_field(p) and not Timers.active(p, "invincible")
 end
 
 -- Whether the player controls the ship.
@@ -215,7 +272,7 @@ end
 local function quick_tap(p)
    local y = tip_y(p)
    p.timers.hold = 0
-   p.dir = -p.press_dir
+   turn(p, -p.press_dir)
    fire_tap(p, y)
    start_acceleration(p, "normal")
 end
@@ -251,7 +308,7 @@ end
 local function bounce(p)
    local lo, hi = p.size, Config.FIELD.right - p.size
    if (p.x > hi and p.vx > 0) or (p.x < lo and p.vx < 0) then
-      p.dir = -p.dir
+      turn(p, -p.dir)
       p.vx = math.abs(p.vx) * p.dir
       p.target_vx = -p.target_vx
    end
@@ -282,19 +339,12 @@ function Player.update(p, button_samples, dt)
    bounce(p)
 end
 
-local FADE = {
-   gfx.COLOR_DARK_BLUE, gfx.COLOR_DARK_GRAY, gfx.COLOR_INDIGO, gfx.COLOR_LIGHT_GRAY, gfx.COLOR_WHITE,
-}
-
--- Entry fades in and exit fades out; the ship waits as a dark silhouette.
-local function fade_color(p)
-   local shown = 0
-   if Timers.active(p, "entry") then
-      shown = CONFIG.entry_duration - p.timers.entry
-   elseif Timers.active(p, "exit") then
-      shown = p.timers.exit
-   end
-   return FADE[math.min(#FADE, 1 + shown // (6 / 60))]
+---@param p table
+---@return number alpha of a ship that isn't on the field, 0 while it waits to enter
+local function presence(p)
+   if Timers.active(p, "entry") then return 1 - p.timers.entry / CONFIG.entry_duration end
+   if Timers.active(p, "exit") then return p.timers.exit / CONFIG.exit_duration end
+   return 0
 end
 
 local function sheet(p)
@@ -302,16 +352,67 @@ local function sheet(p)
    return not Player.can_fire(p) and "dimmed" or nil
 end
 
+---@param p table
+---@return integer pixels below its place that the ship is drawn
+local function recoil(p)
+   if not Timers.active(p, "recoil") then return 0 end
+   return math.ceil(p.recoil_size * p.timers.recoil / CONFIG.recoil_duration)
+end
+
+---@type table<string, {outer: integer, core: integer}>
+local FLAME_COLORS = {
+   normal = {outer = gfx.COLOR_BLUE, core = gfx.COLOR_WHITE},
+   hold = {outer = gfx.COLOR_BLUE, core = gfx.COLOR_WHITE},
+   burnout = {outer = gfx.COLOR_RED, core = gfx.COLOR_ORANGE},
+}
+
+---@param p table
+---@return string a key of Config.FLAME.lengths
+local function flame_kind(p)
+   if p.state == "burnout" then return "burnout" end
+   return (p.state == "charging" or p.state == "charged") and "hold" or "normal"
+end
+
+---@param p table
+---@param x number the ship's centre, as drawn
+---@param y number
+local function draw_flame(p, x, y)
+   local kind = flame_kind(p)
+   local colors = FLAME_COLORS[kind]
+   local flicker = math.floor(View.time() * FLAME.flicker_rate) % FLAME.flicker_steps - FLAME.flicker_steps // 2
+   local length = FLAME.root_length + FLAME.lengths[kind] + flicker
+   for row = 0, length - 1 do
+      local left = 1 - row / length
+      local half = math.min(FLAME.half_width, math.floor(FLAME.taper * left + 0.5))
+      local row_y = y + FLAME.root_y + row
+      local alpha = util.lerp(FLAME.last_alpha, FLAME.first_alpha, left)
+      View.rect_fill(x - half, row_y, 2 * half + 1, 1, colors.outer, alpha)
+      if left > 1 - FLAME.core_share then
+         local core = half // 2
+         View.rect_fill(x - core, row_y, 2 * core + 1, 1, colors.core, FLAME.core_alpha * left)
+      end
+   end
+end
+
+---@param p table
 function Player.draw(p)
+   if Player.is_destroyed(p) then return end
    local x, y = View.position(p)
+   y += recoil(p)
+   local lean = Timers.active(p, "lean") and CONFIG.lean_shift * p.dir or 0
+   local blinks_off = Timers.active(p, "invincible") and not Timers.active(p, "flash")
+      and p.timers.invincible % (8 / 60) <= 2 / 60
    if not Player.is_on_field(p) then
-      View.sprite("ship", frame(p), x, y, "silhouette", fade_color(p))
-   elseif Timers.active(p, "flash") then
-      View.sprite("ship", frame(p), x, y, "silhouette", gfx.COLOR_WHITE)
-   elseif Timers.active(p, "invincible") and p.timers.invincible % (8 / 60) <= 2 / 60 then
+      local shown = presence(p)
+      if shown > 0 then View.sprite("ship", frame(p), x, y, nil, nil, shown, lean) end
       return
+   end
+   if blinks_off then return end
+   draw_flame(p, x, y)
+   if Timers.active(p, "flash") then
+      View.sprite("ship", frame(p), x, y, "silhouette", gfx.COLOR_WHITE, 1, lean)
    else
-      View.sprite("ship", frame(p), x, y, sheet(p))
+      View.sprite("ship", frame(p), x, y, sheet(p), nil, 1, lean)
    end
 end
 
@@ -320,12 +421,15 @@ local function draw_charge(p, x, y)
    local charged = p.state == "charged"
    local warning = charged and p.timers.burnout <= CONFIG.burnout_warning
    local converging = warning and gfx.COLOR_RED or charged and gfx.COLOR_WHITE or gfx.COLOR_BLUE
+   local hot = warning and View.blink(15 / 60)
+   local glow = Config.CHARGE_GLOW
+   local halo_radius = util.lerp(glow.first_radius, glow.last_radius, progress)
+   View.glow(x, y, halo_radius, hot and gfx.COLOR_RED or gfx.COLOR_BLUE, glow.alpha * progress)
    for i = 0, 23 do
       local distance = 16 * (1 - (View.time() * 2 + i * 0.08) % 1)
       local angle = i / 24 * 2 * math.pi
       View.dot(x + math.cos(angle) * distance, y + math.sin(angle) * distance, converging)
    end
-   local hot = warning and View.blink(15 / 60)
    View.circ_fill(x, y, 6 * progress, hot and gfx.COLOR_RED or gfx.COLOR_BLUE)
    View.circ_fill(x, y, 3 * progress, hot and gfx.COLOR_PINK or gfx.COLOR_WHITE)
 end
@@ -344,9 +448,30 @@ local function draw_heat(p, x, y)
    View.rect_fill(left, top, math.ceil(HEAT_BAR.width * p.heat / HEAT.limit), HEAT_BAR.height, color)
 end
 
+---@param p table
+---@param x number the ship's centre, as drawn
+---@param y number
+local function draw_arrival(p, x, y)
+   local progress = presence(p)
+   for i = 0, ARRIVAL.lights - 1 do
+      local start = ARRIVAL.first_distance + i % ARRIVAL.rings * ARRIVAL.ring_gap
+      local distance = start * (1 - progress)
+      local angle = i / ARRIVAL.lights * 2 * math.pi + progress * ARRIVAL.turn
+      local color = i % 2 == 0 and gfx.COLOR_WHITE or gfx.COLOR_BLUE
+      local alpha = util.lerp(ARRIVAL.first_alpha, 1, progress)
+      View.dot(x + math.cos(angle) * distance, y + math.sin(angle) * distance, color, ARRIVAL.light_size, alpha)
+   end
+   local glow = ARRIVAL.glow
+   local radius = util.lerp(glow.first_radius, glow.last_radius, progress)
+   View.glow(x, y, radius, gfx.COLOR_BLUE, glow.alpha * math.sin(progress * math.pi))
+end
+
+---@param p table
 function Player.draw_fx(p)
+   if Player.is_destroyed(p) then return end
    local x, y = View.position(p)
    local tip = tip_y(p, y)
+   if Timers.active(p, "entry") then draw_arrival(p, x, y) end
    if p.state == "charging" or p.state == "charged" then draw_charge(p, x, tip) end
    draw_heat(p, x, y)
    if Timers.active(p, "muzzle_flash") then View.circ_fill(x, tip, p.muzzle_flash_size, gfx.COLOR_WHITE) end

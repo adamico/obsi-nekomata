@@ -4,9 +4,12 @@
 -- `machine` below has the transitions, and STATES what each state does in a step.
 local Config = require("src.config")
 local Audio = require("src.audio")
+local BossDamage = require("src.boss_damage")
 local Bullet = require("src.bullet")
+local Clock = require("src.clock")
 local Difficulty = require("src.difficulty")
 local Fsm = require("src.fsm")
+local Player = require("src.player")
 local Sprites = require("src.sprites")
 local Timers = require("src.timers")
 local View = require("src.view")
@@ -14,6 +17,9 @@ local View = require("src.view")
 local Enemy = {}
 
 local FIELD, FORMATION, SHARED = Config.FIELD, Config.FORMATION, Config.ENEMY
+local TRAIL = SHARED.trail
+local TRAIL_DURATION = TRAIL.copies * TRAIL.delay + 2 * Clock.STEP
+local FLYING = {diving = true, returning = true}
 local ROUNDING = 1e-9
 
 -- Frames of an enemy's sprite, in the order they sit on the sheet.
@@ -30,6 +36,34 @@ local ENTRIES = {
    center = function(e) return e.home_x, e.home_y end,
 }
 
+---@class Enemy
+---@field kind string a key of Config.ENEMIES
+---@field state string of the enemies' machine
+---@field timers table<string, number>
+---@field x number the centre of the hitbox
+---@field y number
+---@field vx number pixels per second
+---@field vy number
+---@field size number the hitbox's radius
+---@field row integer in the Formation
+---@field col integer
+---@field entry string its Entry Style
+---@field home_x number
+---@field home_y number
+---@field health number
+---@field max_health number
+---@field step integer of its behavior
+---@field step_time number seconds since that step began
+---@field settled_time number seconds since it reached its place
+---@field stored integer shots inside an Absorber
+---@field spitting boolean?
+---@field warned boolean? its Attack Warning is over
+---@field trail TrailPoint[]
+---@field pulse number? how far the glow of a Boss's core is into its beats, in radians
+---@field drop table? the powerup it left
+---@field dead boolean?
+
+---@param e Enemy
 function Enemy.config(e)
    return Config.ENEMIES[e.kind]
 end
@@ -57,6 +91,7 @@ function Enemy.spawn(kind, row, col, entry)
       step_time = 0,
       timers = {},
       stored = 0,
+      trail = {}, ---@type TrailPoint[]
       settled_time = 0, -- seconds since it reached its place, for the animation
    }
    e.x, e.y = ENTRIES[entry](e, math.max(FORMATION.entry_margin, e.size))
@@ -105,6 +140,15 @@ local function shoot_aimed(e, game)
    local distance = math.sqrt(dx * dx + dy * dy)
    local speed = Difficulty.current("bullet_speed")
    bullet.vx, bullet.vy = dx / distance * speed, dy / distance * speed
+end
+
+---@param shot fun(e: table, game: table)
+---@return fun(e: table, game: table)
+local function with_recoil(shot)
+   return function(e, game)
+      e.timers.recoil = SHARED.recoil_duration
+      shot(e, game)
+   end
 end
 
 local function spawn_minion(e, game)
@@ -156,8 +200,8 @@ local machine = Fsm.new(
 -- frame until it lets the warning start.
 local ACTIONS = {
    idle = {},
-   shoot = {warns = true, run = shoot},
-   shoot_aimed = {warns = true, run = shoot_aimed},
+   shoot = {warns = true, run = with_recoil(shoot)},
+   shoot_aimed = {warns = true, run = with_recoil(shoot_aimed)},
    dive = {
       warns = true,
       chance = "dive_chance",
@@ -178,6 +222,7 @@ local function warn(e, action, dt)
 end
 
 local function run_behavior(e, game, dt)
+   if Player.is_destroyed(game.player) then return end
    local behavior = Enemy.config(e).behavior
    if not behavior then return end
    local action = ACTIONS[behavior[e.step][1]]
@@ -226,8 +271,8 @@ local STATES = {
 }
 
 -- An absorber that has been left alone for a while spits everything back.
-local function spit(e)
-   if e.stored < 1 or Timers.active(e, "spit") then return end
+local function spit(e, game)
+   if Player.is_destroyed(game.player) or e.stored < 1 or Timers.active(e, "spit") then return end
    Bullet.spawn_enemy_shot(e.x, e.y + e.size + 2)
    Audio.play("shot", e.x)
    e.stored -= 1
@@ -247,6 +292,18 @@ local TIMER_CALLBACKS = {
    warning = function(e) e.warned = true end,
 }
 
+---@class TrailPoint a place where an enemy has flown, oldest first in its trail
+---@field x number
+---@field y number
+---@field time number the enemy's `settled_time` when it was there
+
+---@param e table
+local function update_trail(e)
+   local trail = e.trail
+   if FLYING[e.state] then trail[#trail + 1] = {x = e.x, y = e.y, time = e.settled_time} end
+   while trail[1] and trail[1].time < e.settled_time - TRAIL_DURATION do table.remove(trail, 1) end
+end
+
 function Enemy.update(game)
    local dt = game.time_scale.enemies
    for _, e in ipairs(game.enemies) do
@@ -255,7 +312,9 @@ function Enemy.update(game)
             e.settled_time += dt
          end
          STATES[e.state](e, game, dt)
-         spit(e)
+         update_trail(e)
+         if Enemy.config(e).shows_damage then BossDamage.update(e, dt) end
+         spit(e, game)
          Timers.update(e, dt, function(_, name)
             if TIMER_CALLBACKS[name] then TIMER_CALLBACKS[name](e) end
          end)
@@ -287,16 +346,67 @@ local function draw_stored(e, x, y)
    for i = 0, e.stored - 1 do View.dot(x - e.stored * 2 + i * 4, y + 2, gfx.COLOR_YELLOW, 2) end
 end
 
+---@param e table
+---@return boolean
 local function warning_visible(e)
-   local left = math.floor((e.timers.warning or 0) * 60 + 0.5) -- in frames
-   local period = math.max(4, left // 5)
-   return left > 0 and left % period < period / 2
+   local progress = 1 - (e.timers.warning or 0) / SHARED.warning_duration
+   return Timers.active(e, "warning") and SHARED.warning_blinks * progress ^ 2 % 1 < 0.5
 end
 
+---@param trail TrailPoint[]
+---@param time number
+---@return number? x nil when it wasn't flying at that time
+---@return number? y
+local function trail_place(trail, time)
+   for i = 2, #trail do
+      local from, to = trail[i - 1], trail[i]
+      if from.time <= time and time < to.time then
+         local progress = (time - from.time) / (to.time - from.time)
+         return util.lerp(from.x, to.x, progress), util.lerp(from.y, to.y, progress)
+      end
+   end
+end
+
+---@param e table
+---@param dt number seconds that passed for enemies in the last step
+local function draw_trail(e, dt)
+   local now = e.settled_time - (1 - State.step_progress) * dt
+   for i = TRAIL.copies, 1, -1 do
+      local x, y = trail_place(e.trail, now - i * TRAIL.delay)
+      if x then
+         local alpha = util.lerp(TRAIL.first_alpha, TRAIL.last_alpha, (i - 1) / (TRAIL.copies - 1))
+         View.sprite(e.kind, Enemy.frame(e), x, y, nil, nil, alpha)
+      end
+   end
+end
+
+---@param e table
+---@return integer pixels above its place
+local function recoil_height(e)
+   return math.ceil(SHARED.recoil * (e.timers.recoil or 0) / SHARED.recoil_duration)
+end
+
+---@param e table
+---@return number x
+---@return number y
+local function drawn_position(e)
+   local config = Enemy.config(e)
+   local x, y = View.position(e)
+   if config.glow then x, y = View.bobbing_position(e, config.glow) end
+   if config.shows_damage then y = y + BossDamage.shudder(e) end
+   return x, y - recoil_height(e)
+end
+
+---@param game table
 function Enemy.draw(game)
    for _, e in ipairs(game.enemies) do
+      local glow = Enemy.config(e).glow
+      if glow then View.bobbing_glow(e, glow, gfx.COLOR_YELLOW) end
+   end
+   for _, e in ipairs(game.enemies) do draw_trail(e, game.time_scale.enemies) end
+   for _, e in ipairs(game.enemies) do
       local frame = Enemy.frame(e)
-      local x, y = View.position(e)
+      local x, y = drawn_position(e)
       if Timers.active(e, "flash") then
          View.sprite(e.kind, frame, x, y, "silhouette", gfx.COLOR_WHITE)
       elseif warning_visible(e) then
@@ -304,6 +414,7 @@ function Enemy.draw(game)
       else
          View.sprite(e.kind, frame, x, y)
       end
+      if Enemy.config(e).shows_damage then BossDamage.draw_glow(e, x, y) end
       local _, _, w, h = Sprites.frame(e.kind, frame)
       draw_stored(e, x, y + h / 2)
       draw_health(e, x, y - h / 2, w)

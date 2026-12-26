@@ -1,8 +1,10 @@
 local Config = require("src.config")
 local GamePlay = require("src.scenes.game_play")
+local Player = require("src.player")
 local Powerup = require("src.powerup")
 local H = require("tests.helper")
 local equal, step = H.equal, H.step
+local SHAPES = H.SHIP_SHAPES
 
 -- Frames of the ship on the sprite sheet: rows of six, one row a shape. The
 -- morph frames lead into the shape of their row.
@@ -10,15 +12,9 @@ local NORMAL, PIERCING, RAPID, BOTH = 0, 6, 12, 18
 local TO_PIERCING, TO_RAPID, TO_BOTH = PIERCING + 5, RAPID + 5, BOTH + 5
 local CHARGING = 1
 
-local SHAPES = {
-   {name = "normal", powerups = {}, frame = NORMAL, tip = 6, charging_tip = 5},
-   {name = "piercing", powerups = {"piercing"}, frame = PIERCING, tip = 11, charging_tip = 9},
-   {name = "rapid fire", powerups = {"rapid_fire"}, frame = RAPID, tip = 10, charging_tip = 9},
-   {name = "both", powerups = {"piercing", "rapid_fire"}, frame = BOTH, tip = 12, charging_tip = 11},
-}
-
 local function drawn(game)
-   return H.drawn_frames(game.player)[1]
+   local draws = H.record_draws(function() Player.draw(game.player) end)
+   return H.matching(draws, {sprite = "ship"})[1].frame
 end
 
 -- A ship that has finished changing into `shape`.
@@ -178,15 +174,14 @@ return {
       game.spawn_queue = {} -- the wave is cleared
       step(100)
       equal(game.player.state, "pre_entry")
-      equal(drawn(game), BOTH)
-      repeat step(1) until game.player.state == "moving"
+      H.step_until(function() return game.player.state == "moving" end)
       equal(drawn(game), BOTH)
    end,
 
    ["a new run starts in the normal shape"] = function()
       game_with(SHAPES[4])
       GamePlay.enter()
-      step(1)
+      H.step_until(function() return State.game.player.state == "moving" end)
       equal(drawn(State.game), NORMAL)
    end,
 }

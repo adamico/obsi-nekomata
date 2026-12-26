@@ -14,19 +14,42 @@ How the code, the art and the saves are laid out. Read it before changing them.
   shapes
 - `src/combat.lua`: every hit, kill and shockwave
 - `src/slow_motion.lua`: slows time on big moments. Whatever moves or counts down
-  multiplies by `game.time_scale`; clocks and the background don't
-- `src/waves.lua`, `wave_fsm.lua`: the wave DSL, and progression between waves
+  multiplies by `game.time_scale`; clocks and the background don't. Neither do the field's
+  shake and the white flash before a break-up, so that they stay short.
+  The ship's destruction replaces whatever slow motion is running with its own
+- `src/waves.lua`, `wave_fsm.lua`: the wave DSL, and progression between waves. The last hit
+  leads to `ship_destroyed`: what is on the field moves on in slow motion but nothing hits,
+  attacks or scores, then the game over screen follows. The score is saved as it starts
 - `src/score.lua`, `leaderboard.lua`: points and combos, and what is saved
 - `src/fsm.lua`: state machines from a string DSL
-- `src/view.lua`: drawing; only it knows where the field sits on the screen
-- `src/vfx.lua`: particles, hit texts and the shake, which moves the field only. Don't use
-  `effect.screen_shake`: it moves the panels too
+- `src/view.lua`: drawing; only it knows where the field sits on the screen. Its shapes,
+  sprites and texts take an optional alpha. `View.glow` draws every glow. Draw glows before
+  what they could cover, so that ships, Enemies and shots stay solid: `Bullet.draw_light` comes
+  long before `Bullet.draw`. There are two exceptions: the glow on the Boss's core goes over its
+  sprite, and that of a powerup over the ship
+- `src/random.lua`: random numbers around zero
+- `src/vfx.lua`: particles, smoke, bursts of light, hit texts and the shake, which moves the field only.
+  Don't use `effect.screen_shake`: it moves the panels too
+- `src/breakup.lua`: breaks any sprite into pieces, by a kind in `Config.BREAKUPS`. The pieces
+  are in `game.pieces`, and the white sprites that come before them in `game.flashes`
+- `src/boss_damage.lua`: the glow on the Boss's core, and the smoke and shudder that show its
+  damage, by the stages in `Config.BOSS_STAGES`. The shudder moves the drawing only
+- `src/wreck.lua`: the beaten Boss, in `game.wreck` until its final burst. It's no longer an
+  Enemy, and the wave machine waits in `boss_exploding` until the burst calls
+  `WaveFsm.celebrate`
 - `src/hud.lua`: the side panels and the wave messages
 - `src/sprites.lua`: where each sprite is on `sprites.png`
-- `src/stars.lua`: the background
+- `src/stars.lua`: the sky, which every scene steps and draws over the whole screen. Star
+  positions follow from the distance in `State.sky`, so it carries on between scenes.
+  Entering a scene or a state of the wave machine sets its speed (`Stars.rush`,
+  `Stars.calm`) and the Cycle's color (`Stars.show_cycle`), which the field's border shares
 - `src/scenes/`: title, game play, game over
 - `tools/bake_sheets.py`: regenerates the recolored sheets from `sprites.png`
 - `tools/build_sound_test.py`, `tools/.sound_test/`: the sound test page
+- `tests/helper.lua`: steps the game, and `record_draws` lists what a scene draws. A
+  `gfx` function that no scene used before needs a line in its `DRAWING`
+- `tests.lua`: runs one suite a frame, because `nekomata check` stops any callback that
+  takes 10 seconds
 
 Everything mutable lives in the global `State`, as plain data, so live reload
 keeps a run going. State names and timers are stored; functions are not.
@@ -46,7 +69,8 @@ hitbox, and `size` is the hitbox's radius.
 
 `sprites.png` is 192x192. Each sprite has a fixed place, so it can be redrawn
 without changing code. After any change, run `python3 tools/bake_sheets.py`
-(needs Pillow) to refresh the copies in `images/` used for flashes and fades.
+(needs Pillow) to refresh the copies in `images/` used for flashes and the ship's
+cannons.
 
 | Sprite                          | Name         | Top left (x, y) | Size  | Room for           |
 | ------------------------------- | ------------ | --------------- | ----- | ------------------ |
@@ -78,9 +102,16 @@ without changing code. After any change, run `python3 tools/bake_sheets.py`
   shape at once, since morphs have no charging frames.
 - Shots and the charge effect start at the top pixel of the ship's frame. When a
   redrawn frame is taller or shorter, change `SHIP_TIPS` in `src/sprites.lua`.
+- The ship leans by shifting the rows above its hitbox's centre, and recoils by moving
+  the whole picture and its flame. Neither moves its x and y, where shots start or the
+  hitbox. The flame starts `Config.FLAME.root_y` pixels under the hitbox's centre, so
+  every ship frame needs a solid middle column down to there.
 - The ship's cannons are drawn dark gray while a tap wouldn't fire, as in a burnout. Their
   pixels are marked in `tools/ship_cannons.png`, laid out like the ship's part of
   the sheet. Update it when redrawing the ship.
+- The ship is translucent while it enters or leaves, in its usual colors and shape, and
+  isn't drawn while it waits. Nothing hits it or its shield then. `Config.ARRIVAL` sets
+  the lights that close in on it.
 - The Boss, powerups and icon have one frame. Every other enemy has six, in this
   order: open, looking right, looking left, closed, opening, half open. It shows
   4 while flying in, then 5, 6, 1 on arrival, then 1, 2, 1, 3 over and over. The
@@ -89,6 +120,7 @@ without changing code. After any change, run `python3 tools/bake_sheets.py`
 - The Shooter has its final art. The other enemies are stand-ins: a shape for each
   kind, and mauve for every elite.
 - Shots, the shield and effects are drawn as circles and dots by the code.
+- Powerups and the Treasure bob in the drawing only: their hitbox stays in place.
 
 `palette.png` holds Picotron's 32 colors (system 0.2.0h and later) in order, so
 Picotron color `n` is palette slot `n + 1`. The first 16 are PICO-8's and keep
