@@ -15,11 +15,7 @@ end
 ---@param state string
 ---@return integer steps played until the ship is in this state
 local function play_until(game, state)
-   for steps = 1, 600 do
-      step(1)
-      if game.player.state == state then return steps end
-   end
-   error("the ship never got to "..state)
+   return H.step_until(function() return game.player.state == state end)
 end
 
 ---@param powerups string[]?

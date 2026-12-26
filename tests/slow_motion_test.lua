@@ -3,7 +3,7 @@ local Enemy = require("src.enemy")
 local Powerup = require("src.powerup")
 local SlowMotion = require("src.slow_motion")
 local H = require("tests.helper")
-local equal, near, step = H.equal, H.near, H.step
+local equal, near, step, hit_ship = H.equal, H.near, H.step, H.hit_ship
 
 -- An enemy that takes the next shot without moving or dying.
 local function target(kind)
@@ -14,38 +14,21 @@ end
 
 -- One step in which a shot of this kind lands on a target.
 local function land_shot(kind, enemy_kind)
-   local e = target(enemy_kind)
-   Bullet.spawn(e.x, e.y, kind, "player")
-   step(1)
-end
-
-local function hit_ship(game)
-   Bullet.spawn(game.player.x, game.player.y, "normal", "enemy")
-   step(1)
+   H.shoot(target(enemy_kind), kind)
 end
 
 -- Leaves the wave running, as if more enemies were on their way.
 local function kill_boss()
    local boss = Enemy.spawn("B", 0, 5, "center")
    boss.health = 1
-   Bullet.spawn(boss.x, boss.y, "normal", "player")
-   step(1)
+   H.shoot(boss)
 end
 
 -- Kills the only enemy with a normal shot.
 local function kill_shooter()
    local e = target("p")
    e.health = 1
-   Bullet.spawn(e.x, e.y, "normal", "player")
-   step(1)
-end
-
-local function count_shots(game, owner)
-   local count = 0
-   for _, b in ipairs(game.bullets) do
-      if b.owner == owner and b.kind == "normal" then count = count + 1 end
-   end
-   return count
+   H.shoot(e)
 end
 
 -- The scales a 60th of a second after a charged shot hit, played in `steps` steps.
@@ -170,11 +153,11 @@ return {
          local game = H.new_game()
          trigger(game)
          step(2)
-         local dir, shots = game.player.dir, count_shots(game, "player")
+         local dir, shots = game.player.dir, H.count_shots(game, "player")
          step(1, true)
          step(1)
          equal(game.player.dir, -dir, name..", direction")
-         equal(count_shots(game, "player"), shots + 1, name..", shots")
+         equal(H.count_shots(game, "player"), shots + 1, name..", shots")
          assert(game.player.vx * dir < 0, name..", the ship did not turn")
       end
    end,
@@ -186,9 +169,9 @@ return {
       step(29)
       land_shot("charged") -- the shot was due on the next step
       step(1)
-      equal(count_shots(game, "enemy"), 1)
+      equal(H.count_shots(game, "enemy"), 1)
       step(40)
-      equal(count_shots(game, "enemy"), 1)
+      equal(H.count_shots(game, "enemy"), 1)
    end,
 
    ["a powerup slowed on its way up still comes down"] = function()

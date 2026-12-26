@@ -1,16 +1,15 @@
 local Bullet = require("src.bullet")
 local Combat = require("src.combat")
-local GamePlay = require("src.scenes.game_play")
 local SlowMotion = require("src.slow_motion")
 local H = require("tests.helper")
-local equal, step = H.equal, H.step
+local equal, step, shoot = H.equal, H.step, H.shoot
 
 local FLASH_STEPS, PIECE_STEPS = 3, 24
 
 ---@param kind string
 ---@return DrawCall[] draws of any part of this kind's sprite
 local function draws_of(kind)
-   return H.matching(H.record_draws(GamePlay.draw), {sprite = kind})
+   return H.drawn({sprite = kind})
 end
 
 ---@param kind string
@@ -21,12 +20,6 @@ local function weak(kind, x, y)
    local e = H.place(kind, "waiting", x or 60, y or 100)
    e.health = 1
    return e
-end
-
----@param e table
-local function shoot(e)
-   Bullet.spawn(e.x, e.y, "normal", "player")
-   step(1)
 end
 
 ---@param kind string

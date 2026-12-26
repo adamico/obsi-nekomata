@@ -89,7 +89,7 @@ end
 local function border_colors()
    local colors = {}
    local top = {call = "rect_fill", x = -2, y = -2, w = Config.FIELD.width + 4, h = 2}
-   for _, call in ipairs(H.matching(H.record_draws(GamePlay.draw), top)) do colors[call.color] = call.alpha end
+   for _, call in ipairs(H.drawn(top)) do colors[call.color] = call.alpha end
    return colors
 end
 
@@ -101,13 +101,6 @@ local function assert_cycle_color(expected, what)
    equal(next(star, next(star)), nil, what..", other color of a star")
    H.near(border[expected] or 0, 1, what..", alpha of the border")
    equal(next(border, next(border)), nil, what..", other color of the border")
-end
-
----@param game table
-local function kill_everything(game)
-   for _, e in ipairs(game.enemies) do e.dead = true end
-   game.spawn_queue = {}
-   play(GamePlay, 1)
 end
 
 ---@param before DrawnStar[]
@@ -215,7 +208,7 @@ return {
          local game = H.new_game(wave)
          play(GamePlay, 30)
          assert_fall(GamePlay, 6, "in wave "..wave)
-         kill_everything(game)
+         H.kill_everything(game)
          equal(game.state, state)
          play(GamePlay, 30)
          assert_fall(GamePlay, 48, state)
@@ -224,7 +217,7 @@ return {
 
    ["the game over screen is calm even if the last hit cleared the Wave"] = function()
       local game = H.new_game()
-      kill_everything(game)
+      H.kill_everything(game)
       play(GamePlay, 30)
       GameOver.enter()
       play(GameOver, 60)
@@ -279,7 +272,7 @@ return {
 
    ["a new Cycle's color fades in over 1.5 s when its first Wave starts"] = function()
       local game = H.new_game(10)
-      kill_everything(game)
+      H.kill_everything(game)
       while game.state == "boss_defeated" do
          assert_cycle_color(INDIGO, "during the celebration")
          play(GamePlay, 1)

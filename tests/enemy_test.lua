@@ -2,19 +2,12 @@ local Bullet = require("src.bullet")
 local Combat = require("src.combat")
 local Config = require("src.config")
 local Enemy = require("src.enemy")
-local GamePlay = require("src.scenes.game_play")
 local H = require("tests.helper")
 local SlowMotion = require("src.slow_motion")
-local equal, step = H.equal, H.step
+local equal, step, drawn = H.equal, H.step, H.drawn
 
 local function active(kind, x)
    return H.place(kind, "active", x)
-end
-
----@param fields table<string, any>
----@return DrawCall[]
-local function drawn(fields)
-   return H.matching(H.record_draws(GamePlay.draw), fields)
 end
 
 ---@param kind string
@@ -69,7 +62,7 @@ return {
       equal(Enemy.frame(e), CLOSED)
       step(5)
       equal(Enemy.frame(e), CLOSED)
-      while e.state == "entering" do step(1) end
+      H.step_until(function() return e.state ~= "entering" end)
       local expected = {
          {OPENING, 8}, {HALF_OPEN, 8}, {OPEN, 8},
          {OPEN, 15}, {RIGHT, 15}, {OPEN, 15}, {LEFT, 15}, {OPEN, 15}, {RIGHT, 15},
@@ -211,7 +204,7 @@ return {
          equal(#copies, 3, "copies on the way back")
          assert(copies[1].y > copies[2].y and copies[2].y > copies[3].y and copies[3].y > solid.y, "out of order")
 
-         while e.state == "returning" do step(1) end
+         H.step_until(function() return e.state ~= "returning" end)
          step(20)
          equal(#drawn_diver(kind), 0, "copies back in the formation")
       end

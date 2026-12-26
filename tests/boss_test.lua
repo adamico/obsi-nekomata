@@ -5,17 +5,17 @@ local Config = require("src.config")
 local Enemy = require("src.enemy")
 local GamePlay = require("src.scenes.game_play")
 local H = require("tests.helper")
-local equal, step = H.equal, H.step
+local equal, step, drawn = H.equal, H.step, H.drawn
 
 local PHASE = 180
 
 -- A Boss about to begin its pattern, against a ship nothing can hurt.
-local function start_fight(wave)
+local function start_pattern(wave)
    local game = H.new_game(wave or 10)
    game.player.timers.invincible = math.huge
    game.formation_ready = true
    local boss = Enemy.spawn("B", 0, 5, "center")
-   while boss.state ~= "active" do step(1) end
+   H.step_until(function() return boss.state == "active" end)
    return game, boss
 end
 
@@ -56,17 +56,11 @@ end
 ---@return table game
 ---@return table boss
 local function start_damaged(share)
-   local game, boss = start_fight()
+   local game, boss = start_pattern()
    boss.health = boss.max_health * share
    boss.vx = Config.ENEMIES.B.speed
    State.step_progress = 1
    return game, boss
-end
-
----@param fields table<string, any>
----@return DrawCall[]
-local function drawn(fields)
-   return H.matching(H.record_draws(GamePlay.draw), fields)
 end
 
 ---@param color integer
@@ -93,10 +87,7 @@ end
 ---@return number radius of the widest yellow circle over the Boss
 ---@return DrawCall circle
 local function core_glow()
-   local widest
-   for _, circle in ipairs(drawn({call = "circ_fill", color = gfx.COLOR_YELLOW})) do
-      if not widest or circle.r > widest.r then widest = circle end
-   end
+   local widest = H.widest(drawn({call = "circ_fill", color = gfx.COLOR_YELLOW}))
    return assert(widest, "the core doesn't glow").r, widest
 end
 
@@ -121,10 +112,7 @@ return {
       State.selected_wave = 10
       GamePlay.enter()
       local game = State.game
-      for _ = 1, 400 do
-         step(1)
-         if game.formation_ready then break end
-      end
+      H.step_until(function() return game.formation_ready end)
       equal(#game.enemies, 1)
       local boss = game.enemies[1]
       equal(boss.kind, "B")
@@ -134,7 +122,7 @@ return {
    end,
 
    ["the boss shoots, calls minions, rests, then starts over"] = function()
-      local game, boss = start_fight()
+      local game, boss = start_pattern()
       local shots, minions = watch(game, boss, 2 * 3 * PHASE)
       local expected_shots, expected_minions = {}, {}
       for _, start in ipairs({0, 540}) do
@@ -146,7 +134,7 @@ return {
    end,
 
    ["the boss is tougher and attacks faster in the second cycle"] = function()
-      local game, boss = start_fight(20)
+      local game, boss = start_pattern(20)
       equal(boss.health, 62.5)
       local shots, minions = watch(game, boss, 3 * PHASE)
       check_frames(shots, {1, 19, 37, 55, 73, 91, 109, 127, 145, 163}, "shots")
@@ -154,7 +142,7 @@ return {
    end,
 
    ["a minion flies from the boss to the only free place"] = function()
-      local game, boss = start_fight()
+      local game, boss = start_pattern()
       fill_minion_rows({["5,2"] = true})
       step(PHASE)
       local before = #game.enemies
@@ -166,7 +154,7 @@ return {
       local x, y = minion.x, minion.y
       step(1)
       H.near(math.sqrt((minion.x - x) ^ 2 + (minion.y - y) ^ 2), 5, "minion speed")
-      while minion.state == "entering" do step(1) end
+      H.step_until(function() return minion.state ~= "entering" end)
       equal(minion.x, 88)
       equal(minion.y, Config.FORMATION.y + 5 * Config.FORMATION.spacing_y)
       step(100)
@@ -174,7 +162,7 @@ return {
    end,
 
    ["the place of a dead minion is free again"] = function()
-      local game = start_fight()
+      local game = start_pattern()
       fill_minion_rows({})
       step(PHASE - 1)
       for _, e in ipairs(game.enemies) do
