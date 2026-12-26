@@ -19,6 +19,8 @@ How the code, the art and the saves are laid out. Read it before changing them.
 - `src/score.lua`, `leaderboard.lua`: points and combos, and what is saved
 - `src/fsm.lua`: state machines from a string DSL
 - `src/view.lua`: drawing; only it knows where the field sits on the screen
+- `src/vfx.lua`: particles, hit texts and the shake, which moves the field only. Don't use
+  `effect.screen_shake`: it moves the panels too
 - `src/hud.lua`: the side panels and the wave messages
 - `src/sprites.lua`: where each sprite is on `sprites.png`
 - `src/stars.lua`: the background

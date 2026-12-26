@@ -1,10 +1,12 @@
 -- Particles and floating text. Purely cosmetic; shockwaves live in combat.lua.
 local Config = require("src.config")
+local Timers = require("src.timers")
 local View = require("src.view")
 
 local Vfx = {}
 
 local TEXT_SPEED, TEXT_DURATION = 60, 0.5
+local SHAKE_DURATION = 0.15
 
 local function spread(amount)
    return (math.random() * 2 - 1) * amount
@@ -35,21 +37,42 @@ function Vfx.text(x, y, text, color)
    texts[#texts + 1] = {x = x, y = y, text = text, color = color, life = TEXT_DURATION}
 end
 
-function Vfx.shake(amount)
-   effect.screen_shake(0.15, amount)
+---@class Shake
+---@field strength number the furthest the field moves, in pixels
+---@field x integer
+---@field y integer
+---@field timers {shake: number}
+
+---Shakes the field, in place of any shake still running.
+---@param strength number in pixels
+function Vfx.shake(strength)
+   State.game.shake = {strength = strength, x = 0, y = 0, timers = {shake = SHAKE_DURATION}}
 end
 
-function Vfx.stop_shake()
-   effect.stop() -- the engine can only stop all of its effects, and shake is the one used
+---@param game table
+---@param dt number
+local function update_shake(game, dt)
+   local shake = game.shake
+   if not shake then return end
+   Timers.update(shake, dt)
+   if not Timers.active(shake, "shake") then
+      game.shake = nil
+      return
+   end
+   local reach = shake.strength * shake.timers.shake / SHAKE_DURATION
+   shake.x, shake.y = util.round(spread(reach)), util.round(spread(reach))
 end
 
-function Vfx.update(game)
+---@param game table
+---@param dt number seconds, not slowed by slow motion
+function Vfx.update(game, dt)
+   update_shake(game, dt)
    -- most particles are what is left of enemies and shots, so they slow with them
-   local dt, text_dt = game.time_scale.enemies, game.time_scale.effects
+   local particle_dt, text_dt = game.time_scale.enemies, game.time_scale.effects
    for _, p in ipairs(game.particles) do
-      p.x += p.vx * dt
-      p.y += p.vy * dt
-      p.life -= dt
+      p.x += p.vx * particle_dt
+      p.y += p.vy * particle_dt
+      p.life -= particle_dt
       if p.fade then p.color = p.fade[math.max(1, #p.fade - p.life // (10 / 60))] end
       p.dead = p.life <= 0
    end

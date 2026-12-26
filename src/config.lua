@@ -14,7 +14,7 @@ Config.FIELD = FIELD
 
 -- Where enemies line up and how they get there. Row and column count from 0.
 Config.FORMATION = {
-   x = 40, y = 30,
+   x = 40, y = 42,
    spacing_x = 24, spacing_y = 22,
    columns = 11,
    minion_rows = {4, 5}, -- first and last row the boss's minions fly to
@@ -32,7 +32,7 @@ Config.CELEBRATION_DURATION = 3
 Config.FIREWORK_INTERVAL = 0.2
 
 Config.PLAYER = {
-   y = FIELD.bottom - 12,
+   y = FIELD.bottom - 20,
    size = 5,
    health = 3,
    entry_duration = 0.5,
@@ -192,11 +192,11 @@ Config.ENEMIES = {
    -- these two patrol, turning `patrol_margin` before the field's edges
    treasure = {
       kind = "foe", health = 1, size = 8, score = 500, drop = 1,
-      home_x = FIELD.center_x, home_y = 10, speed = 75, patrol_margin = 8,
+      home_x = FIELD.center_x, home_y = 22, speed = 75, patrol_margin = 8,
    },
    B = {
       kind = "boss", health = "boss_health", size = 28, score = 800,
-      home_x = FIELD.center_x, home_y = 56, speed = 60, patrol_margin = 32,
+      home_x = FIELD.center_x, home_y = 64, speed = 60, patrol_margin = 32,
       behavior = BOSS, shoot_rate = "boss_shoot_rate", spawn_rate = "boss_spawn_rate",
    },
 }

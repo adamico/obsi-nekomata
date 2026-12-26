@@ -2,6 +2,7 @@
 -- one unit per pixel, x from 0 to 319 and y from 0 to 239.
 local Bullet = require("src.bullet")
 local Combat = require("src.combat")
+local Config = require("src.config")
 local Enemy = require("src.enemy")
 local Powerup = require("src.powerup")
 local H = require("tests.helper")
@@ -24,11 +25,11 @@ return {
       local first, middle, last = Enemy.spawn("p", 0, 0, "from_top"), Enemy.spawn("p", 1, 5, "from_top"),
          Enemy.spawn("p", 4, 10, "from_top")
       equal(first.home_x, 40)
-      equal(first.home_y, 30)
+      equal(first.home_y, Config.FORMATION.y)
       equal(middle.home_x, 160)
-      equal(middle.home_y, 52)
+      equal(middle.home_y, Config.FORMATION.y + 22)
       equal(last.home_x, 280)
-      equal(last.home_y, 118)
+      equal(last.home_y, Config.FORMATION.y + 4 * 22)
    end,
 
    ["enemies fly in faster from the sides than from the top"] = function()
@@ -64,7 +65,7 @@ return {
             local what = entry.." to "..e.row..","..e.col
             equal(e.state, "waiting", what)
             equal(e.x, 40 + e.col * 24, what)
-            equal(e.y, 30 + e.row * 22, what)
+            equal(e.y, Config.FORMATION.y + e.row * 22, what)
          end
       end
    end,
@@ -94,12 +95,12 @@ return {
       local game = H.new_game()
       step(3, true)
       step(1)
-      equal(game.bullets[1].y, 227 - 6 - 3)
+      equal(game.bullets[1].y, Config.PLAYER.y - 6 - 3)
 
       game = H.new_game()
       step(30, true)
       step(1)
-      equal(game.bullets[1].y, 227 - 5 - 3) -- the tip of the charging frame, shown until the button is let go
+      equal(game.bullets[1].y, Config.PLAYER.y - 5 - 3) -- the tip of the charging frame, shown until the button is let go
    end,
 
    ["enemy shots fall at their speed"] = function()
@@ -131,7 +132,7 @@ return {
 
       game = H.new_game()
       Powerup.apply(game, "shield")
-      Bullet.spawn(game.player.x + 17, 227, "normal", "enemy")
+      Bullet.spawn(game.player.x + 17, Config.PLAYER.y, "normal", "enemy")
       Combat.update_bullets(game)
       equal(game.shield, nil)
    end,
@@ -152,7 +153,7 @@ return {
       H.new_game(10)
       local boss = Enemy.spawn("B", 0, 5, "center")
       equal(boss.x, 160)
-      equal(boss.y, 56)
+      equal(boss.y, Config.ENEMIES.B.home_y)
       boss.state, boss.vx = "active", 60
       local lowest, highest = boss.x, boss.x
       for _ = 1, 600 do

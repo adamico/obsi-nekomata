@@ -22,8 +22,8 @@ local SPEEDS = Config.SPEEDS
 local HEAT = Config.HEAT
 local RAPID_FIRE = Config.POWERUPS.rapid_fire
 
--- In the gap between the ship and the bottom of the field.
-local HEAT_BAR = {width = 21, height = 2, offset_y = 9}
+-- From the ship's centre up to the top of the bar, clear of the shield.
+local HEAT_BAR = {width = 21, height = 2, offset_y = -18}
 
 -- The FSM event sent when each timer runs out.
 local TIMER_EVENTS = {
@@ -321,7 +321,7 @@ local function draw_charge(p, x, y)
    View.circ_fill(x, y, 3 * progress, hot and gfx.COLOR_PINK or gfx.COLOR_WHITE)
 end
 
--- Just under the ship, for as long as there is heat.
+-- Above the ship and its shield, for as long as there is heat.
 local function draw_heat(p, x, y)
    if p.heat <= 0 or not Player.is_in_play(p) then return end
    local color = gfx.COLOR_ORANGE
@@ -338,8 +338,8 @@ end
 function Player.draw_fx(p)
    local x, y = View.position(p)
    local tip = tip_y(p, y)
-   draw_heat(p, x, y)
    if p.state == "charging" or p.state == "charged" then draw_charge(p, x, tip) end
+   draw_heat(p, x, y)
    if Timers.active(p, "muzzle_flash") then View.circ_fill(x, tip, p.muzzle_flash_size, gfx.COLOR_WHITE) end
    if p.state == "burnout" then
       for _ = 1, 6 do

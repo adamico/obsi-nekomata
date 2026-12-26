@@ -120,10 +120,10 @@ end
 function Helper.assert_hitbox(game, what)
    local p = game.player
    p.health, p.timers.invincible = 3, 0
-   Bullet.spawn(p.x + 8.5, 227, "normal", "enemy")
+   Bullet.spawn(p.x + 8.5, p.y, "normal", "enemy")
    Combat.update_bullets(game)
    Helper.equal(p.health, 3, what..", near miss")
-   Bullet.spawn(p.x + 8, 227, "normal", "enemy")
+   Bullet.spawn(p.x + 8, p.y, "normal", "enemy")
    Combat.update_bullets(game)
    Helper.equal(p.health, 2, what..", hit")
 end

@@ -1,3 +1,4 @@
+local Config = require("src.config")
 local GamePlay = require("src.scenes.game_play")
 local Powerup = require("src.powerup")
 local H = require("tests.helper")
@@ -168,7 +169,7 @@ return {
          step(71, true)
          step(1)
          equal(game.bullets[1].kind, "charged")
-         H.near(game.bullets[1].y, 227 - shape.charging_tip - 2.01, shape.name)
+         H.near(game.bullets[1].y, Config.PLAYER.y - shape.charging_tip - 2.01, shape.name)
       end
    end,
 
