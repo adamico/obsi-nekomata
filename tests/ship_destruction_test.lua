@@ -1,3 +1,4 @@
+local Audio = require("src.audio")
 local Bullet = require("src.bullet")
 local Combat = require("src.combat")
 local Config = require("src.config")
@@ -243,6 +244,33 @@ return {
       equal(H.count_calls(calls, "synth.stop"), 1, "sounds stopped")
       equal(State.charge_sound, nil)
       equal(#H.matching(H.record_draws(function() Player.draw_fx(game.player) end), {}), 0, "effects")
+   end,
+
+   ["the last hit stops the music, and only the explosion sounds until the game over screen"] = function()
+      local game = H.start_wave(3)
+      H.step_until(function() return game.player.state == "moving" end)
+      game.enemies, game.player.x = {}, 80
+      local calls = H.record_sounds(function()
+         lose_ship(game)
+         step(SHIP_BREAKUP_STEPS)
+      end)
+      local started = {}
+      for _, made in ipairs(calls) do
+         if made.call:match("play$") or made.call:match("loop$") or made.call == "synth.sfx" then
+            started[#started + 1] = made.name
+         end
+      end
+      equal(table.concat(started, " "), "ship_explosion", "what starts")
+      H.near(H.matching(calls, {name = "ship_explosion"})[1].pan, -0.25, "its place")
+      equal(State.song, nil, "the Song")
+      equal(State.next_scene, "game_over")
+   end,
+
+   ["the last hit also silences a wave clear Jingle that plays on into the next Wave"] = function()
+      local game = H.new_game()
+      Audio.play_jingle("wave_clear")
+      lose_ship(game)
+      equal(Audio.is_jingle_over(), true)
    end,
 
    ["the score is saved at the last hit, once"] = function()

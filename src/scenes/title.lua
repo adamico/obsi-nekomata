@@ -11,7 +11,7 @@ local PLAY, SCORES = 1, 2
 
 function Title.enter()
    State.menu = PLAY
-   Audio.music("title")
+   Audio.play_song("title", "intro")
 end
 
 ---@param dt number

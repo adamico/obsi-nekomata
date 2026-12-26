@@ -6,7 +6,7 @@ local Audio = {}
 local SOUND, FIELD = Config.SOUND, Config.FIELD
 
 -- Seconds of music/<name>_intro.ogg before music/<name>.ogg starts looping.
-local INTROS = {game_over = 6.241, victory = 6.241}
+local INTROS = {victory = 6.241}
 
 local BEAT = {track = 1, steps = 4}
 
@@ -18,6 +18,11 @@ local BEAT = {track = 1, steps = 4}
 ---@class JingleState
 ---@field name string the Jingle's file in `songs/`
 ---@field left number seconds of real time until it is over
+---@field next SongStart|nil what plays after it
+
+---@class SongStart
+---@field name string the Song's file in `songs/`
+---@field section string the section it starts in
 
 ---@class WaitingJingle
 ---@field name string the Jingle's file in `songs/`
@@ -158,12 +163,13 @@ local function count_beats(data)
 end
 
 ---@param name string
-local function start_jingle(name)
+---@param next_song SongStart|nil what plays after it
+local function start_jingle(name, next_song)
    local data = require("songs."..name)
    local bpm = State.song and require("songs."..State.song.name).bpm or data.bpm
    jingle_handle = song.compile(setmetatable({bpm = bpm}, {__index = data}))
    song.play(jingle_handle)
-   State.jingle = {name = name, left = count_beats(data) * 60 / bpm}
+   State.jingle = {name = name, left = count_beats(data) * 60 / bpm, next = next_song}
 end
 
 local function stop_jingle()
@@ -209,9 +215,10 @@ end
 
 ---Plays a Jingle at once, in place of all other music.
 ---@param name string
-function Audio.play_jingle(name)
+---@param next_song SongStart|nil the Song that starts when the Jingle is over
+function Audio.play_jingle(name, next_song)
    Audio.stop_music()
-   start_jingle(name)
+   start_jingle(name, next_song)
 end
 
 ---Plays a Jingle over the Song from its next beat, in the Song's tempo, when the Song also starts
@@ -260,11 +267,13 @@ end
 ---@param dt number seconds of real time
 local function update_jingle(jingle, dt)
    if not jingle_handle then
-      start_jingle(jingle.name)
+      start_jingle(jingle.name, jingle.next)
       return
    end
    jingle.left -= dt
-   if jingle.left <= 0 then stop_jingle() end
+   if jingle.left > 0 then return end
+   stop_jingle()
+   if jingle.next then Audio.play_song(jingle.next.name, jingle.next.section) end
 end
 
 ---@param dt number seconds of real time, which slow motion doesn't change

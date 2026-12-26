@@ -19,7 +19,9 @@ How the code, the art and the saves are laid out. Read it before changing them.
   The ship's destruction replaces whatever slow motion is running with its own
 - `src/waves.lua`, `wave_fsm.lua`: the wave DSL, and progression between waves. The last hit
   leads to `ship_destroyed`: what is on the field moves on in slow motion but nothing hits,
-  attacks or scores, then the game over screen follows. The score is saved as it starts
+  attacks or scores, then the game over screen follows. The score is saved as it starts, and
+  the music stops so that `ship_explosion` sounds alone. `game.rank` tells the game over screen
+  about a new best score
 - `src/score.lua`, `leaderboard.lua`: points and combos, and what is saved
 - `src/fsm.lua`: state machines from a string DSL
 - `src/view.lua`: drawing; only it knows where the field sits on the screen. Its shapes,
@@ -149,11 +151,18 @@ are in `instruments/`, with names that start with `song_`, and only Songs and Ji
   next one takes a second voice. Above 120 bpm that includes `song_bass`: use
   `song_bass_short`, and leave a step between notes of the kick, the snare and the open hat.
 
+- The title and game over Songs have the sections `intro`, which plays once, and `loop`. They
+  start in `intro`, and the Song's own markers do the rest.
+- `song_arp_echo`, the title's arpeggio, relies on the title's 100 bpm: the engine's echo of
+  300 ms is an eighth note there.
+
 A Jingle is a file like a Song's, without loops: it plays once.
 
 - `Audio.play_jingle` plays one in place of all other music, and `Audio.play_on_beat` over the
   Song. Over a Song it takes the Song's `bpm`, so one file fits every combat Song. The wave
   clear Jingle plays over the first bar of `quiet`, in F minor.
+- `Audio.play_jingle` can name a Song and a section to play after the Jingle. The new record
+  Jingle, as long as the game over Song's `intro` and in its tempo, leads into `loop` that way.
 - `Audio.is_jingle_over` tells when it has ended. The length comes from the file, and time counts
   it down, because a song's clock stands still where there is no sound. Don't use `TPO` or `HOP`
   steps in a Jingle: the count doesn't know them.

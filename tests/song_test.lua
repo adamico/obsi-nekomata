@@ -1,5 +1,6 @@
 local Audio = require("src.audio")
 local GameOver = require("src.scenes.game_over")
+local GamePlay = require("src.scenes.game_play")
 local Title = require("src.scenes.title")
 local H = require("tests.helper")
 local equal, step = H.equal, H.step
@@ -50,6 +51,22 @@ end
 
 local function play_until_fight()
    wait_for("moving", function() step(1) end)
+end
+
+---Shows the game over screen of a run that ends with this score.
+---@param score integer
+local function end_run(score)
+   H.new_game()
+   State.records.scores = {500, 400, 300, 200, 100}
+   State.game.score = score
+   H.lose_ship(State.game)
+   H.step_until(function() return State.next_scene == "game_over" end)
+   GameOver.enter()
+end
+
+---@param seconds number
+local function wait(seconds)
+   for _ = 1, math.floor(seconds * 60 + 0.5) do Audio.update(1 / 60) end
 end
 
 local function clear_wave()
@@ -169,8 +186,77 @@ return {
             scene.enter()
             for _ = 1, 10 do Audio.update(1 / 60) end
          end)
-         assert(music:match("song.stop combat_1, .*music.%a+ "..name.."[_%a]*$"), music)
+         assert(music:match("song.stop combat_1, .*song.play "..name.." intro$"), music)
       end
+   end,
+
+   ["the title Song stops as a run starts"] = function()
+      H.new_game()
+      Title.enter()
+      local music = record_music(function()
+         wait(1)
+         GamePlay.enter()
+         wait(1)
+      end)
+      assert(music:match("^song.stop.*, song.play get_ready$"), music)
+      equal(State.song, nil, "Song")
+   end,
+
+   ["the title and game over Songs play an intro once, then loop all that follows it"] = function()
+      for _, name in ipairs({"title", "game_over"}) do
+         local sections = Audio.sections(name)
+         equal(#sections, 2, name.."'s sections")
+         equal(sections[1].name, "intro", name.."'s first section")
+         equal(sections[2].name, "loop", name.."'s second section")
+         local rows = require("songs."..name).rows
+         for index, row in ipairs(rows) do
+            equal(row.loop_start, index == sections[2].row + 1 or nil, name.."'s loop start in row "..index)
+            equal(row.loop_back, index == #rows or nil, name.."'s loop end in row "..index)
+            equal(row.stop, nil, name.."'s stop in row "..index)
+         end
+      end
+   end,
+
+   ["a score that isn't the best starts the game over Song with its intro, without the new record Jingle"] = function()
+      for _, score in ipairs({50, 500, 450}) do
+         local music = record_music(function()
+            end_run(score)
+            wait(10)
+         end)
+         assert(music:match("song.play game_over intro$"), music)
+         equal(music:match("new_record"), nil, "Jingle at "..score)
+      end
+   end,
+
+   ["with a new best score the new record Jingle plays in place of the game over Song's intro"] = function()
+      local music = record_music(function()
+         end_run(501)
+         H.step_until(function()
+            Audio.update(1 / 60)
+            return Audio.is_jingle_over()
+         end)
+         wait(1)
+      end)
+      assert(music:match("song.play new_record, song.stop new_record, .*song.play game_over loop$"), music)
+      equal(music:match("game_over intro"), nil, "intro")
+   end,
+
+   ["the game over Song still follows the new record Jingle after a live reload"] = function()
+      end_run(501)
+      H.reload_audio()
+      local music = record_music(function() wait(10) end)
+      assert(music:match("^song.play new_record, .*song.play game_over loop$"), music)
+   end,
+
+   ["leaving the game over screen during the new record Jingle keeps its Song from starting"] = function()
+      end_run(501)
+      local music = record_music(function()
+         wait(1)
+         Title.enter()
+         wait(10)
+      end)
+      equal(music:match("game_over"), nil, "game over Song")
+      assert(music:match("song.play title intro$"), music)
    end,
 
    ["after a live reload the Song starts again in the section that was playing"] = function()
