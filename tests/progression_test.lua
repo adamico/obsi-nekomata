@@ -354,7 +354,7 @@ return {
          game.player.health, game.score = 1, 40
          game.best_combo, game.combo = 5, running
          Bullet.spawn(game.player.x, game.player.y, "normal", "enemy")
-         step(1)
+         step(67)
          equal(State.next_scene, "game_over")
          GameOver.enter()
          equal(game.best_combo, best, "best combo after dying at x"..running)

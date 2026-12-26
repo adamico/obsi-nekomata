@@ -41,7 +41,7 @@ end
 
 local machine = Fsm.new(
    "wave_clear:combat>transition,boss_killed:combat>boss_exploding,boss_defeated:boss_exploding>boss_defeated,"
-   .."start_wave:run_start|transition|boss_defeated>combat",
+   .."start_wave:run_start|transition|boss_defeated>combat,destroy_ship:*>ship_destroyed",
    {
       transition = function(game)
          pay_wave_bonus(game)
@@ -72,6 +72,12 @@ local machine = Fsm.new(
          Audio.music("victory")
          Vfx.shake(15)
          Stars.rush(State.sky)
+      end,
+      ship_destroyed = function(game)
+         game.timers = {game_over = Config.SHIP_DESTRUCTION.duration}
+         SlowMotion.replace(game, "ship_destroyed")
+         Score.end_run(game)
+         game.rank = Leaderboard.add(State.records, game.score)
       end,
    }
 )
@@ -108,6 +114,7 @@ end
 local TIMER_CALLBACKS = {
    combo = Score.break_combo,
    next_wave = function(game) machine:send(game, "start_wave") end,
+   game_over = function() State.next_scene = "game_over" end,
    treasure = function() Enemy.spawn("treasure", 0, 1, "center") end,
    firework = function(game)
       Audio.play("firework")
@@ -157,6 +164,8 @@ end
 ---@param game table
 ---@param dt number seconds, not slowed by slow motion
 function WaveFsm.update(game, dt)
+   if Player.is_destroyed(game.player) and machine:send(game, "destroy_ship") then return end
+   if game.state == "ship_destroyed" and game.formation_ready then sway(game) end
    if game.state == "combat" then update_combat(game, dt) else update_timers(game, dt) end
    if game.state == "boss_exploding" and not game.wreck then machine:send(game, "boss_defeated") end
 end

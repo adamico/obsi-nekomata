@@ -1,6 +1,5 @@
 local Audio = require("src.audio")
 local Leaderboard = require("src.leaderboard")
-local Score = require("src.score")
 local Stars = require("src.stars")
 local View = require("src.view")
 local Waves = require("src.waves")
@@ -14,9 +13,8 @@ function GameOver.enter()
    Audio.stop_charge()
    Audio.music("game_over")
    Stars.calm(State.sky)
-   Score.end_run(State.game)
    State.end_screen = {
-      rank = Leaderboard.add(State.records, State.game.score),
+      rank = State.game.rank,
       delay = util.timer(BUTTON_DELAY),
    }
 end

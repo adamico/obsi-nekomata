@@ -7,11 +7,13 @@
 -- release  a full charge fires a big shot, and the ship carries on its way
 local Config = require("src.config")
 local Audio = require("src.audio")
+local Breakup = require("src.breakup")
 local Bullet = require("src.bullet")
 local Fsm = require("src.fsm")
 local ShipShape = require("src.ship_shape")
 local Sprites = require("src.sprites")
 local Timers = require("src.timers")
+local Vfx = require("src.vfx")
 local View = require("src.view")
 local Waves = require("src.waves")
 
@@ -22,6 +24,7 @@ local SPEEDS = Config.SPEEDS
 local HEAT = Config.HEAT
 local FLAME = Config.FLAME
 local ARRIVAL = Config.ARRIVAL
+local DESTRUCTION = Config.SHIP_DESTRUCTION
 local RAPID_FIRE = Config.POWERUPS.rapid_fire
 
 -- From the ship's centre up to the top of the bar, clear of the shield.
@@ -130,7 +133,7 @@ local machine = Fsm.new(
    -- letting go of a hold that burned out does nothing
    .."release:charging|charged>moving,charge_complete:charging>charged,"
    .."burn:charged>burnout,overheat:moving>burnout,cool:burnout>moving,"
-   .."exit:*>exiting,complete_exit:exiting>pre_entry",
+   .."exit:*>exiting,complete_exit:exiting>pre_entry,destroy:*>destroyed",
    {
       pre_entry = reset,
       exiting = function(p)
@@ -171,6 +174,11 @@ local machine = Fsm.new(
          Audio.play_charge("burnout")
          start_acceleration(p, "burnout")
       end,
+      destroyed = function(p)
+         Player.stop_volley(p)
+         Audio.stop_charge()
+         p.timers = {}
+      end,
    }
 )
 
@@ -190,13 +198,29 @@ function Player.exit(p)
    machine:send(p, "exit")
 end
 
+---Breaks the ship up where it is.
+---@param p table
+function Player.destroy(p)
+   Breakup.start("ship", "ship", frame(p), p.x, p.y)
+   local outer, inner = DESTRUCTION.outer_burst, DESTRUCTION.inner_burst
+   Vfx.burst(p.x, p.y, outer.radius, outer.duration, gfx.COLOR_WHITE)
+   Vfx.burst(p.x, p.y, inner.radius, inner.duration, gfx.COLOR_RED)
+   machine:send(p, "destroy")
+end
+
+---@param p table
+---@return boolean
+function Player.is_destroyed(p)
+   return p.state == "destroyed"
+end
+
 function Player.is_vulnerable(p)
-   return not Timers.active(p, "invincible")
+   return not Player.is_destroyed(p) and not Timers.active(p, "invincible")
 end
 
 -- Whether the ship is on the field, rather than waiting, fading in or fading out.
 function Player.is_on_field(p)
-   return p.state ~= "pre_entry" and p.state ~= "exiting"
+   return p.state ~= "pre_entry" and p.state ~= "exiting" and not Player.is_destroyed(p)
 end
 
 -- Whether the player controls the ship.
@@ -342,6 +366,7 @@ end
 
 ---@param p table
 function Player.draw(p)
+   if Player.is_destroyed(p) then return end
    local x, y = View.position(p)
    y += recoil(p)
    local lean = Timers.active(p, "lean") and CONFIG.lean_shift * p.dir or 0
@@ -413,6 +438,7 @@ end
 
 ---@param p table
 function Player.draw_fx(p)
+   if Player.is_destroyed(p) then return end
    local x, y = View.position(p)
    local tip = tip_y(p, y)
    if Timers.active(p, "entry") then draw_arrival(p, x, y) end

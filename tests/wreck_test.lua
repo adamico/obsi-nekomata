@@ -136,9 +136,14 @@ return {
       step(1)
       assert(game.wreck, "the wreck is gone")
       equal(game.player.health, 0, "health")
+      equal(game.state, "ship_destroyed")
+      for _ = 1, 66 do
+         assert(not message_shown(), "message with the ship lost")
+         equal(State.next_scene, nil, "scene during the destruction")
+         step(1)
+      end
+      equal(game.state, "ship_destroyed")
       equal(State.next_scene, "game_over")
-      equal(game.state, "combat")
-      assert(not message_shown(), "message with the ship lost")
    end,
 
    ["the wreck hits nothing and can't be hit"] = function()
