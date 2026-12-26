@@ -48,7 +48,9 @@ local machine = Fsm.new(
          SlowMotion.trigger(game, "wave_clear")
          Audio.music("wave_clear")
       end,
-      combat = function(game)
+      combat = function(game, from)
+         game.timers = {}
+         if from == "boss_defeated" then Audio.stop_music() end
          game.wave += 1
          game.wave_time = 0
          game.formation_ready = false
