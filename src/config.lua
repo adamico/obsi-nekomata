@@ -69,7 +69,6 @@ Config.FORMATION = {
 Config.WAVES_PER_CYCLE = 10 -- the last one is the boss. Waves keep counting up in the next cycle
 Config.TREASURE_DELAY = 30
 Config.TRANSITION_DURATION = 2
-Config.CELEBRATION_DURATION = 6.2
 Config.FIREWORK_INTERVAL = 0.2
 
 Config.PLAYER = {
@@ -168,7 +167,16 @@ Config.BULLETS = {
 
 -- What keeps the player from tapping as fast as they can: at `limit` the ship burns
 -- out. Heat fades by `cooling` a second, and its bar blinks from `warning` on.
-Config.HEAT = {per_tap = 15, cooling = 36, warning = 75, limit = 100}
+
+---@class HeatConfig
+---@field per_tap number
+---@field cooling number a second
+---@field warning number from where the bar blinks and the Cue sounds
+---@field rearm number below which the Cue can sound again
+---@field limit number
+
+---@type HeatConfig
+Config.HEAT = {per_tap = 15, cooling = 36, warning = 75, rearm = 50, limit = 100}
 
 -- A combo ends `combo_duration` seconds after its last hit, or on a miss.
 -- A combo of two or more pays `combo_payout` a hit when it ends, or `record_payout`
@@ -299,6 +307,9 @@ Config.PIECES = {alpha = 0.9, speed_spread = 0.4, scatter = 10, spin = 4}
 ---@field duration number
 ---@field period number seconds from one shudder to the next
 
+---@type number the share of its health at which the Boss Song turns frantic
+Config.BOSS_FRANTIC_SHARE = 1 / 2
+
 ---@class BossStage
 ---@field from number the least share of its health
 ---@field pulse_speed number radians per second
@@ -334,7 +345,19 @@ Config.BOSS_SMOKE = {reach_x = 22, reach_y = 15}
 ---@field alpha number at first
 Config.PUFF = {duration = 0.9, rise_speed = 28, first_radius = 2, last_radius = 7, alpha = 0.4}
 
-Config.SOUND = {max_pan = 0.5, repeat_delay = 0.05}
+---@class SoundConfig
+---@field max_pan number
+---@field repeat_delay number seconds from one start of a sound to the next, at least
+---@field repeat_delays table<string, number> the same for the sounds that a full Formation makes all the time
+---@field charge_rise number semitones that `charging` climbs while a Charge builds up
+---@field scales table<string, integer[]> semitones above an instrument's own pitch, by its file name
+
+---@type SoundConfig
+Config.SOUND = {
+   max_pan = 0.5, repeat_delay = 0.05, charge_rise = 24,
+   repeat_delays = {enemy_shot = 0.1, attack_warning = 0.15},
+   scales = {combo_hit = {0, 2, 3, 5, 7, 8, 10, 12}},
+}
 
 -- What slow motion can slow separately.
 local EVERYTHING = {"ship", "enemies", "shots", "effects"}
@@ -361,6 +384,8 @@ Config.POWERUPS = {
    shield = {duration = 6, size = 14, health = 1, alpha = 0.16},
    health = {health = 1},
 }
+---@type number seconds before the end of a powerup, when its Cue sounds and the shield starts to blink
+Config.POWERUP_ENDING = 1
 Config.POWERUP_TYPES = {"rapid_fire", "piercing", "shield", "health"}
 
 -- A dropped powerup rises, then falls, and drifts towards a ship in range.
@@ -418,40 +443,51 @@ local BOSS = {{"shoot_loop", 3}, {"spawn_minions", 3}, {"idle", 3}}
 -- src/sprites.lua; capitals are elites. The treasure isn't in the DSL, so
 -- it has a full name.
 Config.ENEMIES = {
-   p = {kind = "foe", health = 1, size = 6, score = 16, drop = 0.03, sway = true, behavior = SHOOTER},
+   p = {
+      kind = "foe", health = 1, size = 6, score = 16, drop = 0.03, sway = true, behavior = SHOOTER,
+      death_sound = "kill",
+   },
    P = {
       kind = "foe", elite = true, health = 2, size = 8, score = 48, drop = 0.06, sway = true,
-      behavior = ELITE_SHOOTER,
+      behavior = ELITE_SHOOTER, death_sound = "kill",
    },
-   k = {kind = "foe", health = 2, size = 8, score = 32, drop = 0.08, sway = true, behavior = DIVER},
+   k = {
+      kind = "foe", health = 2, size = 8, score = 32, drop = 0.08, sway = true, behavior = DIVER,
+      death_sound = "kill",
+   },
    K = {
       kind = "foe", elite = true, health = 4, size = 10, score = 64, drop = 0.16, sway = true,
-      behavior = ELITE_DIVER, chases = true,
+      behavior = ELITE_DIVER, chases = true, death_sound = "kill",
    },
-   r = {kind = "reflector", health = 3, size = 8, score = 160, drop = 0.15, sway = true},
+   r = {
+      kind = "reflector", health = 3, size = 8, score = 160, drop = 0.15, sway = true, death_sound = "kill",
+   },
    R = {
       kind = "reflector", elite = true, health = 5, size = 10, score = 336, drop = 0.3, sway = true,
+      death_sound = "kill",
       split = {offset = 8, speed = 90}, -- sends back two shots, moving apart
    },
    a = {
       kind = "absorber", health = 1, size = 8, score = 256, drop = 0.15, sway = true,
-      max_stored = 3, spit_delay = 1.5, spit_interval = 0.25, burst_sound = "record",
+      max_stored = 3, spit_delay = 1.5, spit_interval = 0.25,
+      death_sound = "kill", burst_sound = "absorber_burst",
    },
    A = {
       kind = "absorber", elite = true, health = 2, size = 10, score = 512, drop = 0.3, sway = true,
-      max_stored = 5, spit_delay = 1, spit_interval = 0.2, burst_sound = "charged_shot", shards = 8,
+      max_stored = 5, spit_delay = 1, spit_interval = 0.2, shards = 8,
+      death_sound = "elite_absorber_burst",
    },
    -- these two patrol, turning `patrol_margin` before the field's edges
    treasure = {
       kind = "foe", health = 1, size = 8, score = 500, drop = 1,
       home_x = FIELD.center_x, home_y = 22, speed = 75, patrol_margin = 8,
-      glow = Config.BOBBING_GLOWS.treasure,
+      glow = Config.BOBBING_GLOWS.treasure, death_sound = "kill",
    },
    B = {
       kind = "boss", health = "boss_health", size = 28, score = 800,
       home_x = FIELD.center_x, home_y = 64, speed = 60, patrol_margin = 32,
       behavior = BOSS, shoot_rate = "boss_shoot_rate", spawn_rate = "boss_spawn_rate",
-      shows_damage = true,
+      shows_damage = true, death_sound = "boss_explosion",
    },
 }
 

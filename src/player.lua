@@ -9,6 +9,7 @@ local Config = require("src.config")
 local Audio = require("src.audio")
 local Breakup = require("src.breakup")
 local Bullet = require("src.bullet")
+local Clock = require("src.clock")
 local Fsm = require("src.fsm")
 local ShipShape = require("src.ship_shape")
 local Sprites = require("src.sprites")
@@ -73,7 +74,9 @@ end
 ---@field button_held boolean
 ---@field size number the hitbox's radius
 ---@field health integer
+---@field charge_time number seconds since the last Charge began, not slowed by slow motion
 ---@field heat number
+---@field heat_cued boolean whether the Heat Cue has sounded since the cannons were cool
 ---@field powerups {timers: table<string, number>}
 ---@field shape integer
 ---@field morph_from integer
@@ -94,7 +97,8 @@ local function reset(p)
    p.press_dir = p.dir
    p.vx, p.target_vx, p.accel_rate = SPEEDS.normal.speed * p.dir, SPEEDS.normal.speed * p.dir, 0
    p.button_held = false
-   p.heat = 0
+   p.charge_time = 0
+   p.heat, p.heat_cued = 0, false
    p.timers = {}
    p.recoil_size = 0
    Player.stop_volley(p)
@@ -126,6 +130,14 @@ local function shoot(p, y, kind, volley)
    Audio.play(config.sound, p.x)
 end
 
+---@param p Ship
+local function heat_up(p)
+   p.heat = math.min(p.heat + HEAT.per_tap, HEAT.limit)
+   if p.heat < HEAT.warning or p.heat_cued then return end
+   p.heat_cued = true
+   Audio.play("heat_high", p.x)
+end
+
 -- With rapid fire, the first shot of a volley, which heats the cannons as much as a
 -- single shot does. The powerups count when the button is let go, so running out
 -- doesn't change a volley. A volley that is still firing makes way for the new shot.
@@ -137,7 +149,7 @@ local function fire_tap(p, y)
    local volley = Bullet.new_volley()
    Player.stop_volley(p)
    shoot(p, y, kind, volley)
-   p.heat = math.min(p.heat + HEAT.per_tap, HEAT.limit)
+   heat_up(p)
    if rapid then
       p.volley = {kind = kind, shots = volley, left = RAPID_FIRE.shots - 1}
       p.timers.volley = RAPID_FIRE.interval
@@ -152,7 +164,7 @@ end
 ---@param wave integer
 local function start_fight_music(wave)
    if Waves.is_boss(wave) then
-      Audio.music("boss")
+      Audio.play_song("boss", "steady")
    else
       Audio.play_song(Waves.song(wave), Waves.song_section(wave))
    end
@@ -188,6 +200,7 @@ local machine = Fsm.new(
       end,
       charging = function(p)
          p.timers.charge = CONFIG.charge_duration
+         p.charge_time = 0
          Audio.play_charge("charging", p.x)
          start_acceleration(p, "charging")
       end,
@@ -297,6 +310,14 @@ end
 local function cool_down(p, dt)
    local cooling = p.state == "burnout" and HEAT.limit / CONFIG.cooldown_duration or HEAT.cooling
    p.heat = math.max(p.heat - cooling * dt, 0)
+   if p.heat < HEAT.rearm then p.heat_cued = false end
+end
+
+---@param p Ship
+local function update_charge_sound(p)
+   if p.state ~= "charging" or p.timers.charge == CONFIG.charge_duration then return end
+   p.charge_time += Clock.STEP
+   Audio.bend_charge(1 - p.timers.charge / CONFIG.charge_duration, p.charge_time)
 end
 
 local function move(p, dt)
@@ -335,6 +356,7 @@ function Player.update(p, button_samples, dt)
    ShipShape.update(p)
    cool_down(p, dt)
    update_timers(p, dt)
+   update_charge_sound(p)
    move(p, dt)
    bounce(p)
 end

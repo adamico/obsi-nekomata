@@ -1,0 +1,328 @@
+-- Song file written by the nekomata song editor.
+-- Hand edits that aren't plain data are lost when the editor saves.
+return {
+  bpm = 100,
+  instruments = {
+    song_arp_echo = require("instruments.song_arp_echo"),
+    song_bass = require("instruments.song_bass"),
+    song_bell = require("instruments.song_bell"),
+    song_hat = require("instruments.song_hat"),
+    song_kick = require("instruments.song_kick"),
+    song_lead = require("instruments.song_lead"),
+    song_snare = require("instruments.song_snare"),
+  },
+  phrases = {
+    kik_a = {
+      steps_per_beat = 4,
+      instrument = "song_kick",
+      steps = {
+        "C2", "-", "-", "-",
+        "C2", "-", "-", "-",
+        "C2", "-", "-", "-",
+        "C2", "-", "-", "-",
+      },
+    },
+    kik_fill = {
+      steps_per_beat = 4,
+      instrument = "song_kick",
+      steps = {
+        "C2", "-", "-", "-",
+        "C2", "-", "-", "-",
+        "C2", "-", { note = "C2", volume = 0.6 }, "-",
+        "C2", "-", "C2", { note = "C2", volume = 0.6 },
+      },
+    },
+    snr_a = {
+      steps_per_beat = 4,
+      instrument = "song_snare",
+      steps = {
+        "-", "-", "-", "-",
+        "C3", "-", "-", "-",
+        "-", "-", "-", "-",
+        "C3", "-", "-", "-",
+      },
+    },
+    snr_fill = {
+      steps_per_beat = 4,
+      instrument = "song_snare",
+      steps = {
+        "-", "-", "-", "-",
+        "C3", "-", "-", "-",
+        "-", "-", { note = "C3", volume = 0.4 }, "-",
+        "C3", { note = "C3", volume = 0.4 }, { note = "C3", volume = 0.55 }, { note = "C3", volume = 0.75 },
+      },
+    },
+    hat_soft = {
+      steps_per_beat = 4,
+      instrument = "song_hat",
+      steps = {
+        "-", "-", { note = "C4", volume = 0.5 }, "-",
+        "-", "-", { note = "C4", volume = 0.5 }, "-",
+        "-", "-", { note = "C4", volume = 0.5 }, "-",
+        "-", "-", { note = "C4", volume = 0.5 }, "-",
+      },
+    },
+    hat_a = {
+      steps_per_beat = 4,
+      instrument = "song_hat",
+      steps = {
+        "-", "-", "C4", "-",
+        "-", "-", "C4", "-",
+        "-", "-", "C4", "-",
+        "-", "-", "C4", { note = "C4", volume = 0.45 },
+      },
+    },
+    hat_b = {
+      steps_per_beat = 4,
+      instrument = "song_hat",
+      steps = {
+        { note = "C4", volume = 0.45 }, { note = "C4", volume = 0.25 }, "C4", { note = "C4", volume = 0.25 },
+        { note = "C4", volume = 0.45 }, { note = "C4", volume = 0.25 }, "C4", { note = "C4", volume = 0.25 },
+        { note = "C4", volume = 0.45 }, { note = "C4", volume = 0.25 }, "C4", { note = "C4", volume = 0.25 },
+        { note = "C4", volume = 0.45 }, { note = "C4", volume = 0.25 }, "C4", { note = "C4", volume = 0.25 },
+      },
+    },
+    arp_1 = {
+      steps_per_beat = 4,
+      instrument = "song_arp_echo",
+      steps = {
+        "F4", { note = "F4", volume = 0.5 }, { note = "C5", volume = 0.85 }, { note = "C5", volume = 0.42 },
+        "F5", { note = "F5", volume = 0.5 }, { note = "C5", volume = 0.85 }, { note = "C5", volume = 0.42 },
+        "F4", { note = "F4", volume = 0.5 }, { note = "C5", volume = 0.85 }, { note = "C5", volume = 0.42 },
+        "F5", { note = "F5", volume = 0.5 }, { note = "C5", volume = 0.85 }, { note = "C5", volume = 0.42 },
+      },
+    },
+    arp_2 = {
+      steps_per_beat = 4,
+      instrument = "song_arp_echo",
+      steps = {
+        "F4", { note = "F4", volume = 0.5 }, { note = "C5", volume = 0.85 }, { note = "C5", volume = 0.42 },
+        "F5", { note = "F5", volume = 0.5 }, { note = "C5", volume = 0.85 }, { note = "C5", volume = 0.42 },
+        "A#4", { note = "A#4", volume = 0.5 }, { note = "C#5", volume = 0.85 }, { note = "C#5", volume = 0.42 },
+        "F5", { note = "F5", volume = 0.5 }, { note = "C#5", volume = 0.85 }, { note = "C#5", volume = 0.42 },
+      },
+    },
+    arp_db = {
+      steps_per_beat = 4,
+      instrument = "song_arp_echo",
+      steps = {
+        "C#4", { note = "C#4", volume = 0.5 }, { note = "G#4", volume = 0.85 }, { note = "G#4", volume = 0.42 },
+        "C#5", { note = "C#5", volume = 0.5 }, { note = "G#4", volume = 0.85 }, { note = "G#4", volume = 0.42 },
+        "C#4", { note = "C#4", volume = 0.5 }, { note = "G#4", volume = 0.85 }, { note = "G#4", volume = 0.42 },
+        "C#5", { note = "C#5", volume = 0.5 }, { note = "G#4", volume = 0.85 }, { note = "G#4", volume = 0.42 },
+      },
+    },
+    arp_eb = {
+      steps_per_beat = 4,
+      instrument = "song_arp_echo",
+      steps = {
+        "D#4", { note = "D#4", volume = 0.5 }, { note = "A#4", volume = 0.85 }, { note = "A#4", volume = 0.42 },
+        "D#5", { note = "D#5", volume = 0.5 }, { note = "A#4", volume = 0.85 }, { note = "A#4", volume = 0.42 },
+        "D#4", { note = "D#4", volume = 0.5 }, { note = "A#4", volume = 0.85 }, { note = "A#4", volume = 0.42 },
+        "D#5", { note = "D#5", volume = 0.5 }, { note = "A#4", volume = 0.85 }, { note = "A#4", volume = 0.42 },
+      },
+    },
+    arp_cm = {
+      steps_per_beat = 4,
+      instrument = "song_arp_echo",
+      steps = {
+        "C4", { note = "C4", volume = 0.5 }, { note = "G4", volume = 0.85 }, { note = "G4", volume = 0.42 },
+        "C5", { note = "C5", volume = 0.5 }, { note = "G4", volume = 0.85 }, { note = "G4", volume = 0.42 },
+        "C4", { note = "C4", volume = 0.5 }, { note = "G4", volume = 0.85 }, { note = "G4", volume = 0.42 },
+        "C5", { note = "C5", volume = 0.5 }, { note = "G4", volume = 0.85 }, { note = "G4", volume = 0.42 },
+      },
+    },
+    arp_bbm = {
+      steps_per_beat = 4,
+      instrument = "song_arp_echo",
+      steps = {
+        "A#4", { note = "A#4", volume = 0.5 }, { note = "C#5", volume = 0.85 }, { note = "C#5", volume = 0.42 },
+        "F5", { note = "F5", volume = 0.5 }, { note = "C#5", volume = 0.85 }, { note = "C#5", volume = 0.42 },
+        "A#4", { note = "A#4", volume = 0.5 }, { note = "C#5", volume = 0.85 }, { note = "C#5", volume = 0.42 },
+        "F5", { note = "F5", volume = 0.5 }, { note = "C#5", volume = 0.85 }, { note = "C#5", volume = 0.42 },
+      },
+    },
+    bas_1 = {
+      steps_per_beat = 4,
+      instrument = "song_bass",
+      steps = {
+        "F2", { note = "F2", volume = 0.5 }, { note = "F2", volume = 0.8 }, { note = "F2", volume = 0.5 },
+        "F2", { note = "F2", volume = 0.5 }, { note = "F2", volume = 0.8 }, { note = "F2", volume = 0.5 },
+        "F2", { note = "F2", volume = 0.5 }, { note = "F2", volume = 0.8 }, { note = "F2", volume = 0.5 },
+        "F2", { note = "F2", volume = 0.5 }, { note = "F2", volume = 0.8 }, { note = "F2", volume = 0.5 },
+      },
+    },
+    bas_2 = {
+      steps_per_beat = 4,
+      instrument = "song_bass",
+      steps = {
+        "F2", { note = "F2", volume = 0.5 }, { note = "F2", volume = 0.8 }, { note = "F2", volume = 0.5 },
+        "F2", { note = "F2", volume = 0.5 }, { note = "F2", volume = 0.8 }, { note = "F2", volume = 0.5 },
+        "A#2", { note = "A#2", volume = 0.5 }, { note = "A#2", volume = 0.8 }, { note = "A#2", volume = 0.5 },
+        "A#2", { note = "A#2", volume = 0.5 }, { note = "A#2", volume = 0.8 }, { note = "A#2", volume = 0.5 },
+      },
+    },
+    bas_oct = {
+      steps_per_beat = 4,
+      instrument = "song_bass",
+      steps = {
+        "F2", { note = "F2", volume = 0.55 }, { note = "F3", volume = 0.8 }, { note = "F2", volume = 0.55 },
+        "F2", { note = "F2", volume = 0.55 }, { note = "F3", volume = 0.8 }, { note = "F2", volume = 0.55 },
+        "F2", { note = "F2", volume = 0.55 }, { note = "F3", volume = 0.8 }, { note = "F2", volume = 0.55 },
+        "F2", { note = "F2", volume = 0.55 }, { note = "F3", volume = 0.8 }, { note = "F2", volume = 0.55 },
+      },
+    },
+    bas_walk = {
+      steps_per_beat = 4,
+      instrument = "song_bass",
+      steps = {
+        "A#2", { note = "A#2", volume = 0.5 }, { note = "A#2", volume = 0.8 }, { note = "A#2", volume = 0.5 },
+        "A#2", { note = "A#2", volume = 0.5 }, { note = "A#2", volume = 0.8 }, { note = "A#2", volume = 0.5 },
+        "A#2", { note = "A#2", volume = 0.5 }, "C3", { note = "C3", volume = 0.5 },
+        "C#3", { note = "C#3", volume = 0.5 }, "D#3", { note = "D#3", volume = 0.5 },
+      },
+    },
+    bel_1 = {
+      steps_per_beat = 1,
+      instrument = "song_bell",
+      steps = {
+        "G#5", "F5", "G#5", "F5",
+      },
+    },
+    bel_2 = {
+      steps_per_beat = 1,
+      instrument = "song_bell",
+      steps = {
+        "G#5", "F5", "A#5", "F5",
+      },
+    },
+    bel_3 = {
+      steps_per_beat = 1,
+      instrument = "song_bell",
+      steps = {
+        "G#5", "F5", "A#5", "G#5",
+      },
+    },
+    led_1 = {
+      steps_per_beat = 2,
+      instrument = "song_lead",
+      steps = {
+        "G#4", "&", "&", "C#5",
+        "&", "&", "F5", "&",
+      },
+    },
+    led_2 = {
+      steps_per_beat = 2,
+      instrument = "song_lead",
+      steps = {
+        "D#5", "&", "&", "A#4",
+        "&", "&", "G5", "&",
+      },
+    },
+    led_3 = {
+      steps_per_beat = 2,
+      instrument = "song_lead",
+      steps = {
+        "F5", "&", "&", "&",
+        "&", "&", "C5", "&",
+      },
+    },
+    led_4 = {
+      steps_per_beat = 2,
+      instrument = "song_lead",
+      steps = {
+        "G#5", "&", "G5", "&",
+        "F5", "&", "D#5", "&",
+      },
+    },
+    led_5 = {
+      steps_per_beat = 2,
+      instrument = "song_lead",
+      steps = {
+        "F5", "&", "&", "C#5",
+        "&", "&", "G#5", "&",
+      },
+    },
+    led_6 = {
+      steps_per_beat = 2,
+      instrument = "song_lead",
+      steps = {
+        "G5", "&", "&", "D#5",
+        "&", "&", "A#5", "&",
+      },
+    },
+    led_7 = {
+      steps_per_beat = 2,
+      instrument = "song_lead",
+      steps = {
+        "C6", "&", "&", "&",
+        "G5", "&", "&", "&",
+      },
+    },
+    led_8 = {
+      steps_per_beat = 2,
+      instrument = "song_lead",
+      steps = {
+        "F5", "&", "&", "&",
+        "C#5", "&", "-", "-",
+      },
+    },
+  },
+  chains = {
+    intro = { "arp_1" },
+    arp_2 = { "arp_2" },
+    arp_1 = { "arp_1" },
+    hat_soft = { "hat_soft" },
+    bas_1 = { "bas_1" },
+    bas_2 = { "bas_2" },
+    loop = { "arp_1" },
+    kik_a = { "kik_a" },
+    snr_a = { "snr_a" },
+    hat_a = { "hat_a" },
+    kik_fill = { "kik_fill" },
+    bel_1 = { "bel_1" },
+    bel_2 = { "bel_2" },
+    snr_fill = { "snr_fill" },
+    bel_3 = { "bel_3" },
+    arp_db = { "arp_db" },
+    hat_b = { "hat_b" },
+    b_db = { { phrase = "bas_oct", transpose = -4 } },
+    led_1 = { "led_1" },
+    arp_eb = { "arp_eb" },
+    b_eb = { { phrase = "bas_oct", transpose = -2 } },
+    led_2 = { "led_2" },
+    b_fm = { "bas_oct" },
+    led_3 = { "led_3" },
+    led_4 = { "led_4" },
+    led_5 = { "led_5" },
+    led_6 = { "led_6" },
+    arp_cm = { "arp_cm" },
+    b_cm = { { phrase = "bas_oct", transpose = -5 } },
+    led_7 = { "led_7" },
+    arp_bbm = { "arp_bbm" },
+    bas_walk = { "bas_walk" },
+    led_8 = { "led_8" },
+  },
+  rows = {
+    { "intro", false, false, false, false, false },
+    { "arp_2", false, false, false, false, false },
+    { "arp_1", false, false, "hat_soft", "bas_1", false },
+    { "arp_2", false, false, "hat_soft", "bas_2", false },
+    { "loop", "kik_a", "snr_a", "hat_a", "bas_1", false, loop_start = true },
+    { "arp_2", "kik_a", "snr_a", "hat_a", "bas_2", false },
+    { "arp_1", "kik_a", "snr_a", "hat_a", "bas_1", false },
+    { "arp_2", "kik_fill", "snr_a", "hat_a", "bas_2", false },
+    { "arp_1", "kik_a", "snr_a", "hat_a", "bas_1", "bel_1" },
+    { "arp_2", "kik_a", "snr_a", "hat_a", "bas_2", "bel_2" },
+    { "arp_1", "kik_a", "snr_a", "hat_a", "bas_1", "bel_1" },
+    { "arp_2", "kik_fill", "snr_fill", "hat_a", "bas_2", "bel_3" },
+    { "arp_db", "kik_a", "snr_a", "hat_b", "b_db", "led_1" },
+    { "arp_eb", "kik_a", "snr_a", "hat_b", "b_eb", "led_2" },
+    { "arp_1", "kik_a", "snr_a", "hat_b", "b_fm", "led_3" },
+    { "arp_1", "kik_a", "snr_a", "hat_b", "b_fm", "led_4" },
+    { "arp_db", "kik_a", "snr_a", "hat_b", "b_db", "led_5" },
+    { "arp_eb", "kik_a", "snr_a", "hat_b", "b_eb", "led_6" },
+    { "arp_cm", "kik_a", "snr_a", "hat_b", "b_cm", "led_7" },
+    { "arp_bbm", "kik_fill", "snr_fill", "hat_b", "bas_walk", "led_8", loop_back = true },
+  },
+}

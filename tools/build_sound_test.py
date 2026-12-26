@@ -20,8 +20,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PAGE = ROOT / "tools/.sound_test"
-GAME_FILES = ["src", "instruments", "songs", "sfx", "music", "sends", "sends.lua"]
-CATALOG = {"sounds": "instruments", "music": "music", "songs": "songs"}
+GAME_FILES = ["src", "instruments", "songs", "sends", "sends.lua"]
+CATALOG = {"sounds": "instruments", "songs": "songs"}
 
 
 def file_names(folder):

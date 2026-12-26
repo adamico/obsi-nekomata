@@ -11,18 +11,23 @@ local PLAY, SCORES = 1, 2
 
 function Title.enter()
    State.menu = PLAY
-   Audio.music("title")
+   Audio.play_song("title", "intro")
 end
 
 ---@param dt number
 function Title.update(dt)
    Stars.update(State.sky, dt)
    local pressed = State.input.pressed
+   local line, wave = State.menu, State.selected_wave
    if pressed.up then State.menu = PLAY end
    if pressed.down then State.menu = SCORES end
    if pressed.left then State.selected_wave = math.max(State.selected_wave - 1, 1) end
    if pressed.right then State.selected_wave = math.min(State.selected_wave + 1, State.records.max_wave) end
-   if pressed.button and State.menu == PLAY then State.next_scene = "game_play" end
+   if State.menu ~= line or State.selected_wave ~= wave then Audio.play("menu_move") end
+   if pressed.button and State.menu == PLAY then
+      Audio.play("menu_confirm")
+      State.next_scene = "game_play"
+   end
 end
 
 local function draw_menu()

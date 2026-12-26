@@ -106,7 +106,7 @@ function GamePlay.enter()
    State.game = new_game(State.selected_wave)
    Stars.rush(State.sky)
    Stars.show_cycle(State.sky, Waves.cycle(State.selected_wave))
-   Audio.music("get_ready")
+   Audio.play_jingle("get_ready")
 end
 
 function GamePlay.update(dt)
@@ -119,7 +119,7 @@ function GamePlay.update(dt)
    Bullet.move(game)
    Enemy.update(game)
    Breakup.update(game, dt)
-   Wreck.update(game, WaveFsm.celebrate)
+   Wreck.update(game, WaveFsm.end_explosion)
    if Player.is_destroyed(game.player) then
       Powerup.update(game)
       Combat.spend_shockwaves(game)

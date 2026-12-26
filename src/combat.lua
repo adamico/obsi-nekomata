@@ -77,7 +77,6 @@ local function shatter(e, shards)
       shard.volley = nil -- nobody aimed it: only its hits count for the combo
       shard.vx, shard.vy = math.cos(angle) * speed, math.sin(angle) * speed
    end
-   Audio.play("record", e.x)
 end
 
 ---@param game table
@@ -91,11 +90,15 @@ local function break_up(game, e)
    Breakup.start(config.elite and "elite" or "enemy", e.kind, Enemy.frame(e), e.x, e.y)
 end
 
-function Combat.kill_enemy(game, e)
+---@param game Game
+---@param e Enemy
+---@param sound string|nil in place of its death sound
+function Combat.kill_enemy(game, e, sound)
    local config = Enemy.config(e)
    e.dead = true
    Score.reward(game, e.x, e.y, config.score)
    break_up(game, e)
+   Audio.play(sound or config.death_sound, e.x)
    if config.kind == "boss" then
       Vfx.particles(20, e.x, e.y, 360, 360, 0.5, gfx.COLOR_WHITE)
       Combat.shockwave(e.x, e.y, SHOCKWAVES.boss_death)
@@ -107,13 +110,19 @@ function Combat.kill_enemy(game, e)
    e.drop = Powerup.maybe_drop(e.x, e.y, config.drop)
 end
 
+---@param e table
+---@return boolean
+local function is_boss_half_beaten(e)
+   return Enemy.config(e).kind == "boss" and e.health <= e.max_health * Config.BOSS_FRANTIC_SHARE
+end
+
 local function damage_enemy(game, e, amount)
    if not damage(e, amount, Config.ENEMY.invincible_duration) then return end
    if e.health <= 0 then
       Combat.kill_enemy(game, e)
-      Audio.play("kill", e.x)
    else
       Audio.play("hit", e.x)
+      if is_boss_half_beaten(e) then Audio.move_song("boss", "frantic") end
    end
 end
 
@@ -121,7 +130,7 @@ function Combat.hit_player(game, amount)
    local p = game.player
    if not Player.is_vulnerable(p) then return false end
    damage(p, amount, Config.PLAYER.invincible_duration)
-   Audio.play("player_hit", p.x)
+   if p.health > 0 then Audio.play("player_hit", p.x) end
    Vfx.shake(8)
    SlowMotion.trigger(game, "player_hit")
    Combat.shockwave(p.x, p.y, SHOCKWAVES.player_hit, {color = gfx.COLOR_RED, spared = {p}})
@@ -135,11 +144,13 @@ end
 local function hit_shield(game, amount)
    local shield = game.shield
    if not damage(shield, amount, Config.ENEMY.invincible_duration) then return end
-   Audio.play("hit", shield.x)
-   if shield.health <= 0 then
-      Vfx.sparks(5, shield.x, shield.y, 120, 25 / 60)
-      game.shield = nil
+   if shield.health > 0 then
+      Audio.play("hit", shield.x)
+      return
    end
+   Audio.play("shield_break", shield.x)
+   Vfx.sparks(5, shield.x, shield.y, 120, 25 / 60)
+   game.shield = nil
 end
 
 local function reflect(game, e, bullet)
@@ -163,9 +174,8 @@ local function absorb(game, e, bullet)
       return
    end
    -- one bullet too many: it bursts, whatever health it had left
-   Combat.kill_enemy(game, e)
+   Combat.kill_enemy(game, e, Enemy.config(e).burst_sound)
    Combat.shockwave(e.x, e.y, SHOCKWAVES.absorber_burst)
-   Audio.play(Enemy.config(e).burst_sound, e.x)
 end
 
 local function hit_foe(game, e, bullet)

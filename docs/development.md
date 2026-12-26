@@ -1,6 +1,6 @@
 # Development
 
-How the code, the art and the saves are laid out. Read it before changing them.
+How the code, the art, the music, the sounds and the saves are laid out. Read it before changing them.
 
 ## Layout
 
@@ -19,7 +19,9 @@ How the code, the art and the saves are laid out. Read it before changing them.
   The ship's destruction replaces whatever slow motion is running with its own
 - `src/waves.lua`, `wave_fsm.lua`: the wave DSL, and progression between waves. The last hit
   leads to `ship_destroyed`: what is on the field moves on in slow motion but nothing hits,
-  attacks or scores, then the game over screen follows. The score is saved as it starts
+  attacks or scores, then the game over screen follows. The score is saved as it starts, and
+  the music stops so that `ship_explosion` sounds alone. `game.rank` tells the game over screen
+  about a new best score
 - `src/score.lua`, `leaderboard.lua`: points and combos, and what is saved
 - `src/fsm.lua`: state machines from a string DSL
 - `src/view.lua`: drawing; only it knows where the field sits on the screen. Its shapes,
@@ -27,6 +29,8 @@ How the code, the art and the saves are laid out. Read it before changing them.
   what they could cover, so that ships, Enemies and shots stay solid: `Bullet.draw_light` comes
   long before `Bullet.draw`. There are two exceptions: the glow on the Boss's core goes over its
   sprite, and that of a powerup over the ship
+- `src/audio.lua`: the only module that calls the engine's sound functions. It keeps the names of
+  the Song and Jingle that play in `State`, and starts them again after a live reload
 - `src/random.lua`: random numbers around zero
 - `src/vfx.lua`: particles, smoke, bursts of light, hit texts and the shake, which moves the field only.
   Don't use `effect.screen_shake`: it moves the panels too
@@ -36,7 +40,7 @@ How the code, the art and the saves are laid out. Read it before changing them.
   damage, by the stages in `Config.BOSS_STAGES`. The shudder moves the drawing only
 - `src/wreck.lua`: the beaten Boss, in `game.wreck` until its final burst. It's no longer an
   Enemy, and the wave machine waits in `boss_exploding` until the burst calls
-  `WaveFsm.celebrate`
+  `WaveFsm.end_explosion`
 - `src/hud.lua`: the side panels and the wave messages
 - `src/sprites.lua`: where each sprite is on `sprites.png`
 - `src/stars.lua`: the sky, which every scene steps and draws over the whole screen. Star
@@ -132,6 +136,10 @@ their `gfx.COLOR_*` names. The values come from
 
 A Song is a file in `songs/` that the Song tab of `nekomata tools` opens. Its instruments
 are in `instruments/`, with names that start with `song_`, and only Songs and Jingles use them.
+The engine's synth makes every sound: the game has no recordings.
+
+To add a Song, save its file in `songs/` and start it with `Audio.play_song(name, section)`. A
+combat Song goes in `COMBAT_SONGS` in `src/waves.lua` instead.
 
 - `src/waves.lua` names the combat Song of each cycle and the section of each wave;
   `src/audio.lua` finds a section by its name.
@@ -141,23 +149,77 @@ are in `instruments/`, with names that start with `song_`, and only Songs and Ji
 - A combat Song has the sections `quiet`, `waves_1`, `waves_4` and `waves_7`. Each row is
   one bar long, because a Song changes section when a row ends. Its second track, the kick, has
   four steps a beat in every row: `Audio.play_on_beat` reads the beat there.
+- Each fight goes on with the phrase of its section after the one in which the last Wave was
+  cleared, and after the last phrase with the first. So phrases are 8 rows long and count from the
+  section's first row. A new run or another Song starts at the top.
+- The Boss Song has the sections `steady` and `frantic`, with the same riff, bass and chords. It
+  moves to `frantic` at half the Boss's health (`Audio.move_song`). Its rows are one bar long too.
+  `song_riff` plays the riff.
 - When a Wave is cleared, the Song starts again in `quiet` on its next beat, together with the
-  wave clear music. `song.play` does nothing to a Song that plays, and a stopped handle is dead,
+  wave clear Jingle. `song.play` does nothing to a Song that plays, and a stopped handle is dead,
   so the module stops the Song and compiles it again.
-- No chord tone is A or Ab in the first two bars of `quiet`: the wave clear recording, in F
-  major, plays over them.
-- A Song and the Jingle over it use at most 10 voices. A note whose envelope is longer than
-  the time to the next one takes a second voice.
+- A Song and the Jingle over it use at most 10 voices, also at the moment they start, when the
+  notes of the louder section still fade. A note whose envelope is longer than the time to the
+  next one takes a second voice. Above 120 bpm that includes `song_bass`: use
+  `song_bass_short`, and leave a step between notes of the kick, the snare and the open hat.
+- The title and game over Songs have the sections `intro`, which plays once, and `loop`. They
+  start in `intro`, and the Song's own markers do the rest.
+- `song_arp_echo`, the title's arpeggio, relies on the title's 100 bpm: the engine's echo of
+  300 ms is an eighth note there.
+
+A Jingle is a file in `songs/` like a Song's, without loops: it plays once. To add one, save its
+file and start it with one of the two functions below.
+
+- `Audio.play_jingle` plays one in place of all other music, and `Audio.play_on_beat` over the
+  Song. Over a Song it takes the Song's `bpm`, so one file fits every combat Song. The wave
+  clear Jingle plays over the first bar of `quiet`, in F minor.
+- `Audio.play_jingle` can name a Song and a section to play after the Jingle. The new record
+  Jingle, as long as the game over Song's `intro` and in its tempo, leads into `loop` that way.
+- `Audio.play_jingle` returns the Jingle's length, for a timer that waits for its end. The length
+  comes from the file, because a song's clock stands still where there is no sound. Don't use `TPO`
+  or `HOP` steps in a Jingle: the count doesn't know them.
+- A Jingle without a Song lasts less than the time until what follows it: 2 seconds for get
+  ready and wave clear (`Config.TRANSITION_DURATION`), and 0.88 seconds for the Boss warning, from
+  the Boss's arrival to the start of the fight. Only victory can have any length: the next Cycle
+  starts at its end.
+- `song_fanfare` is the lead for Jingles, 10 dB louder than `song_lead`.
+
+## Sound effects
+
+A sound effect is a file in `instruments/`, played by its name with `Audio.play`. To add
+one, save its file there and call `Audio.play(name, x)` where the moment happens, with the x of
+what makes the sound, or none for a sound of the menus or the whole field. The sound of an Enemy's
+death is its `death_sound` in `Config.ENEMIES`, and of an Absorber that takes one shot too many its
+`burst_sound`.
+
+- `Audio.play(name, x, step)` pitches a sound by its scale in `Config.SOUND.scales`. Combo hits
+  climb F natural minor, the scale of the Songs, and stay on its last step.
+- The same sound starts at most once every 50 ms. Two sounds that a full Formation makes all the
+  time have longer limits in `Config.SOUND.repeat_delays`: 100 ms for `enemy_shot` and 150 ms for
+  `attack_warning`. `dive` has the usual limit, so that Divers on both sides are heard. When a Combo gets several hits within that time, the first one
+  sounds, and the next to be heard has the pitch of the whole count.
+
+These are levels of the loudest 400 ms, alone:
+
+- Hits on the ship and its shield, and Cues: -15 to -19 dB. Cues are tuned to F.
+- The player's shots, their hits and kills: about -21 to -24 dB. `rapid_shot` is -27 dB alone, and
+  -22 dB as the volley of three that it always comes in.
+- Combo hits: -26 dB, as loud as the whole Song but all of it above 250 Hz, where the Song has less
+  than half of its level. They sound together with a hit or a kill, and stay below it.
+- Enemy shots, Attack Warnings and dives: -34 to -38 dB. A full Formation in Wave 9 makes 7 of
+  them a second. Together they stay about 4 dB below the combat Song on average, and 1 to 2 dB
+  below it in their loudest moments.
 
 ## Sound test page
 
 `python3 tools/build_sound_test.py` writes `export/sound_test.html`, a page with a button
-for each sound in `instruments/`, each recording in `music/` and each section of the Songs
-and Jingles in `songs/`. It opens from disk in a browser. Build it again after changing a
-sound: it finds new files by itself. The first build downloads the engine's web template.
+for each sound in `instruments/` and each section of the Songs and Jingles in `songs/`.
+It opens from disk in a browser. Build it again after changing a sound: it finds new files by
+itself. The first build downloads the engine's web template.
 
 - The page's code is in a hidden folder because `nekomata export` bundles every other
   `.lua` file in the repository.
+- A sound with a scale goes up a step with each press, until "stop".
 - The instruments that start with `song_` have no button: a Song's sections play them.
 
 ## Saved data

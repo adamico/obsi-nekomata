@@ -13,6 +13,7 @@ function Score.hit(game, x, y)
    game.combo += 1
    game.timers.combo = POINTS.combo_duration
    Vfx.text(x, y, "x"..game.combo, gfx.COLOR_YELLOW)
+   Audio.play("combo_hit", x, game.combo)
 end
 
 -- A missed shot, too long without a hit, or the end of the wave cashes the combo in.
@@ -21,7 +22,7 @@ function Score.break_combo(game)
       local record = game.combo > game.best_combo
       if record then
          game.best_combo = game.combo
-         Audio.play("record")
+         Audio.play("best_combo")
       end
       local bonus = (record and POINTS.record_payout or POINTS.combo_payout) * game.combo
       game.score += bonus
@@ -42,6 +43,7 @@ function Score.multi_kill(game, kills, x)
    if kills < 2 then return end
    game.score += kills * POINTS.multi_kill
    Vfx.text(x, MULTI_KILL_Y, "multi x"..kills, gfx.COLOR_GREEN)
+   Audio.play("multi_kill", x)
 end
 
 function Score.reward(game, x, y, points)

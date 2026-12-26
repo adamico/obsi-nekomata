@@ -155,15 +155,18 @@ function Helper.with_patched(owner, replacements, run)
 end
 
 ---@class SoundCall
----@field call string the engine function, such as "synth.sfx" or "music.loop"
----@field name string|nil the instrument or the piece of music, nil for a sound or song started before the recording
+---@field call string the engine function, such as "synth.sfx" or "song.play"
+---@field name string|nil the instrument, Song or Jingle, nil for a sound or song started before the recording
 ---@field row integer|nil the row a song starts at or moves to, counting from 0
+---@field bpm number|nil the tempo a song starts at
+---@field freq number|nil the pitch a sound effect starts at, in Hz
 ---@field pan number|nil where a sound effect was last placed, from -1 on the left to 1 on the right
 
 ---@param folder string
----@param data table
+---@param data table what the file returns, or a table that inherits from it
 ---@return string
 local function file_name(folder, data)
+   data = (getmetatable(data) or {}).__index or data
    for module, loaded in pairs(package.loaded) do
       local name = loaded == data and module:match("^"..folder.."%.(.+)$")
       if name then return name end
@@ -186,14 +189,12 @@ end
 ---@field step integer|nil the step every track is on, nil for the engine's own
 local song_clock = {}
 
----Moves the playing songs, while `Helper.record_sounds` runs. The engine doesn't in `nekomata check`.
----@param row integer counting from 0
+---@param row integer where `Helper.record_sounds` puts the playing songs, counting from 0
 ---@param step integer|nil counting from 0
 function Helper.set_song_clock(row, step)
    song_clock.row, song_clock.step = row, step or 0
 end
 
----Does what a live reload does to the songs and to the variables of `src/audio.lua`.
 function Helper.reload_audio()
    song.stop_all()
    package.loaded["src.audio"] = nil
@@ -201,11 +202,10 @@ function Helper.reload_audio()
    package.loaded["src.audio"] = Audio
 end
 
----Records each sound that starts or stops during `run`. The engine still gets every call.
 ---@param run fun()
----@return SoundCall[] calls oldest first
+---@return SoundCall[] calls that start, move or stop a sound during `run`, oldest first
 function Helper.record_sounds(run)
-   local calls, voices, starts, songs = {}, {}, {}, {}
+   local calls, voices, starts, songs, tempos = {}, {}, {}, {}, {}
    local function record(call, name, row) calls[#calls + 1] = {call = call, name = name, row = row} end
    local function starting_voice(call, start)
       return function(instrument)
@@ -213,12 +213,13 @@ function Helper.record_sounds(run)
          voices[id] = file_name("instruments", instrument)
          record(call, voices[id])
          starts[id] = calls[#calls]
+         starts[id].freq = instrument.freq
          return id
       end
    end
    local function named(call, engine_call, names)
       return function(id, row)
-         record(call, names and names[id] or not names and id or nil, row)
+         record(call, names and names[id], row)
          return engine_call(id, row)
       end
    end
@@ -237,21 +238,18 @@ function Helper.record_sounds(run)
          stop = named("synth.stop", synth.stop, voices),
          stop_all = named("synth.stop_all", synth.stop_all),
       },
-      [music] = {
-         play = named("music.play", music.play),
-         loop = named("music.loop", music.loop),
-         stop = named("music.stop", music.stop),
-      },
       [song] = {
          compile = function(data)
             local handle = compile(data)
-            songs[handle] = file_name("songs", data)
+            songs[handle], tempos[handle] = file_name("songs", data), data.bpm
             return handle
          end,
-         play = named("song.play", function(handle, row)
+         play = function(handle, row)
             song_clock.row, song_clock.step = nil, nil
+            record("song.play", songs[handle], row)
+            calls[#calls].bpm = tempos[handle]
             return play(handle, row)
-         end, songs),
+         end,
          row = function(handle)
             local row = engine_row(handle)
             return row and song_clock.row or row
@@ -280,12 +278,35 @@ function Helper.count_calls(calls, call, name)
    return count
 end
 
----How often this sound effect starts during `run`.
----@param name string
+---@param name string a sound effect
 ---@param run fun()
----@return integer
+---@return integer count of its starts during `run`
 function Helper.count_sounds(name, run)
    return Helper.count_calls(Helper.record_sounds(run), "synth.sfx", name)
+end
+
+---@param calls SoundCall[]
+---@return string names of the sound effects that start, oldest first, separated by spaces
+function Helper.sound_names(calls)
+   local names = {}
+   for _, made in ipairs(Helper.matching(calls, {call = "synth.sfx"})) do names[#names + 1] = made.name end
+   return table.concat(names, " ")
+end
+
+---@param freq number in Hz
+---@return number semitones above F4
+function Helper.semitones_above_f4(freq)
+   return 12 * math.log(freq / 349.23, 2)
+end
+
+---@param seconds number that pass for the music alone
+function Helper.wait_for_music(seconds)
+   for _ = 1, math.floor(seconds * 60 + 0.5) do Audio.update(1 / 60) end
+end
+
+---@return boolean over false while a Jingle plays or waits for the beat
+function Helper.is_jingle_over()
+   return not State.jingle and not (State.song and State.song.waiting)
 end
 
 ---@class DrawCall what one engine call draws, in field coordinates, with any shake included

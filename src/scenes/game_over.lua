@@ -11,7 +11,11 @@ local BUTTON_DELAY = 0.75
 
 function GameOver.enter()
    Audio.stop_charge()
-   Audio.music("game_over")
+   if State.game.rank == 1 then
+      Audio.play_jingle("new_record", {name = "game_over", section = "loop"})
+   else
+      Audio.play_song("game_over", "intro")
+   end
    Stars.calm(State.sky)
    State.end_screen = {
       rank = State.game.rank,
@@ -29,6 +33,7 @@ function GameOver.update(dt)
    elseif pressed.button then
       State.next_scene = "game_play"
    end
+   if State.next_scene then Audio.play("menu_confirm") end
 end
 
 function GameOver.draw()
