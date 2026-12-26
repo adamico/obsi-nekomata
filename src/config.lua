@@ -1,0 +1,204 @@
+-- Balance and layout. Distances are field pixels, speeds are pixels per second
+-- and durations are seconds. An entity's `size` is the radius of its hitbox, and its
+-- x and y are the hitbox's centre.
+local Config = {}
+
+Config.SCREEN = {width = 480, height = 270}
+
+-- The playfield. Everything but src/view.lua works in its coordinates, from
+-- (0, 0) at the top left to (right, bottom).
+local FIELD = {width = 320, height = 240}
+FIELD.right, FIELD.bottom = FIELD.width - 1, FIELD.height - 1
+FIELD.center_x = FIELD.width // 2
+Config.FIELD = FIELD
+
+-- Where enemies line up and how they get there. Row and column count from 0.
+Config.FORMATION = {
+   x = 40, y = 30,
+   spacing_x = 24, spacing_y = 22,
+   columns = 11,
+   minion_rows = {4, 5}, -- first and last row the boss's minions fly to
+   sway_range = 4,
+   sway_speed = 2, -- radians per second
+   entry_margin = 10, -- how far outside the field enemies start
+   -- by entry style; "center" is for the boss's minions, which start from the boss
+   fly_in_speeds = {from_top = 270, from_left = 600, from_right = 600, random = 600, center = 300},
+}
+
+Config.WAVES_PER_CYCLE = 10 -- the last one is the boss. Waves keep counting up in the next cycle
+Config.TREASURE_DELAY = 30
+Config.TRANSITION_DURATION = 2
+Config.CELEBRATION_DURATION = 3
+Config.FIREWORK_INTERVAL = 0.2
+
+Config.PLAYER = {
+   y = FIELD.bottom - 12,
+   size = 5,
+   health = 3,
+   entry_duration = 0.5,
+   exit_duration = 0.5,
+   pacifist_duration = 0.5,
+   hold_delay = 9 / 60, -- a press this long is a Hold, a shorter one a quick Tap
+   charge_duration = 1,
+   burnout_duration = 1,
+   burnout_warning = 0.5,
+   cooldown_duration = 1,
+   morph_frame_duration = 8 / 60, -- how long each frame of a change of shape shows
+   invincible_duration = 2,
+}
+
+-- accel is the number of seconds taken to reach the speed.
+Config.SPEEDS = {
+   normal = {speed = 150, accel = 10 / 60},
+   charging = {speed = 30, accel = 20 / 60},
+   burnout = {speed = 300, accel = 5 / 60},
+}
+
+-- `flash` is the size of the muzzle flash, and `stored_as` how many shots it counts
+-- as inside an absorber.
+Config.BULLETS = {
+   normal = {speed = 180, size = 3, damage = 1, pierce = 0, stored_as = 1, flash = 3, sound = "shot"},
+   charged = {
+      speed = 120, size = 6, damage = 2, pierce = 0, stored_as = 2, splash_radius = 40,
+      flash = 8, sound = "charged_shot",
+   },
+   rapid_fire = {
+      speed = 180, size = 2, damage = 1, pierce = 0, stored_as = 1, flash = 3, sound = "rapid_shot",
+   },
+   piercing = {
+      speed = 240, size = 2.5, damage = 1, pierce = 2, stored_as = 1, flash = 4, sound = "pierce_shot",
+   },
+}
+
+-- What keeps the player from tapping as fast as they can: at `limit` the ship burns
+-- out. Heat fades by `cooling` a second, and its bar blinks from `warning` on.
+Config.HEAT = {per_tap = 15, cooling = 36, warning = 75, limit = 100}
+
+-- A combo ends `combo_duration` seconds after its last hit, or on a miss.
+-- A combo of two or more pays `combo_payout` a hit when it ends, or `record_payout`
+-- if it is the run's best. Several kills with one shot or shockwave pay `multi_kill`
+-- each. Clearing a wave pays a point for each second left of `seconds`, times the
+-- wave, times `mult` of the first tier whose time, `base` plus `per_wave` seconds for
+-- each wave, isn't up.
+Config.SCORE = {
+   combo_duration = 2,
+   combo_payout = 10,
+   record_payout = 100,
+   multi_kill = 50,
+   wave_bonus = {
+      seconds = 200,
+      tiers = {{mult = 3, base = 10, per_wave = 1.5}, {mult = 2, base = 15, per_wave = 2}},
+   },
+}
+
+-- Shockwaves grow by `growth` a second up to the radius of what caused them.
+Config.SHOCKWAVES = {growth = 240, player_hit = 40, absorber_burst = 40, boss_death = 120}
+
+-- What slow motion can slow separately.
+local EVERYTHING = {"ship", "enemies", "shots", "effects"}
+Config.TIME_GROUPS = EVERYTHING
+
+-- Each slow motion falls to `slowest` over `ramp_down` seconds, holds, and eases
+-- back over the last `ramp_up` of its `duration`. See src/slow_motion.lua.
+Config.SLOW_MOTIONS = {
+   charged_impact = {
+      duration = 14 / 60, slowest = 0.08, ramp_down = 2 / 60, ramp_up = 8 / 60, slows = {"enemies", "shots"},
+   },
+   player_hit = {duration = 10 / 60, slowest = 0.2, ramp_down = 1 / 60, ramp_up = 6 / 60, slows = EVERYTHING},
+   wave_clear = {duration = 12 / 60, slowest = 0.3, ramp_down = 2 / 60, ramp_up = 8 / 60, slows = {"enemies"}},
+   boss_death = {duration = 30 / 60, slowest = 0.05, ramp_down = 3 / 60, ramp_up = 15 / 60, slows = EVERYTHING},
+}
+
+Config.POWERUPS = {
+   rapid_fire = {duration = 5, shots = 3, interval = 5 / 60}, -- what one tap fires, `interval` seconds apart
+   piercing = {duration = 4},
+   shield = {duration = 6, size = 14, health = 1},
+   health = {health = 1},
+}
+Config.POWERUP_TYPES = {"rapid_fire", "piercing", "shield", "health"}
+
+-- A dropped powerup rises, then falls, and drifts towards a ship in range.
+Config.POWERUP_DROP = {
+   size = 6,
+   score = 100,
+   rise_speed = 60, rise_duration = 0.5,
+   fall_speed = 30,
+   lost_below = 20, -- how far under the field it is given up
+   magnet_range = 48, magnet_speed = 96, magnet_pull = 480,
+}
+
+-- What changes from wave to wave; src/difficulty.lua does the sums. `per_wave`
+-- counts up to the end of the first cycle, `late_growth` by the square root of the
+-- waves after it and `per_cycle` from 1. `min` and `max` are limits.
+Config.DIFFICULTY = {
+   dive_chance = {base = 0.15, per_wave = 0.025, late_growth = 0.01, max = 0.8},
+   dive_rate = {base = 6, per_wave = -0.25, late_growth = -5 / 60, min = 1},
+   shoot_rate = {base = 12, per_wave = -0.45, late_growth = -10 / 60, min = 3},
+   dive_speed = {base = 90, per_wave = 6, late_growth = 3, max = 240},
+   bullet_speed = {base = 120, per_cycle = 12, max = 240},
+   -- the boss: 50 health in cycle 1 and a quarter more in each one after it, and
+   -- a tenth less between its shots and minions, down to half
+   boss_health = {base = 37.5, per_cycle = 12.5},
+   boss_shoot_rate = {base = 22 / 60, per_cycle = -2 / 60, min = 10 / 60},
+   boss_spawn_rate = {base = 49.5 / 60, per_cycle = -4.5 / 60, min = 22.5 / 60},
+}
+
+-- What every enemy shares.
+Config.ENEMY = {
+   warning_duration = 0.5,
+   invincible_duration = 5 / 60, -- after a hit
+   idle_head_start = 0.5, -- least share of an idle already behind an enemy that takes its place
+   contact_damage = 1,
+   chase_speed = 48,
+   return_speed = 120,
+   return_margin = 4, -- divers turn back this far above the bottom edge
+}
+
+-- A behavior is a looping list of {action, duration, scale}. A duration,
+-- `health`, `shoot_rate` and `spawn_rate` can name a Config.DIFFICULTY field, and
+-- the optional scale multiplies the duration. `kind` selects how the enemy
+-- reacts to being hit: foes take damage, reflectors shoot back, absorbers
+-- swallow the bullet.
+local SHOOTER = {{"idle", "shoot_rate"}, {"shoot", 1}}
+local ELITE_SHOOTER = {{"idle", "shoot_rate", 0.7}, {"shoot_aimed", 1}}
+local DIVER = {{"idle", "dive_rate"}, {"dive", 1}}
+local ELITE_DIVER = {{"idle", "dive_rate", 0.8}, {"dive", 1}}
+local BOSS = {{"shoot_loop", 3}, {"spawn_minions", 3}, {"idle", 3}}
+
+-- Keys are the letters of the wave DSL, and the names of the sprites in
+-- src/sprites.lua; capitals are elites. The treasure isn't in the DSL, so
+-- it has a full name.
+Config.ENEMIES = {
+   p = {kind = "foe", health = 1, size = 6, score = 16, drop = 0.03, sway = true, behavior = SHOOTER},
+   P = {kind = "foe", health = 2, size = 8, score = 48, drop = 0.06, sway = true, behavior = ELITE_SHOOTER},
+   k = {kind = "foe", health = 2, size = 8, score = 32, drop = 0.08, sway = true, behavior = DIVER},
+   K = {
+      kind = "foe", health = 4, size = 10, score = 64, drop = 0.16, sway = true,
+      behavior = ELITE_DIVER, chases = true,
+   },
+   r = {kind = "reflector", health = 3, size = 8, score = 160, drop = 0.15, sway = true},
+   R = {
+      kind = "reflector", health = 5, size = 10, score = 336, drop = 0.3, sway = true,
+      split = {offset = 8, speed = 90}, -- sends back two shots, moving apart
+   },
+   a = {
+      kind = "absorber", health = 1, size = 8, score = 256, drop = 0.15, sway = true,
+      max_stored = 3, spit_delay = 1.5, spit_interval = 0.25, burst_sound = "record",
+   },
+   A = {
+      kind = "absorber", health = 2, size = 10, score = 512, drop = 0.3, sway = true,
+      max_stored = 5, spit_delay = 1, spit_interval = 0.2, burst_sound = "charged_shot", shards = 8,
+   },
+   -- these two patrol, turning `patrol_margin` before the field's edges
+   treasure = {
+      kind = "foe", health = 1, size = 8, score = 500, drop = 1,
+      home_x = FIELD.center_x, home_y = 10, speed = 75, patrol_margin = 8,
+   },
+   B = {
+      kind = "boss", health = "boss_health", size = 28, score = 800,
+      home_x = FIELD.center_x, home_y = 56, speed = 60, patrol_margin = 32,
+      behavior = BOSS, shoot_rate = "boss_shoot_rate", spawn_rate = "boss_spawn_rate",
+   },
+}
+
+return Config

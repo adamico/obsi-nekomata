@@ -1,0 +1,103 @@
+# Development
+
+How the code, the art and the saves are laid out. Read it before changing them.
+
+## Layout
+
+- `main.lua`: config and scene switching
+- `src/clock.lua`: how many fixed 60 Hz steps each rendered frame runs. What moves is
+  drawn between its last two places: draw it at `View.position(thing)`, not at its x and y
+- `src/config.lua`: screen, field and all balance numbers, in field pixels and seconds
+- `src/player.lua`, `enemy.lua`, `bullet.lua`, `powerup.lua`: the things on screen
+- `src/difficulty.lua`: how often and how fast enemies attack in each wave
+- `src/ship_shape.lua`: the ship's shape for its powerups, and the morphs between
+  shapes
+- `src/combat.lua`: every hit, kill and shockwave
+- `src/slow_motion.lua`: slows time on big moments. Whatever moves or counts down
+  multiplies by `game.time_scale`; clocks and the background don't
+- `src/waves.lua`, `wave_fsm.lua`: the wave DSL, and progression between waves
+- `src/score.lua`, `leaderboard.lua`: points and combos, and what is saved
+- `src/fsm.lua`: state machines from a string DSL
+- `src/view.lua`: drawing; only it knows where the field sits on the screen
+- `src/hud.lua`: the side panels and the wave messages
+- `src/sprites.lua`: where each sprite is on `sprites.png`
+- `src/stars.lua`: the background
+- `src/scenes/`: title, game play, game over
+- `tools/bake_sheets.py`: regenerates the recolored sheets from `sprites.png`
+
+Everything mutable lives in the global `State`, as plain data, so live reload
+keeps a run going. State names and timers are stored; functions are not.
+Compound assignment (`x += 1`) only works on a line of its own.
+
+## Screen and field
+
+The screen is 480x270. The 320x240 field sits in the middle, with an 80 px panel
+on each side and 15 px above and below. The left panel shows score, best score,
+wave, cycle and time, the right one health, active powerups and combo. Only game
+objects, hit texts and wave messages go over the field. Game code uses field coordinates: (0, 0)
+is the field's top left pixel and (319, 239) its bottom right one. The panels are
+at negative x and from x = 320 on. An entity's x and y are the centre of its
+hitbox, and `size` is the hitbox's radius.
+
+## Art
+
+`sprites.png` is 192x192. Each sprite has a fixed place, so it can be redrawn
+without changing code. After any change, run `python3 tools/bake_sheets.py`
+(needs Pillow) to refresh the copies in `images/` used for flashes and fades.
+
+| Sprite                          | Name         | Top left (x, y) | Size  | Room for           |
+| ------------------------------- | ------------ | --------------- | ----- | ------------------ |
+| Ship                            | `ship`       | 0, 0            | 15x24 | 4 rows of 6 frames |
+| Shooter                         | `p`          | 96, 0           | 16x16 | 6 frames           |
+| Diver                           | `k`          | 96, 16          | 16x16 | 6 frames           |
+| Reflector                       | `r`          | 96, 32          | 16x16 | 6 frames           |
+| Absorber                        | `a`          | 96, 48          | 16x16 | 6 frames           |
+| Treasure                        | `treasure`   | 96, 64          | 16x16 | 6 frames           |
+| Rapid fire powerup              | `rapid_fire` | 96, 80          | 16x16 | 1 frame            |
+| Piercing powerup                | `piercing`   | 112, 80         | 16x16 | 1 frame            |
+| Shield powerup                  | `shield`     | 128, 80         | 16x16 | 1 frame            |
+| Health powerup                  | `health`     | 144, 80         | 16x16 | 1 frame            |
+| Window icon                     | `icon`       | 160, 80         | 16x16 | 1 frame            |
+| Elite Shooter                   | `P`          | 0, 96           | 20x20 | 6 frames           |
+| Elite Diver                     | `K`          | 0, 116          | 20x20 | 6 frames           |
+| Elite Reflector                 | `R`          | 0, 136          | 20x20 | 6 frames           |
+| Elite Absorber                  | `A`          | 0, 156          | 20x20 | 6 frames           |
+| Boss                            | `B`          | 128, 96         | 64x64 | 1 frame            |
+| Shots (reserved, not drawn yet) |              | 0, 176          | 16x16 | 6 frames           |
+
+- Frames run left to right with no gap, except the ship's: its cells are 15 px
+  wide but start every 16 px.
+- The middle of a sprite is drawn on the centre of its hitbox. The ship's hitbox
+  is centred on pixel (7, 16) of its cell instead, counting from 0.
+- Ship rows are its shapes: normal, piercing, rapid fire, both. The frames of a
+  row are moving, charging, three frames that are not used, and the morph into that
+  shape (empty for normal). The ship shows the row of its active powerups. A charging ship shows its new
+  shape at once, since morphs have no charging frames.
+- Shots and the charge effect start at the top pixel of the ship's frame. When a
+  redrawn frame is taller or shorter, change `SHIP_TIPS` in `src/sprites.lua`.
+- The ship's cannons are drawn dark gray while a tap wouldn't fire, as in a burnout. Their
+  pixels are marked in `tools/ship_cannons.png`, laid out like the ship's part of
+  the sheet. Update it when redrawing the ship.
+- The Boss, powerups and icon have one frame. Every other enemy has six, in this
+  order: open, looking right, looking left, closed, opening, half open. It shows
+  4 while flying in, then 5, 6, 1 on arrival, then 1, 2, 1, 3 over and over. The
+  stand-in shapes repeat one picture six times, so animated art can replace them.
+- The hit flash and attack warning fill a sprite's opaque pixels with one color.
+- The Shooter has its final art. The other enemies are stand-ins: a shape for each
+  kind, and mauve for every elite.
+- Shots, the shield and effects are drawn as circles and dots by the code.
+
+`palette.png` holds Picotron's 32 colors (system 0.2.0h and later) in order, so
+Picotron color `n` is palette slot `n + 1`. The first 16 are PICO-8's and keep
+their `gfx.COLOR_*` names. The values come from
+[Lospec](https://lospec.com/palette-list/picotron-020-wip-v6) and agree with
+[shrinko8](https://github.com/thisismypassport/shrinko8/blob/main/picotron_defs.py).
+
+## Saved data
+
+`src/leaderboard.lua` saves the five best scores and the furthest wave reached,
+with a `version`. When a rule change makes old scores unfair, raise
+`SAVE_VERSION`: older saves then keep their unlocked waves and start an empty
+score table. A save that can't be read counts as empty, and values that can't be right are
+left out. So does one without a version. `game_id` in `main.lua` decides where the save lives; changing it loses
+everyone's progress.

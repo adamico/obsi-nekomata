@@ -1,0 +1,6 @@
+export/
+captures/
+*.neko
+.vscode/
+.DS_Store
+__pycache__/

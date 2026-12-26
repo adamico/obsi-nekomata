@@ -1,0 +1,71 @@
+-- OBSI: a one-button space shooter, in Nekomata.
+--
+-- Everything that changes while the game runs lives in the global `State`,
+-- so `nekomata dev` can reload code without restarting the run.
+
+local Audio = require("src.audio")
+local Clock = require("src.clock")
+local Config = require("src.config")
+local Input = require("src.input")
+local Leaderboard = require("src.leaderboard")
+local Sprites = require("src.sprites")
+local View = require("src.view")
+
+local SCENES = {
+   title = require("src.scenes.title"),
+   game_play = require("src.scenes.game_play"),
+   game_over = require("src.scenes.game_over"),
+}
+
+function _config()
+   ---@type Nekomata.Config
+   return {
+      name = "OBSI",
+      game_id = "com.kc00l.obsi",
+      game_width = Config.SCREEN.width,
+      game_height = Config.SCREEN.height,
+      max_fps = 240, -- to draw on every refresh of the display; the game itself runs at 60 (src/clock.lua)
+      sprite_size = Sprites.CELL,
+      icon = Sprites.icon(),
+   }
+end
+
+local function enter_scene(name)
+   State.scene = name
+   State.next_scene = nil
+   SCENES[name].enter()
+end
+
+function _init()
+   State = {
+      accumulator = 0,
+      step_progress = 0,
+      time = 0, -- seconds of game steps since the start
+      records = Leaderboard.load(),
+      selected_wave = 1,
+      input = Input.new(),
+   }
+   enter_scene("title")
+end
+
+local function step(dt)
+   State.time += dt
+   SCENES[State.scene].update(dt)
+   Input.end_step(State.input)
+   if State.next_scene then enter_scene(State.next_scene) end
+end
+
+function _update(dt)
+   Audio.update(dt)
+   Input.poll(State.input)
+
+   local steps
+   steps, State.accumulator = Clock.advance(State.accumulator, dt)
+   for _ = 1, steps do step(Clock.STEP) end
+   State.step_progress = Clock.progress(State.accumulator)
+end
+
+function _draw()
+   View.begin()
+   SCENES[State.scene].draw()
+end

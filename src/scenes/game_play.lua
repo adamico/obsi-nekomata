@@ -1,0 +1,102 @@
+local Audio = require("src.audio")
+local Bullet = require("src.bullet")
+local Combat = require("src.combat")
+local Config = require("src.config")
+local Enemy = require("src.enemy")
+local Hud = require("src.hud")
+local Player = require("src.player")
+local Powerup = require("src.powerup")
+local Score = require("src.score")
+local SlowMotion = require("src.slow_motion")
+local Stars = require("src.stars")
+local Vfx = require("src.vfx")
+local View = require("src.view")
+local WaveFsm = require("src.wave_fsm")
+
+local GamePlay = {}
+
+local LISTS = {"bullets", "enemies", "powerups", "shockwaves", "particles", "texts"}
+local PANEL_COLOR = gfx.COLOR_BLACK
+
+-- `state` belongs to the wave machine (src/wave_fsm.lua).
+local function new_game(first_wave)
+   local game = {
+      state = "run_start",
+      timers = {next_wave = Config.TRANSITION_DURATION},
+      wave = first_wave - 1,
+      wave_time = 0,
+      spawn_queue = {},
+      formation_ready = false,
+      sway_x = 0, sway_time = 0,
+      score = 0,
+      combo = 0,
+      best_combo = 0,
+      player = Player.new(),
+   }
+   for _, name in ipairs(LISTS) do game[name] = {} end
+   SlowMotion.reset(game)
+   return game
+end
+
+local function remember_places(game)
+   for _, name in ipairs(LISTS) do View.remember(game[name]) end
+   View.remember({game.player, game.shield})
+end
+
+local function remove_dead(game)
+   for _, name in ipairs(LISTS) do
+      local list, kept = game[name], 0
+      for i = 1, #list do
+         local item = list[i]
+         if not item.dead then
+            kept += 1
+            list[kept] = item
+         end
+      end
+      for i = #list, kept + 1, -1 do list[i] = nil end
+   end
+end
+
+function GamePlay.enter()
+   State.game = new_game(State.selected_wave)
+   Audio.music("get_ready")
+end
+
+function GamePlay.update(dt)
+   local game = State.game
+   remember_places(game)
+   SlowMotion.update(game, dt)
+   Player.update(game.player, State.input.samples, game.time_scale.ship)
+   Powerup.update_active(game)
+   Bullet.move(game)
+   Enemy.update(game)
+   Combat.update_bullets(game)
+   Powerup.update(game)
+   Combat.update_shockwaves(game)
+   Combat.update_contacts(game)
+   Vfx.update(game)
+   Score.update(game, dt)
+   WaveFsm.update(game, dt)
+   remove_dead(game)
+end
+
+function GamePlay.draw()
+   local game = State.game
+   -- screen shake uncovers the clear color around the screen, so it is the panels'
+   View.clear(PANEL_COLOR)
+   View.rect_fill(0, 0, Config.FIELD.width, Config.FIELD.height, gfx.COLOR_DARK_BLUE)
+   Stars.draw()
+   Vfx.draw_particles(game)
+   Powerup.draw_shield(game)
+   Player.draw_fx(game.player)
+   Enemy.draw(game)
+   Player.draw(game.player)
+   Powerup.draw(game)
+   Bullet.draw(game)
+   Vfx.draw_texts(game)
+   Combat.draw_shockwaves(game)
+   View.margins(PANEL_COLOR, gfx.COLOR_INDIGO)
+   Hud.draw(game)
+end
+
+return GamePlay

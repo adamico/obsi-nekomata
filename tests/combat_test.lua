@@ -1,0 +1,362 @@
+local Bullet = require("src.bullet")
+local Combat = require("src.combat")
+local Powerup = require("src.powerup")
+local H = require("tests.helper")
+local equal, step = H.equal, H.step
+
+local function target(kind, x, y)
+   return H.place(kind, "still", x or 160, y or 100)
+end
+
+-- Resolves a single hit without moving anything.
+local function hit(game, e, kind)
+   game.bullets = {}
+   local bullet = Bullet.spawn(e.x, e.y, kind or "normal", "player")
+   Combat.update_bullets(game)
+   return bullet
+end
+
+-- A game in which a tap has just fired this many shots. They are taken off the
+-- field, to be sent to their targets one by one.
+local function fire_volley(shots)
+   local game = H.new_game()
+   H.arm(game, {"rapid_fire"})
+   step(1, true)
+   step(11)
+   equal(#game.bullets, shots, "shots in the volley")
+   game.volley, game.bullets = game.bullets, {}
+   return game
+end
+
+local function land(game, shot, e)
+   local bullet = game.volley[shot]
+   bullet.x, bullet.y = e.x, e.y
+   game.bullets = {bullet}
+   Combat.update_bullets(game)
+   equal(bullet.dead, true, "shot "..shot.." used up")
+end
+
+local function miss(game, shot)
+   land(game, shot, {x = 20, y = -5})
+end
+
+return {
+   ["a shot kills a shooter, scores and builds the combo"] = function()
+      local game = H.new_game()
+      local e = target("p")
+      local bullet = hit(game, e)
+      equal(e.dead, true)
+      equal(bullet.dead, true)
+      equal(game.score, 16)
+      equal(game.combo, 1)
+   end,
+
+   ["every enemy has its health and score"] = function()
+      local expected = {
+         p = {1, 16}, P = {2, 48}, k = {2, 32}, K = {4, 64}, r = {3, 160}, R = {5, 336}, a = {1, 256}, A = {2, 512},
+         B = {50, 800}, treasure = {1, 500},
+      }
+      for kind, numbers in pairs(expected) do
+         local game = H.new_game()
+         local e = target(kind)
+         equal(e.health, numbers[1], kind)
+         Combat.kill_enemy(game, e)
+         equal(game.score, numbers[2], kind)
+      end
+   end,
+
+   ["a miss cashes the combo in"] = function()
+      local game = H.new_game()
+      game.combo = 3
+      Bullet.spawn(20, -5, "normal", "player")
+      Combat.update_bullets(game)
+      equal(game.combo, 0)
+      equal(game.best_combo, 3)
+      equal(game.score, 300)
+   end,
+
+   ["a combo ends and pays out two seconds after its last hit"] = function()
+      local game = H.new_game()
+      game.formation_ready = true
+      hit(game, target("p"))
+      hit(game, target("p"))
+      local score = game.score
+      game.enemies, game.bullets = {}, {}
+      H.step(119)
+      equal(game.combo, 2, "combo just before two seconds")
+      H.step(1)
+      equal(game.combo, 0, "combo after two seconds")
+      equal(game.best_combo, 2)
+      equal(game.score, score + 200)
+   end,
+
+   ["a hit gives the combo two more seconds"] = function()
+      local game = H.new_game()
+      game.formation_ready = true
+      hit(game, target("p"))
+      game.enemies, game.bullets = {}, {}
+      H.step(100)
+      hit(game, target("p"))
+      game.enemies, game.bullets = {}, {}
+      H.step(119)
+      equal(game.combo, 2, "combo 119 frames after the second hit")
+      H.step(1)
+      equal(game.combo, 0)
+   end,
+
+   ["a combo started after a miss has its full time"] = function()
+      local game = H.new_game()
+      game.formation_ready = true
+      hit(game, target("p"))
+      game.enemies, game.bullets = {}, {}
+      H.step(100)
+      Bullet.spawn(20, -5, "normal", "player")
+      H.step(1)
+      equal(game.combo, 0, "combo after a miss")
+      hit(game, target("p"))
+      game.enemies, game.bullets = {}, {}
+      H.step(119)
+      equal(game.combo, 1)
+   end,
+
+   ["a volley that only misses ends the combo once, with its last shot"] = function()
+      local game = fire_volley(3)
+      game.combo = 5
+      miss(game, 1)
+      miss(game, 2)
+      equal(game.combo, 5, "combo after two misses")
+      miss(game, 3)
+      equal(game.combo, 0, "combo after three misses")
+      equal(game.score, 500)
+      equal(game.best_combo, 5)
+   end,
+
+   ["a volley with one hit keeps the combo, whichever shot it is"] = function()
+      for hitting = 1, 3 do
+         local game = fire_volley(3)
+         game.combo = 5
+         for shot = 1, 3 do
+            if shot == hitting then land(game, shot, target("p")) else miss(game, shot) end
+         end
+         equal(game.combo, 6, "combo when shot "..hitting.." hits")
+      end
+   end,
+
+   ["a volley with a shot swallowed by an absorber keeps the combo"] = function()
+      local game = fire_volley(3)
+      game.combo = 5
+      land(game, 1, target("a"))
+      miss(game, 2)
+      miss(game, 3)
+      equal(game.combo, 5)
+   end,
+
+   ["a piercing shot that has hit doesn't end the combo when it leaves"] = function()
+      local game = H.new_game()
+      game.combo = 5
+      local bullet = hit(game, target("p"), "piercing")
+      bullet.y = -5
+      Combat.update_bullets(game)
+      equal(bullet.dead, true)
+      equal(game.combo, 6)
+   end,
+
+   ["every shot of a volley that lands does its damage"] = function()
+      for _, powerups in ipairs({{"rapid_fire"}, {"rapid_fire", "piercing"}}) do
+         for offset = -16, 8 do
+            local game = H.new_game()
+            H.arm(game, powerups)
+            local e = H.place("K", "waiting", 160 + offset, 100)
+            e.health = 9
+            step(1, true)
+            step(100)
+            equal(9 - e.health, game.combo, #powerups.." powerups, damage at offset "..offset)
+         end
+      end
+   end,
+
+   ["a piercing shot hits each enemy once"] = function()
+      local game = H.new_game()
+      local first, behind = H.place("K", "waiting", 160, 100), H.place("K", "waiting", 160, 92)
+      first.health, behind.health = 9, 9
+      Bullet.spawn(160, 130, "piercing", "player")
+      step(30)
+      equal(first.health, 8)
+      equal(behind.health, 8)
+      equal(game.combo, 2)
+   end,
+
+   ["a reflector shoots back"] = function()
+      local game = H.new_game()
+      local e = target("r")
+      hit(game, e)
+      equal(e.health, 2)
+      equal(game.bullets[2].owner, "enemy")
+      equal(#game.bullets, 2)
+   end,
+
+   ["an elite reflector splits the shot"] = function()
+      local game = H.new_game()
+      hit(game, target("R"))
+      equal(game.bullets[2].vx, -90)
+      equal(game.bullets[3].vx, 90)
+   end,
+
+   ["an absorber stores three bullets and bursts on the fourth"] = function()
+      local game = H.new_game()
+      local e = target("a")
+      for _ = 1, 3 do hit(game, e) end
+      equal(e.stored, 3)
+      equal(e.dead, nil)
+      hit(game, e)
+      equal(e.dead, true)
+      equal(#game.shockwaves, 1)
+   end,
+
+   ["an elite absorber stores five bullets and shatters into eight shards"] = function()
+      local game = H.new_game()
+      local e = target("A")
+      for _ = 1, 5 do hit(game, e) end
+      equal(e.stored, 5)
+      equal(e.dead, nil)
+      hit(game, e)
+      equal(e.dead, true)
+      equal(#game.bullets, 9)
+   end,
+
+   ["shards that miss leave the combo alone"] = function()
+      local game = H.new_game()
+      local e = target("A")
+      e.stored = 5
+      hit(game, e)
+      game.combo = 5
+      step(120)
+      equal(#game.bullets, 0, "shards left on the field")
+      equal(game.combo, 5)
+   end,
+
+   ["shards don't save the combo from a missed shot"] = function()
+      local game = H.new_game()
+      local e = target("A")
+      e.stored = 5
+      hit(game, e)
+      game.combo = 5
+      Bullet.spawn(20, 30, "normal", "player")
+      step(120)
+      equal(game.combo, 0)
+   end,
+
+   ["a charged shot splashes the neighbors but not its target twice"] = function()
+      local game = H.new_game()
+      local e, neighbor, far = target("k", 100), target("p", 146), target("p", 147)
+      e.health = 9
+      hit(game, e, "charged")
+      equal(e.health, 7)
+      game.time_scale.effects = 1 / 60 -- no game step has set it
+      for _ = 1, 10 do Combat.update_shockwaves(game) end
+      equal(neighbor.dead, true)
+      equal(far.dead, nil)
+      equal(e.health, 7)
+   end,
+
+   ["a piercing shot goes through two enemies and stops in the third"] = function()
+      local game = H.new_game()
+      local bullet = hit(game, target("p"), "piercing")
+      equal(bullet.dead, nil)
+      for _ = 1, 2 do
+         target("p")
+         game.enemies[1].dead = true
+         game.enemies[#game.enemies - 1].dead = true
+         Combat.update_bullets(game)
+      end
+      equal(bullet.dead, true)
+      equal(bullet.kills, 3)
+   end,
+
+   ["an enemy bullet costs one health, then the ship is briefly safe"] = function()
+      local game = H.new_game()
+      local p = game.player
+      Bullet.spawn(p.x, p.y, "normal", "enemy")
+      Combat.update_bullets(game)
+      equal(p.health, 2)
+      Bullet.spawn(p.x, p.y, "normal", "enemy")
+      Combat.update_bullets(game)
+      equal(p.health, 2)
+   end,
+
+   ["the shield takes the hit instead"] = function()
+      local game = H.new_game()
+      Powerup.apply(game, "shield")
+      Bullet.spawn(game.player.x, game.player.y, "normal", "enemy")
+      Combat.update_bullets(game)
+      equal(game.player.health, 3)
+      equal(game.shield, nil)
+   end,
+
+   ["the shield stops a reflected piercing shot"] = function()
+      local game = H.new_game()
+      Powerup.apply(game, "shield")
+      local bullet = Bullet.spawn(game.player.x, game.player.y - 16, "piercing", "enemy")
+      step(1)
+      equal(game.shield, nil)
+      equal(bullet.dead, true)
+      step(20)
+      equal(game.player.health, 3)
+   end,
+
+   ["the shield takes the splash of a reflected charged shot too"] = function()
+      -- a direct hit, and one that lands beside the ship
+      for _, offset in ipairs({0, 30}) do
+         local game = H.new_game()
+         game.player.x, game.player.vx = 160, 0
+         Powerup.apply(game, "shield")
+         Bullet.spawn(160 + offset, 205, "charged", "enemy")
+         step(60)
+         equal(game.shield, nil, "shield, shot "..offset.." px away")
+         equal(game.player.health, 3, "health, shot "..offset.." px away")
+      end
+   end,
+
+   ["without a shield, the splash of a reflected charged shot hurts the ship"] = function()
+      local game = H.new_game()
+      game.player.x, game.player.vx = 160, 0
+      Bullet.spawn(190, 205, "charged", "enemy")
+      step(60)
+      equal(game.player.health, 2)
+   end,
+
+   ["a charged shot's splash spares the ship and its shield"] = function()
+      local game = H.new_game()
+      Powerup.apply(game, "shield")
+      hit(game, target("k", game.player.x, game.player.y - 30), "charged")
+      game.time_scale.effects = 1 / 60 -- no game step has set it
+      for _ = 1, 10 do Combat.update_shockwaves(game) end
+      equal(game.player.health, 3)
+      assert(game.shield, "the splash broke the shield")
+   end,
+
+   ["a diver hurts the ship and dies"] = function()
+      local game = H.new_game()
+      local e = target("k", game.player.x, game.player.y)
+      e.state = "diving"
+      Combat.update_contacts(game)
+      equal(game.player.health, 2)
+      equal(e.dead, true)
+   end,
+
+   ["any enemy touching the ship hurts it"] = function()
+      local game = H.new_game()
+      local e = target("p", game.player.x + 11, game.player.y)
+      Combat.update_contacts(game)
+      equal(game.player.health, 2)
+      equal(e.dead, true)
+   end,
+
+   ["the last health point ends the game"] = function()
+      local game = H.new_game()
+      game.player.health = 1
+      Bullet.spawn(game.player.x, game.player.y, "normal", "enemy")
+      step(1)
+      equal(State.next_scene, "game_over")
+   end,
+}

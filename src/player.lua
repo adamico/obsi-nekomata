@@ -1,0 +1,352 @@
+-- The player ship: one button, two state machines' worth of behavior.
+--
+-- tap      reverses direction and fires, which heats the cannons; too much heat
+--          burns the ship out
+-- hold     slows down and charges; held too long, the charge burns out. Until a
+--          press is long enough to be a hold, the ship carries on as before
+-- release  a full charge fires a big shot, and the ship carries on its way
+local Config = require("src.config")
+local Audio = require("src.audio")
+local Bullet = require("src.bullet")
+local Fsm = require("src.fsm")
+local ShipShape = require("src.ship_shape")
+local Sprites = require("src.sprites")
+local Timers = require("src.timers")
+local View = require("src.view")
+local Waves = require("src.waves")
+
+local Player = {}
+
+local CONFIG = Config.PLAYER
+local SPEEDS = Config.SPEEDS
+local HEAT = Config.HEAT
+local RAPID_FIRE = Config.POWERUPS.rapid_fire
+
+-- In the gap between the ship and the bottom of the field.
+local HEAT_BAR = {width = 21, height = 2, offset_y = 9}
+
+-- The FSM event sent when each timer runs out.
+local TIMER_EVENTS = {
+   entry = "start_entry",
+   pacifist = "start_firing",
+   hold = "hold",
+   charge = "charge_complete",
+   burnout = "burn",
+   cooldown = "cool",
+   exit = "complete_exit",
+}
+
+local INPUT_STATES = {moving = true, charging = true, charged = true, burnout = true}
+local MOVING_STATES = INPUT_STATES
+-- Burnout is missing: nothing fires until it ends.
+local ARMED_STATES = {moving = true, charging = true, charged = true}
+
+local function start_acceleration(p, name)
+   local target = SPEEDS[name]
+   p.target_vx = target.speed * p.dir
+   p.accel_rate = (target.speed - math.abs(p.vx)) / target.accel
+   p.timers.accel = target.accel
+end
+
+-- Drops the shots of a rapid fire volley that are still to come.
+function Player.stop_volley(p)
+   p.volley = nil
+end
+
+-- Back to the centre between waves. Health, powerups and the ship's shape carry over.
+local function reset(p)
+   p.x, p.y = Config.FIELD.center_x, CONFIG.y
+   View.forget(p)
+   p.dir = math.random(2) == 1 and -1 or 1
+   p.press_dir = p.dir
+   p.vx, p.target_vx, p.accel_rate = SPEEDS.normal.speed * p.dir, SPEEDS.normal.speed * p.dir, 0
+   p.button_held = false
+   p.heat = 0
+   p.timers = {}
+   Player.stop_volley(p)
+end
+
+-- Whether a tap would fire a shot. The cannons are dimmed while it wouldn't.
+function Player.can_fire(p)
+   return ARMED_STATES[p.state] == true
+end
+
+local function frame(p)
+   if p.state == "charging" or p.state == "charged" then return ShipShape.charging_frame(p) end
+   return ShipShape.moving_frame(p)
+end
+
+-- The height of the ship's tip, where shots and the charge effect start.
+local function tip_y(p, y)
+   return (y or p.y) - Sprites.ship_tip(frame(p))
+end
+
+-- Fires from height `y`.
+local function shoot(p, y, kind, volley)
+   Bullet.spawn(p.x, y, kind, "player", volley)
+   local config = Config.BULLETS[kind]
+   p.timers.muzzle_flash = 3 / 60
+   p.muzzle_flash_size = config.flash
+   Audio.play(config.sound)
+end
+
+-- With rapid fire, the first shot of a volley, which heats the cannons as much as a
+-- single shot does. The powerups count when the button is let go, so running out
+-- doesn't change a volley. A volley that is still firing makes way for the new shot.
+-- `y` is the tip of the frame that was on screen when the button was let go.
+local function fire_tap(p, y)
+   if not Player.can_fire(p) then return end
+   local rapid, piercing = Timers.active(p.powerups, "rapid_fire"), Timers.active(p.powerups, "piercing")
+   local kind = piercing and "piercing" or rapid and "rapid_fire" or "normal"
+   local volley = Bullet.new_volley()
+   Player.stop_volley(p)
+   shoot(p, y, kind, volley)
+   p.heat = math.min(p.heat + HEAT.per_tap, HEAT.limit)
+   if rapid then
+      p.volley = {kind = kind, shots = volley, left = RAPID_FIRE.shots - 1}
+      p.timers.volley = RAPID_FIRE.interval
+   end
+end
+
+-- The tip of the charging frame, which the ship has just left when a charge is let go.
+local function charging_tip_y(p)
+   return p.y - Sprites.ship_tip(ShipShape.charging_frame(p))
+end
+
+local machine = Fsm.new(
+   "start_entry:pre_entry>pacifist,start_firing:pacifist>moving,hold:moving>charging,"
+   -- letting go of a hold that burned out does nothing
+   .."release:charging|charged>moving,charge_complete:charging>charged,"
+   .."burn:charged>burnout,overheat:moving>burnout,cool:burnout>moving,"
+   .."exit:*>exiting,complete_exit:exiting>pre_entry",
+   {
+      pre_entry = reset,
+      exiting = function(p)
+         Player.stop_volley(p)
+         Audio.stop_charge()
+         p.timers.exit = CONFIG.exit_duration
+      end,
+      pacifist = function(p)
+         p.timers.pacifist = CONFIG.pacifist_duration
+         Audio.music(Waves.is_boss(State.game.wave) and "boss" or "combat")
+      end,
+      moving = function(p, from)
+         Audio.stop_charge()
+         if from == "burnout" then p.heat = 0 end
+         if from == "charging" then
+            p.dir = -p.press_dir
+            fire_tap(p, charging_tip_y(p))
+         elseif from == "charged" then
+            shoot(p, charging_tip_y(p), "charged")
+         end
+         start_acceleration(p, "normal")
+      end,
+      charging = function(p)
+         p.timers.charge = CONFIG.charge_duration
+         Audio.play_charge("charging")
+         start_acceleration(p, "charging")
+      end,
+      charged = function(p)
+         Audio.stop_charge()
+         Audio.play("charge_ready")
+         p.timers.burnout = CONFIG.burnout_duration
+         start_acceleration(p, "normal")
+      end,
+      burnout = function(p)
+         Player.stop_volley(p)
+         p.heat = HEAT.limit -- whatever caused the burnout, the bar counts it down
+         p.timers.cooldown = CONFIG.cooldown_duration
+         Audio.play_charge("burnout")
+         start_acceleration(p, "burnout")
+      end,
+   }
+)
+
+function Player.new()
+   local p = {state = "pre_entry", health = CONFIG.health, size = CONFIG.size}
+   p.powerups = {timers = {}} -- the time left of rapid fire and piercing; src/powerup.lua counts it down
+   reset(p)
+   ShipShape.reset(p)
+   return p
+end
+
+function Player.enter(p)
+   p.timers.entry = CONFIG.entry_duration
+end
+
+function Player.exit(p)
+   machine:send(p, "exit")
+end
+
+function Player.is_vulnerable(p)
+   return not Timers.active(p, "invincible")
+end
+
+-- Whether the ship is on the field, rather than waiting, fading in or fading out.
+function Player.is_on_field(p)
+   return p.state ~= "pre_entry" and p.state ~= "exiting"
+end
+
+-- Whether the player controls the ship.
+function Player.is_in_play(p)
+   return INPUT_STATES[p.state] == true
+end
+
+-- Runs with the button, before the timers, so that shots are whole intervals apart.
+local function continue_volley(p)
+   local volley = p.volley
+   if not volley or Timers.active(p, "volley") then return end
+   shoot(p, tip_y(p), volley.kind, volley.shots)
+   p.timers.volley = RAPID_FIRE.interval
+   volley.left -= 1
+   if volley.left == 0 then Player.stop_volley(p) end
+end
+
+-- Let go before the press became a hold.
+local function quick_tap(p)
+   local y = tip_y(p)
+   p.timers.hold = 0
+   p.dir = -p.press_dir
+   fire_tap(p, y)
+   start_acceleration(p, "normal")
+end
+
+local function read_button(p, held)
+   if not INPUT_STATES[p.state] or held == p.button_held then return end
+   p.button_held = held
+   if held then
+      if p.state ~= "moving" then return end
+      p.press_dir = p.dir
+      p.timers.hold = CONFIG.hold_delay
+   elseif Timers.active(p, "hold") then
+      quick_tap(p)
+   else
+      machine:send(p, "release")
+   end
+   -- after the tap, so that the shot which overheats the cannons still fires
+   if p.heat >= HEAT.limit then machine:send(p, "overheat") end
+end
+
+-- Burnout takes the heat from its limit to nothing in the time it lasts.
+local function cool_down(p, dt)
+   local cooling = p.state == "burnout" and HEAT.limit / CONFIG.cooldown_duration or HEAT.cooling
+   p.heat = math.max(p.heat - cooling * dt, 0)
+end
+
+local function move(p, dt)
+   if not MOVING_STATES[p.state] then return end
+   if Timers.active(p, "accel") then p.vx = (math.abs(p.vx) + p.accel_rate * dt) * p.dir end
+   p.x += p.vx * dt
+end
+
+local function bounce(p)
+   local lo, hi = p.size, Config.FIELD.right - p.size
+   if (p.x > hi and p.vx > 0) or (p.x < lo and p.vx < 0) then
+      p.dir = -p.dir
+      p.vx = math.abs(p.vx) * p.dir
+      p.target_vx = -p.target_vx
+   end
+   p.x = util.clamp(p.x, lo, hi)
+end
+
+local function update_timers(p, dt)
+   Timers.update(p, dt, function(_, name)
+      if name == "accel" then
+         p.vx = p.target_vx
+      elseif TIMER_EVENTS[name] then
+         machine:send(p, TIMER_EVENTS[name])
+      end
+   end)
+end
+
+-- Timers run before the ship moves, so a state's speed lasts exactly as long as
+-- the state does. `dt` is less than one in slow motion; the button is read
+-- all the same, so no press is lost.
+-- `button_samples` are those of src/input.lua.
+function Player.update(p, button_samples, dt)
+   for _, held in ipairs(button_samples) do read_button(p, held) end
+   continue_volley(p)
+   ShipShape.update(p)
+   cool_down(p, dt)
+   update_timers(p, dt)
+   move(p, dt)
+   bounce(p)
+end
+
+local FADE = {
+   gfx.COLOR_DARK_BLUE, gfx.COLOR_DARK_GRAY, gfx.COLOR_INDIGO, gfx.COLOR_LIGHT_GRAY, gfx.COLOR_WHITE,
+}
+
+-- Entry fades in and exit fades out; the ship waits as a dark silhouette.
+local function fade_color(p)
+   local shown = 0
+   if Timers.active(p, "entry") then
+      shown = CONFIG.entry_duration - p.timers.entry
+   elseif Timers.active(p, "exit") then
+      shown = p.timers.exit
+   end
+   return FADE[math.min(#FADE, 1 + shown // (6 / 60))]
+end
+
+local function sheet(p)
+   if p.state == "burnout" and View.blink(4 / 60) then return "burnout" end
+   return not Player.can_fire(p) and "dimmed" or nil
+end
+
+function Player.draw(p)
+   local x, y = View.position(p)
+   if not Player.is_on_field(p) then
+      View.sprite("ship", frame(p), x, y, "silhouette", fade_color(p))
+   elseif Timers.active(p, "flash") then
+      View.sprite("ship", frame(p), x, y, "silhouette", gfx.COLOR_WHITE)
+   elseif Timers.active(p, "invincible") and p.timers.invincible % (8 / 60) <= 2 / 60 then
+      return
+   else
+      View.sprite("ship", frame(p), x, y, sheet(p))
+   end
+end
+
+local function draw_charge(p, x, y)
+   local progress = 1 - (p.timers.charge or 0) / CONFIG.charge_duration
+   local charged = p.state == "charged"
+   local warning = charged and p.timers.burnout <= CONFIG.burnout_warning
+   local converging = warning and gfx.COLOR_RED or charged and gfx.COLOR_WHITE or gfx.COLOR_BLUE
+   for i = 0, 23 do
+      local distance = 16 * (1 - (View.time() * 2 + i * 0.08) % 1)
+      local angle = i / 24 * 2 * math.pi
+      View.dot(x + math.cos(angle) * distance, y + math.sin(angle) * distance, converging)
+   end
+   local hot = warning and View.blink(15 / 60)
+   View.circ_fill(x, y, 6 * progress, hot and gfx.COLOR_RED or gfx.COLOR_BLUE)
+   View.circ_fill(x, y, 3 * progress, hot and gfx.COLOR_PINK or gfx.COLOR_WHITE)
+end
+
+-- Just under the ship, for as long as there is heat.
+local function draw_heat(p, x, y)
+   if p.heat <= 0 or not Player.is_in_play(p) then return end
+   local color = gfx.COLOR_ORANGE
+   if p.state == "burnout" then
+      color = gfx.COLOR_RED
+   elseif p.heat >= HEAT.warning then
+      color = View.blink(8 / 60) and gfx.COLOR_RED or gfx.COLOR_WHITE
+   end
+   local left, top = x - HEAT_BAR.width // 2, y + HEAT_BAR.offset_y
+   View.rect_fill(left, top, HEAT_BAR.width, HEAT_BAR.height, gfx.COLOR_DARK_GRAY)
+   View.rect_fill(left, top, math.ceil(HEAT_BAR.width * p.heat / HEAT.limit), HEAT_BAR.height, color)
+end
+
+function Player.draw_fx(p)
+   local x, y = View.position(p)
+   local tip = tip_y(p, y)
+   draw_heat(p, x, y)
+   if p.state == "charging" or p.state == "charged" then draw_charge(p, x, tip) end
+   if Timers.active(p, "muzzle_flash") then View.circ_fill(x, tip, p.muzzle_flash_size, gfx.COLOR_WHITE) end
+   if p.state == "burnout" then
+      for _ = 1, 6 do
+         local angle, distance = math.random() * 2 * math.pi, math.random() * 12
+         View.dot(x + math.cos(angle) * distance, y + math.sin(angle) * distance, gfx.COLOR_RED, 2)
+      end
+   end
+end
+
+return Player
