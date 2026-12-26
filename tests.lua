@@ -3,8 +3,9 @@
 local Config = require("src.config")
 
 local SUITES = {
-   "clock", "view", "fsm", "field", "waves", "difficulty", "player", "ship_shape", "enemy", "boss", "combat", "powerup",
-   "treasure", "slow_motion", "progression", "vfx",
+   "clock", "view", "fsm", "field", "waves", "difficulty", "player", "ship_shape", "ship_motion", "ship_entry",
+   "enemy", "boss", "combat", "powerup", "treasure", "slow_motion", "progression", "vfx", "stars", "breakup",
+   "wreck", "ship_destruction",
 }
 
 function _config()
@@ -16,26 +17,34 @@ function _config()
 end
 
 function _init()
-   local passed, failed = 0, 0
-   for _, suite in ipairs(SUITES) do
-      local tests = require("tests."..suite.."_test")
-      local names = {}
-      for name in pairs(tests) do names[#names + 1] = name end
-      table.sort(names)
-      for _, name in ipairs(names) do
-         local ok, message = xpcall(tests[name], debug and debug.traceback or tostring)
-         if ok then
-            passed = passed + 1
-         else
-            failed = failed + 1
-            print("FAIL "..suite..": "..name.."\n"..tostring(message))
-         end
-      end
-   end
-   print(string.format("TESTS %s: %d passed, %d failed", failed == 0 and "OK" or "FAILED", passed, failed))
+   Run = {suite = 0, passed = 0, failed = 0}
 end
 
+---@param suite string
+local function run_suite(suite)
+   local tests = require("tests."..suite.."_test")
+   local names = {}
+   for name in pairs(tests) do names[#names + 1] = name end
+   table.sort(names)
+   for _, name in ipairs(names) do
+      local ok, message = xpcall(tests[name], debug and debug.traceback or tostring)
+      if ok then
+         Run.passed += 1
+      else
+         Run.failed += 1
+         print("FAIL "..suite..": "..name.."\n"..tostring(message))
+      end
+   end
+end
+
+---Runs one suite a frame.
 function _update()
+   Run.suite += 1
+   if SUITES[Run.suite] then
+      run_suite(SUITES[Run.suite])
+      return
+   end
+   print(string.format("TESTS %s: %d passed, %d failed", Run.failed == 0 and "OK" or "FAILED", Run.passed, Run.failed))
    neko.quit()
 end
 

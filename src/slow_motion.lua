@@ -33,6 +33,14 @@ function SlowMotion.trigger(game, name)
    game.slow_motions.timers[name] = Config.SLOW_MOTIONS[name].duration
 end
 
+---Takes effect from the next step on, in place of any slow motion still running.
+---@param game table
+---@param name string a key of Config.SLOW_MOTIONS
+function SlowMotion.replace(game, name)
+   game.slow_motions.timers = {}
+   SlowMotion.trigger(game, name)
+end
+
 -- Call first in every step. Where slow motions overlap, the slowest one counts,
 -- so a new one never speeds up what another still holds back.
 function SlowMotion.update(game, dt)

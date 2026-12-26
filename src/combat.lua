@@ -1,6 +1,7 @@
 -- Who can hit whom, and what happens when they do.
 local Config = require("src.config")
 local Audio = require("src.audio")
+local Breakup = require("src.breakup")
 local Bullet = require("src.bullet")
 local Enemy = require("src.enemy")
 local Player = require("src.player")
@@ -10,6 +11,7 @@ local SlowMotion = require("src.slow_motion")
 local Timers = require("src.timers")
 local Vfx = require("src.vfx")
 local View = require("src.view")
+local Wreck = require("src.wreck")
 
 local Combat = {}
 
@@ -78,10 +80,22 @@ local function shatter(e, shards)
    Audio.play("record")
 end
 
+---@param game table
+---@param e table
+local function break_up(game, e)
+   local config = Enemy.config(e)
+   if config.kind == "boss" then
+      Wreck.start(game, e.kind, Enemy.frame(e), e.x, e.y)
+      return
+   end
+   Breakup.start(config.elite and "elite" or "enemy", e.kind, Enemy.frame(e), e.x, e.y)
+end
+
 function Combat.kill_enemy(game, e)
    local config = Enemy.config(e)
    e.dead = true
    Score.reward(game, e.x, e.y, config.score)
+   break_up(game, e)
    if config.kind == "boss" then
       Vfx.particles(20, e.x, e.y, 360, 360, 0.5, gfx.COLOR_WHITE)
       Combat.shockwave(e.x, e.y, SHOCKWAVES.boss_death)
@@ -112,9 +126,8 @@ function Combat.hit_player(game, amount)
    SlowMotion.trigger(game, "player_hit")
    Combat.shockwave(p.x, p.y, SHOCKWAVES.player_hit, {color = gfx.COLOR_RED, spared = {p}})
    if p.health <= 0 then
-      Player.stop_volley(p)
+      Player.destroy(p)
       Vfx.sparks(5, p.x, p.y, 120, 25 / 60)
-      State.next_scene = "game_over"
    end
    return true
 end
@@ -206,7 +219,7 @@ local function count_miss(game, bullet)
 end
 
 local function enemy_bullet_hits(game, bullet)
-   local shield = game.shield
+   local shield = Powerup.raised_shield(game)
    if shield and overlap(bullet, shield) then
       -- the shield takes all of it: nothing goes through or splashes the ship inside
       hit_shield(game, bullet.damage)
@@ -241,23 +254,33 @@ end
 function Combat.update_contacts(game)
    for _, e in ipairs(game.enemies) do
       if not e.dead then
-         local shield = game.shield
+         local shield = Powerup.raised_shield(game)
          if shield and overlap(e, shield) then
             hit_shield(game, Config.ENEMY.contact_damage)
             e.dead = true
          elseif overlap(e, game.player) and Combat.hit_player(game, Config.ENEMY.contact_damage) then
             e.dead = true
          end
-         if e.dead then Vfx.particles(3, e.x, e.y, 180, 180, 8 / 60, gfx.COLOR_WHITE) end
+         if e.dead then
+            break_up(game, e)
+            Vfx.particles(3, e.x, e.y, 180, 180, 8 / 60, gfx.COLOR_WHITE)
+         end
       end
    end
+end
+
+---@param game table
+---@param wave table
+local function grow(game, wave)
+   wave.size += SHOCKWAVES.growth * game.time_scale.effects
+   wave.dead = wave.size >= wave.max_size
 end
 
 -- A shockwave hits each thing it reaches once, friend or foe.
 function Combat.update_shockwaves(game)
    for i = 1, #game.shockwaves do
       local wave = game.shockwaves[i]
-      wave.size += SHOCKWAVES.growth * game.time_scale.effects
+      grow(game, wave)
       local function reaches(target)
          if wave.hit[target] or not overlap(wave, target) then return false end
          wave.hit[target] = true
@@ -270,21 +293,30 @@ function Combat.update_shockwaves(game)
          end
       end
       if not wave.only_enemies then
-         if game.shield and reaches(game.shield) then
+         local shield = Powerup.raised_shield(game)
+         if shield and reaches(shield) then
             wave.hit[game.player] = true -- the shield takes the whole hit
             hit_shield(game, 1)
          end
          if reaches(game.player) then Combat.hit_player(game, 1) end
       end
-      if wave.size >= wave.max_size then
-         wave.dead = true
-         Score.multi_kill(game, wave.kills, wave.x)
-      end
+      if wave.dead then Score.multi_kill(game, wave.kills, wave.x) end
    end
 end
 
+---Lets the shockwaves run out without hitting anything.
+---@param game table
+function Combat.spend_shockwaves(game)
+   for _, wave in ipairs(game.shockwaves) do grow(game, wave) end
+end
+
+---@param game table
 function Combat.draw_shockwaves(game)
-   for _, wave in ipairs(game.shockwaves) do View.circ(wave.x, wave.y, wave.size, wave.color) end
+   for _, wave in ipairs(game.shockwaves) do
+      local alpha = util.lerp(SHOCKWAVES.first_alpha, SHOCKWAVES.last_alpha, wave.size / wave.max_size)
+      View.circ_fill(wave.x, wave.y, wave.size, wave.color, alpha)
+      View.circ(wave.x, wave.y, wave.size, wave.color)
+   end
 end
 
 return Combat

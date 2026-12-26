@@ -1,5 +1,3 @@
--- Wave progression: run_start > combat > transition > combat > ... Beating the
--- boss leads through boss_defeated, a celebration, to the next cycle's first wave.
 local Config = require("src.config")
 local Audio = require("src.audio")
 local Enemy = require("src.enemy")
@@ -9,6 +7,7 @@ local Player = require("src.player")
 local Powerup = require("src.powerup")
 local Score = require("src.score")
 local SlowMotion = require("src.slow_motion")
+local Stars = require("src.stars")
 local Timers = require("src.timers")
 local Vfx = require("src.vfx")
 local Waves = require("src.waves")
@@ -38,32 +37,53 @@ local function pay_wave_bonus(game)
 end
 
 local machine = Fsm.new(
-   "wave_clear:combat>transition,boss_defeated:combat>boss_defeated,"
-   .."start_wave:run_start|transition|boss_defeated>combat",
+   "wave_clear:combat>transition,boss_killed:combat>boss_exploding,boss_defeated:boss_exploding>boss_defeated,"
+   .."start_wave:run_start|transition|boss_defeated>combat,destroy_ship:*>ship_destroyed",
    {
       transition = function(game)
          pay_wave_bonus(game)
          clear_field(game)
          game.timers = {next_wave = Config.TRANSITION_DURATION}
          SlowMotion.trigger(game, "wave_clear")
+         Stars.rush(State.sky)
          Audio.music("wave_clear")
       end,
-      combat = function(game)
+      combat = function(game, from)
+         game.timers = {}
+         if from == "boss_defeated" then Audio.stop_music() end
          game.wave += 1
+         Stars.calm(State.sky)
+         Stars.show_cycle(State.sky, Waves.cycle(game.wave))
          game.wave_time = 0
          game.formation_ready = false
          game.sway_x, game.sway_time = 0, 0
          game.spawn_queue = Waves.parse(Waves.definition(game.wave))
       end,
-      boss_defeated = function(game)
+      boss_exploding = function(game)
          pay_wave_bonus(game)
          clear_field(game)
+         game.timers = {}
+      end,
+      boss_defeated = function(game)
          game.timers = {next_wave = Config.CELEBRATION_DURATION, firework = Config.FIREWORK_INTERVAL}
          Audio.music("victory")
          Vfx.shake(15)
+         Stars.rush(State.sky)
+      end,
+      ship_destroyed = function(game)
+         game.timers = {game_over = Config.SHIP_DESTRUCTION.duration}
+         SlowMotion.replace(game, "ship_destroyed")
+         Score.end_run(game)
+         game.rank = Leaderboard.add(State.records, game.score)
       end,
    }
 )
+
+---Ends the Boss fight, unless its minions or the ship's destruction keep it going.
+---@param game table
+function WaveFsm.celebrate(game)
+   machine:send(game, "boss_defeated")
+end
 
 local function spawn(cell)
    Enemy.spawn(cell.kind, cell.row, cell.col, cell.entry)
@@ -97,6 +117,7 @@ end
 local TIMER_CALLBACKS = {
    combo = Score.break_combo,
    next_wave = function(game) machine:send(game, "start_wave") end,
+   game_over = function() State.next_scene = "game_over" end,
    treasure = function() Enemy.spawn("treasure", 0, 1, "center") end,
    firework = function(game)
       Audio.play("firework")
@@ -121,7 +142,8 @@ end
 local function end_wave(game)
    Score.break_combo(game)
    if Waves.is_boss(game.wave) then
-      machine:send(game, "boss_defeated")
+      machine:send(game, "boss_killed")
+      if not game.wreck then WaveFsm.celebrate(game) end
    else
       Leaderboard.unlock_wave(State.records, game.wave + 1)
       machine:send(game, "wave_clear")
@@ -143,8 +165,11 @@ local function update_combat(game, dt)
    update_timers(game, dt)
 end
 
--- The other states only wait for the next wave.
+---@param game table
+---@param dt number seconds, not slowed by slow motion
 function WaveFsm.update(game, dt)
+   if Player.is_destroyed(game.player) and machine:send(game, "destroy_ship") then return end
+   if game.state == "ship_destroyed" and game.formation_ready then sway(game) end
    if game.state == "combat" then update_combat(game, dt) else update_timers(game, dt) end
 end
 

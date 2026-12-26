@@ -447,9 +447,9 @@ return {
       game.player.health = 1
       local shot = Bullet.spawn(game.player.x, game.player.y, "normal", "enemy")
       step(1)
-      equal(State.next_scene, "game_over")
       equal(shot.dead, true)
-      step(60)
+      step(66)
+      equal(State.next_scene, "game_over")
       equal(#game.bullets, 1)
    end,
 

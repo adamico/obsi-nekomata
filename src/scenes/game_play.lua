@@ -1,4 +1,5 @@
 local Audio = require("src.audio")
+local Breakup = require("src.breakup")
 local Bullet = require("src.bullet")
 local Combat = require("src.combat")
 local Config = require("src.config")
@@ -12,13 +13,57 @@ local Stars = require("src.stars")
 local Vfx = require("src.vfx")
 local View = require("src.view")
 local WaveFsm = require("src.wave_fsm")
+local Waves = require("src.waves")
+local Wreck = require("src.wreck")
 
 local GamePlay = {}
 
-local LISTS = {"bullets", "enemies", "powerups", "shockwaves", "particles", "texts"}
+local LISTS = {
+   "bullets", "enemies", "powerups", "shockwaves", "particles", "texts", "bursts", "flashes", "pieces", "puffs",
+}
 local PANEL_COLOR = gfx.COLOR_BLACK
 
--- `state` belongs to the wave machine (src/wave_fsm.lua).
+---@class LastCombo what the last combo paid, while it shows
+---@field count integer
+---@field bonus integer
+---@field record boolean
+---@field timers {display: number}
+
+---@class Game a run, from the first wave to the ship's destruction
+---@field state string of the wave machine, src/wave_fsm.lua
+---@field timers table<string, number> next_wave, game_over, treasure, firework and combo
+---@field wave integer counted from 1 through all Cycles
+---@field wave_time number seconds of fighting in this wave
+---@field wave_bonus integer? what clearing the last wave paid
+---@field bonus_mult integer?
+---@field spawn_queue table[] cells from Waves.parse whose Enemies are still to come
+---@field formation_ready boolean
+---@field sway_x number
+---@field sway_time number
+---@field score integer
+---@field combo integer
+---@field best_combo integer
+---@field last_combo LastCombo?
+---@field rank integer? the run's place in the high scores, once the ship is destroyed
+---@field player Ship
+---@field shield table?
+---@field wreck Wreck?
+---@field shake Shake?
+---@field slow_motions {timers: table<string, number>} by name in Config.SLOW_MOTIONS
+---@field time_scale table<string, number> seconds that pass in this step, by name in Config.TIME_GROUPS
+---@field bullets table[]
+---@field enemies Enemy[]
+---@field powerups table[]
+---@field shockwaves table[]
+---@field particles table[]
+---@field texts table[]
+---@field bursts Burst[]
+---@field flashes SpriteFlash[]
+---@field pieces Piece[]
+---@field puffs Puff[]
+
+---@param first_wave integer
+---@return Game
 local function new_game(first_wave)
    local game = {
       state = "run_start",
@@ -59,21 +104,31 @@ end
 
 function GamePlay.enter()
    State.game = new_game(State.selected_wave)
+   Stars.rush(State.sky)
+   Stars.show_cycle(State.sky, Waves.cycle(State.selected_wave))
    Audio.music("get_ready")
 end
 
 function GamePlay.update(dt)
    local game = State.game
+   Stars.update(State.sky, dt)
    remember_places(game)
    SlowMotion.update(game, dt)
    Player.update(game.player, State.input.samples, game.time_scale.ship)
    Powerup.update_active(game)
    Bullet.move(game)
    Enemy.update(game)
-   Combat.update_bullets(game)
-   Powerup.update(game)
-   Combat.update_shockwaves(game)
-   Combat.update_contacts(game)
+   Breakup.update(game, dt)
+   Wreck.update(game, WaveFsm.celebrate)
+   if Player.is_destroyed(game.player) then
+      Powerup.update(game)
+      Combat.spend_shockwaves(game)
+   else
+      Combat.update_bullets(game)
+      Powerup.update(game)
+      Combat.update_shockwaves(game)
+      Combat.update_contacts(game)
+   end
    Vfx.update(game, dt)
    Score.update(game, dt)
    WaveFsm.update(game, dt)
@@ -82,21 +137,26 @@ end
 
 function GamePlay.draw()
    local game = State.game
-   View.clear(PANEL_COLOR)
-   View.rect_fill(0, 0, Config.FIELD.width, Config.FIELD.height, gfx.COLOR_DARK_BLUE)
+   Stars.draw_backdrop()
    if game.shake then View.offset(game.shake.x, game.shake.y) end
-   Stars.draw()
+   Stars.draw(State.sky)
    Vfx.draw_particles(game)
+   Wreck.draw(game)
+   Vfx.draw_bursts(game)
+   Breakup.draw(game)
+   Bullet.draw_light(game)
    Powerup.draw_shield(game)
    Player.draw_fx(game.player)
    Enemy.draw(game)
+   Vfx.draw_smoke(game)
    Player.draw(game.player)
    Powerup.draw(game)
    Bullet.draw(game)
    Vfx.draw_texts(game)
    Combat.draw_shockwaves(game)
    View.begin()
-   View.margins(PANEL_COLOR, gfx.COLOR_INDIGO)
+   View.margins(PANEL_COLOR)
+   Stars.draw_border(State.sky)
    Hud.draw(game)
 end
 

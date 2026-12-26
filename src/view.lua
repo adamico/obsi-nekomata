@@ -6,7 +6,7 @@ local Sprites = require("src.sprites")
 
 local View = {}
 
-local SCREEN, FIELD = Config.SCREEN, Config.FIELD
+local SCREEN, FIELD, GLOW = Config.SCREEN, Config.FIELD, Config.GLOW
 local LEFT, TOP = (SCREEN.width - FIELD.width) // 2, (SCREEN.height - FIELD.height) // 2
 local LINE_HEIGHT = 16
 local FONT_HEIGHT = 12
@@ -17,6 +17,9 @@ local FRAME_WIDTH = 2 -- just outside the field
 -- fills them.
 View.LEFT_PANEL = {x = -LEFT, y = -TOP, w = LEFT, h = SCREEN.height}
 View.RIGHT_PANEL = {x = FIELD.width, y = -TOP, w = LEFT, h = SCREEN.height}
+
+---@type {x: integer, y: integer, w: integer, h: integer} the whole screen, in field coordinates
+View.SCREEN = {x = -LEFT, y = -TOP, w = SCREEN.width, h = SCREEN.height}
 
 local MARGINS = {
    View.LEFT_PANEL,
@@ -42,15 +45,22 @@ function View.clear(color)
    gfx.clear(color)
 end
 
--- Covers everything around the field and frames it. Draw it after the field, so
--- that whatever crosses the edge disappears behind it.
-function View.margins(color, frame_color)
+---Covers everything around the field. Call it after drawing the field.
+---@param color integer
+function View.margins(color)
    for _, m in ipairs(MARGINS) do gfx.rect_fill(m.x, m.y, m.w, m.h, color) end
-   local w, h = FIELD.width + 2 * FRAME_WIDTH, FIELD.height + 2 * FRAME_WIDTH
-   gfx.rect_fill(-FRAME_WIDTH, -FRAME_WIDTH, w, FRAME_WIDTH, frame_color)
-   gfx.rect_fill(-FRAME_WIDTH, FIELD.height, w, FRAME_WIDTH, frame_color)
-   gfx.rect_fill(-FRAME_WIDTH, -FRAME_WIDTH, FRAME_WIDTH, h, frame_color)
-   gfx.rect_fill(FIELD.width, -FRAME_WIDTH, FRAME_WIDTH, h, frame_color)
+end
+
+---Draws the field's border, just outside it.
+---@param color integer
+---@param alpha number? from 0, invisible, to 1, the default
+function View.border(color, alpha)
+   local w = FIELD.width + 2 * FRAME_WIDTH
+   alpha = alpha or 1
+   gfx.rect_fill(-FRAME_WIDTH, -FRAME_WIDTH, w, FRAME_WIDTH, color, alpha)
+   gfx.rect_fill(-FRAME_WIDTH, FIELD.height, w, FRAME_WIDTH, color, alpha)
+   gfx.rect_fill(-FRAME_WIDTH, 0, FRAME_WIDTH, FIELD.height, color, alpha)
+   gfx.rect_fill(FIELD.width, 0, FRAME_WIDTH, FIELD.height, color, alpha)
 end
 
 local function px(v)
@@ -80,56 +90,155 @@ function View.time()
    return State.time + State.step_progress * Clock.STEP
 end
 
+---@param reach number
+---@return number offset between -reach and reach that swings with time
+function View.swing(reach)
+   return math.sin(View.time() * Config.BOB_SPEED) * reach
+end
+
+---@param thing table
+---@param glow BobbingGlow
+---@return number x
+---@return number y
+function View.bobbing_position(thing, glow)
+   local x, y = View.position(thing)
+   return x, y + View.swing(glow.bob)
+end
+
+---@param thing table
+---@param glow BobbingGlow
+---@param color integer
+function View.bobbing_glow(thing, glow, color)
+   local x, y = View.bobbing_position(thing, glow)
+   View.glow(x, y, glow.radius + View.swing(glow.pulse), color, glow.alpha)
+end
+
 -- A square of `size` pixels, one by default.
-function View.dot(x, y, color, size)
-   gfx.rect_fill(px(x), px(y), size or 1, size or 1, color)
+---@param x number
+---@param y number
+---@param color integer
+---@param size integer?
+---@param alpha number? from 0, invisible, to 1, the default
+function View.dot(x, y, color, size, alpha)
+   gfx.rect_fill(px(x), px(y), size or 1, size or 1, color, alpha or 1)
 end
 
-function View.rect_fill(x, y, w, h, color)
-   gfx.rect_fill(px(x), px(y), px(w), px(h), color)
+---@param x number
+---@param y number
+---@param w number
+---@param h number
+---@param color integer
+---@param alpha number? from 0, invisible, to 1, the default
+function View.rect_fill(x, y, w, h, color, alpha)
+   gfx.rect_fill(px(x), px(y), px(w), px(h), color, alpha or 1)
 end
 
-function View.circ(x, y, r, color)
-   gfx.circ_ex(px(x), px(y), r, 2, color)
+---@param x number
+---@param y number
+---@param r number
+---@param color integer
+---@param alpha number? from 0, invisible, to 1, the default
+function View.circ(x, y, r, color, alpha)
+   gfx.circ_ex(px(x), px(y), r, 2, color, alpha or 1)
 end
 
-function View.circ_fill(x, y, r, color)
-   gfx.circ_fill(px(x), px(y), r, color)
+---@param x number
+---@param y number
+---@param r number
+---@param color integer
+---@param alpha number? from 0, invisible, to 1, the default
+function View.circ_fill(x, y, r, color, alpha)
+   gfx.circ_fill(px(x), px(y), r, color, alpha or 1)
+end
+
+---@param x number
+---@param y number
+---@param r number radius of the widest circle
+---@param color integer
+---@param alpha number from 0, invisible, to 1
+function View.glow(x, y, r, color, alpha)
+   local circles = GLOW.circles
+   for i = circles, 1, -1 do View.circ_fill(x, y, r * i / circles, color, alpha * GLOW.strength / circles) end
 end
 
 -- Draws a frame, counted from 0, of a sprite in src/sprites.lua over the
 -- hitbox centred on x, y. `sheet` names a recolored copy of the sprite sheet in
 -- images/, and `tint` a palette color to multiply it by.
-function View.sprite(name, frame, x, y, sheet, tint)
+---@param name string
+---@param frame integer
+---@param x number
+---@param y number
+---@param sheet string?
+---@param tint integer?
+---@param alpha number? from 0, invisible, to 1, the default
+---@param lean integer? how many pixels to shift the part above y to the right, 0 by default
+function View.sprite(name, frame, x, y, sheet, tint, alpha, lean)
    local sx, sy, w, h = Sprites.frame(name, frame)
    local anchor_x, anchor_y = Sprites.anchor(name)
    local dx, dy = px(x) - anchor_x, px(y) - anchor_y
-   tint = tint or gfx.COLOR_TRUE_WHITE
-   if sheet then
-      gfx.img_sspr_ex(sheet, sx, sy, w, h, dx, dy, w, h, false, false, 0, tint, 1)
+   tint, alpha = tint or gfx.COLOR_TRUE_WHITE, alpha or 1
+   local function draw_rows(first, count, shift)
+      local from_y, to_x, to_y = sy + first, dx + shift, dy + first
+      if sheet then
+         gfx.img_sspr_ex(sheet, sx, from_y, w, count, to_x, to_y, w, count, false, false, 0, tint, alpha)
+      else
+         gfx.sspr_ex(sx, from_y, w, count, to_x, to_y, w, count, false, false, 0, tint, alpha)
+      end
+   end
+   if lean and lean ~= 0 then
+      draw_rows(0, anchor_y, lean)
+      draw_rows(anchor_y, h - anchor_y, 0)
    else
-      gfx.sspr_ex(sx, sy, w, h, dx, dy, w, h, false, false, 0, tint, 1)
+      draw_rows(0, h, 0)
    end
 end
 
-function View.image_center(name, y)
-   local w, h = gfx.img_size(name)
-   if not w then return end
-   gfx.img_sspr(name, 0, 0, w, h, (FIELD.width - w) // 2, px(y))
+---Draws a rectangle of the sprite sheet.
+---@param sx integer its top left on the sheet
+---@param sy integer
+---@param w integer
+---@param h integer
+---@param x number where its centre goes
+---@param y number
+---@param turn number radians around its centre
+---@param alpha number? from 0, invisible, to 1, the default
+function View.sprite_part(sx, sy, w, h, x, y, turn, alpha)
+   gfx.sspr_ex(
+      sx, sy, w, h, px(x - w / 2), px(y - h / 2), w, h, false, false, turn, gfx.COLOR_TRUE_WHITE, alpha or 1
+   )
 end
 
-function View.text(text, x, y, color)
-   gfx.text(text, px(x), px(y), color)
+---@param name string
+---@param y number
+---@param alpha number? from 0, invisible, to 1, the default
+function View.image_center(name, y, alpha)
+   local w, h = gfx.img_size(name)
+   if not w then return end
+   gfx.img_sspr(name, 0, 0, w, h, (FIELD.width - w) // 2, px(y), alpha or 1)
+end
+
+---@param text string
+---@param x number
+---@param y number
+---@param color integer
+---@param alpha number? from 0, invisible, to 1, the default
+function View.text(text, x, y, color, alpha)
+   gfx.text(text, px(x), px(y), color, alpha or 1)
 end
 
 function View.text_width(text)
    return neko.measure_text(text)
 end
 
-function View.text_center(text, y, color, scale)
+---@param text string
+---@param y number
+---@param color integer
+---@param scale number?
+---@param alpha number? from 0, invisible, to 1, the default
+function View.text_center(text, y, color, scale, alpha)
    scale = scale or 1
    local w = neko.measure_text(text, scale)
-   gfx.text_ex(text, (FIELD.width - w) // 2, px(y), scale, 0, color, 1, 0)
+   gfx.text_ex(text, (FIELD.width - w) // 2, px(y), scale, 0, color, alpha or 1, 0)
 end
 
 -- Centres a line made of {text, color} parts.
@@ -167,8 +276,11 @@ end
 
 -- True for the first half of every period, in seconds. Steps of 1/60 don't add up
 -- exactly, so a time just short of a new period counts as in it.
-function View.blink(period)
-   return (State.time + 1e-6) % period < period / 2
+---@param period number seconds
+---@param time number? the game's time by default
+---@return boolean
+function View.blink(period, time)
+   return ((time or State.time) + 1e-6) % period < period / 2
 end
 
 return View

@@ -72,12 +72,13 @@ end
 
 function Powerup.update(game)
    local player, dt = game.player, game.time_scale.effects
+   local collectable = not Player.is_destroyed(player)
    for _, p in ipairs(game.powerups) do
       p.x += p.vx * dt
       p.y += p.vy * dt
       Timers.update(p, dt, start_falling)
-      pull_towards(p, player)
-      if util.vec_dist(p, player) <= p.size + player.size then
+      if collectable then pull_towards(p, player) end
+      if collectable and util.vec_dist(p, player) <= p.size + player.size then
          Powerup.collect(game, p)
       elseif p.y > Config.FIELD.bottom + DROP.lost_below then
          p.dead = true
@@ -99,18 +100,28 @@ function Powerup.update_active(game)
 end
 
 function Powerup.draw(game)
+   local glow = Config.BOBBING_GLOWS.powerup
+   for _, p in ipairs(game.powerups) do View.bobbing_glow(p, glow, gfx.COLOR_WHITE) end
    for _, p in ipairs(game.powerups) do
-      local x, y = View.position(p)
+      local x, y = View.bobbing_position(p, glow)
       local flash = p.near and View.blink(8 / 60)
       View.sprite(p.kind, 0, x, y, flash and "silhouette" or nil, flash and gfx.COLOR_WHITE or nil)
    end
 end
 
+---@param game table
+---@return table? shield while the ship is on the field, where it shows and can be hit
+function Powerup.raised_shield(game)
+   return Player.is_on_field(game.player) and game.shield or nil
+end
+
+---@param game table
 function Powerup.draw_shield(game)
-   local shield = game.shield
-   if not shield or not Player.is_on_field(game.player) then return end
+   local shield = Powerup.raised_shield(game)
+   if not shield then return end
    if shield.timers.duration < 1 and View.blink(12 / 60) then return end
    local x, y = View.position(shield)
+   View.circ_fill(x, y, shield.size, gfx.COLOR_GREEN, Config.POWERUPS.shield.alpha)
    View.circ(x, y, shield.size, gfx.COLOR_GREEN)
 end
 
