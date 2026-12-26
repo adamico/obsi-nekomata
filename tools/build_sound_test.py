@@ -57,18 +57,26 @@ def replace_once(text, old, new):
 
 
 def single_file(archive):
-    """The exported page with its files inside it. Browsers can't fetch them from disk."""
+    """The exported page with its files inside it. Browsers can't fetch them from disk.
+
+    touch.js turns touches into mouse presses that last long enough for the engine to see:
+    it reads the button once per drawn frame, and misses a tap that ends within one.
+    """
     with zipfile.ZipFile(archive) as files:
         page = files.read("index.html").decode()
         script = files.read("nekomata.js").decode()
         wasm = base64.b64encode(files.read("nekomata.wasm")).decode()
         bundle = base64.b64encode(files.read("game.neko")).decode()
+    touch = (PAGE / "touch.js").read_text()
     embedded = f"""<script>
+{touch}    </script>
+    <script>
       const decode = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
       window.fetch = async () => new Response(decode("{bundle}"));
     </script>
     <div id="overlay\""""
     page = replace_once(page, '<div id="overlay"', embedded)
+    page = replace_once(page, "<title>", '<meta name="viewport" content="width=device-width, initial-scale=1" />\n    <title>')
     return replace_once(
         page,
         '<script src="nekomata.js"></script>',

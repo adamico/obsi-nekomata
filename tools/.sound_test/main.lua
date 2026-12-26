@@ -1,10 +1,10 @@
 local Page = require("page")
 
-local COLUMNS = 4
+local COLUMNS = 2
 local MARGIN, GAP = 8, 4
-local BUTTON_WIDTH, BUTTON_HEIGHT = 153, 20
-local TITLE_HEIGHT = 24
-local WIDTH, MIN_HEIGHT = 640, 360
+local BUTTON_WIDTH, BUTTON_HEIGHT = 128, 26
+local TITLE_HEIGHT = BUTTON_HEIGHT + GAP
+local WIDTH, MIN_HEIGHT = 2 * MARGIN + COLUMNS * BUTTON_WIDTH + (COLUMNS - 1) * GAP, 360
 local STOP = {label = "stop", x = WIDTH - MARGIN - BUTTON_WIDTH, y = MARGIN, color = gfx.COLOR_RED}
 local TITLES = {song = "SONGS AND JINGLES", music = "RECORDED MUSIC", sound = "SOUND EFFECTS"}
 local COLORS = {song = gfx.COLOR_DARK_PURPLE, music = gfx.COLOR_DARK_BLUE, sound = gfx.COLOR_DARK_GREEN}
@@ -50,7 +50,7 @@ local function draw_button(place, is_lit)
    local fill = is_lit and gfx.COLOR_ORANGE or place.color
    gfx.rect_fill(place.x, place.y, BUTTON_WIDTH, BUTTON_HEIGHT, fill)
    if is_pointed_at(place) then gfx.rect(place.x, place.y, BUTTON_WIDTH, BUTTON_HEIGHT, gfx.COLOR_WHITE) end
-   gfx.text(place.label, place.x + 6, place.y + 4, is_lit and gfx.COLOR_BLACK or gfx.COLOR_WHITE)
+   gfx.text(place.label, place.x + 6, place.y + 7, is_lit and gfx.COLOR_BLACK or gfx.COLOR_WHITE)
 end
 
 function _config()
@@ -79,7 +79,7 @@ end
 
 function _draw()
    gfx.clear(gfx.COLOR_BLACK)
-   for _, title in ipairs(State.layout.titles) do gfx.text(title.text, MARGIN, title.y + 2, gfx.COLOR_LIGHT_GRAY) end
+   for _, title in ipairs(State.layout.titles) do gfx.text(title.text, MARGIN, title.y + 7, gfx.COLOR_LIGHT_GRAY) end
    for _, place in ipairs(State.layout.buttons) do
       draw_button(place, Page.is_playing(State.page, place.button))
    end
