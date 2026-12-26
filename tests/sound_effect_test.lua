@@ -1,8 +1,10 @@
 local Audio = require("src.audio")
 local Bullet = require("src.bullet")
 local Combat = require("src.combat")
+local Config = require("src.config")
 local Enemy = require("src.enemy")
 local H = require("tests.helper")
+local Player = require("src.player")
 local Powerup = require("src.powerup")
 local SlowMotion = require("src.slow_motion")
 local equal, near = H.equal, H.near
@@ -72,6 +74,42 @@ local FIELD_SOUNDS = {
    end,
 }
 
+---@param instrument table
+---@return table[]
+local function parts_of(instrument)
+   return instrument.parts or {instrument}
+end
+
+---@param envelope table a modulator that rises and then holds
+---@param seconds number since the sound started
+---@return number share of its amount, from 0 to 1
+local function rise(envelope, seconds)
+   return envelope.attack == 0 and 1 or util.clamp(seconds * 1000 / envelope.attack, 0, 1)
+end
+
+---@param instrument table
+---@param part table
+---@param seconds number since the sound started
+---@return number pitch in semitones above A4
+local function pitch_at(instrument, part, seconds)
+   local semitones = 12 * math.log(instrument.freq / 440, 2) + (part.transpose or 0)
+   for _, mod in ipairs(part.mods) do
+      if mod.dest == synth.PITCH and mod.shape then
+         semitones = semitones + mod.amount * rise(mod, seconds)
+      end
+   end
+   return semitones
+end
+
+---@param part table
+---@return number seconds until its level starts to fall
+local function full_level_duration(part)
+   for _, mod in ipairs(part.mods) do
+      if mod.dest == synth.LEVEL and mod.shape == synth.AHD then return (mod.attack + mod.hold) / 1000 end
+   end
+   error("no level envelope")
+end
+
 return {
    ["a hit and a kill come from where the enemy is"] = function()
       near(pan_of("hit", shot_at(80, 2)), -0.25, "hit halfway to the left")
@@ -116,6 +154,54 @@ return {
       H.step(61)
       H.step(1, true)
       near(pan_of("shot", on_the_left(1, false)), -0.25, "shot")
+   end,
+
+   ["the ship's sounds are made by the synth"] = function()
+      local names = {
+         "charging", "charge_ready", "charged_shot", "rapid_shot", "pierce_shot", "burnout", "player_hit",
+      }
+      for _, name in ipairs(names) do
+         for _, part in ipairs(parts_of(require("instruments."..name))) do
+            equal(part.sample, nil, name.."'s recording")
+         end
+      end
+   end,
+
+   ["the Charge rises to the F of its Cue, and reaches it as the Charge completes"] = function()
+      local F5 = 8
+      local charging, cue = require("instruments.charging"), require("instruments.charge_ready")
+      local duration = Config.PLAYER.charge_duration
+      for _, part in ipairs(parts_of(charging)) do
+         local last = pitch_at(charging, part, duration)
+         near(last % 12, F5 % 12, "the note at the end")
+         assert(pitch_at(charging, part, duration - 0.1) < last - 0.5, "still rising just before")
+         near(pitch_at(charging, part, duration + 1), last, "the note after that")
+         assert(full_level_duration(part) > duration, "loud until the end")
+      end
+      near(pitch_at(charging, parts_of(charging)[1], duration), F5, "the last note")
+      near(pitch_at(cue, parts_of(cue)[1], 0), F5, "the Cue's note")
+   end,
+
+   ["the Charge sounds until the Cue takes over"] = function()
+      H.new_game()
+      equal(#H.record_sounds(function() H.step(8, true) end), 0, "sounds before the Hold")
+      H.step(1, true)
+      local steps = math.floor(Config.PLAYER.charge_duration * 60 + 0.5)
+      equal(#H.record_sounds(function() H.step(steps - 1, true) end), 0, "sounds while charging")
+      local calls = H.record_sounds(function() H.step(1, true) end)
+      equal(calls[1].call, "synth.stop")
+      equal(calls[2].name, "charge_ready")
+   end,
+
+   ["leaving play stops the Charge"] = function()
+      for _, leave in ipairs({"exit", "destroy"}) do
+         local game = H.new_game()
+         local calls = H.record_sounds(function()
+            H.step(30, true)
+            Player[leave](game.player)
+         end)
+         equal(H.count_calls(calls, "synth.stop", "charging"), 1, leave)
+      end
    end,
 
    ["a sound from outside the field stays at the limit"] = function()
