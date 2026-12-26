@@ -100,7 +100,7 @@ function Powerup.update_active(game)
 end
 
 function Powerup.draw(game)
-   local glow = Config.PRIZE_GLOWS.powerup
+   local glow = Config.BOBBING_GLOWS.powerup
    for _, p in ipairs(game.powerups) do View.bobbing_glow(p, glow, gfx.COLOR_WHITE) end
    for _, p in ipairs(game.powerups) do
       local x, y = View.bobbing_position(p, glow)

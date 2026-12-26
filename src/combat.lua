@@ -269,11 +269,18 @@ function Combat.update_contacts(game)
    end
 end
 
+---@param game table
+---@param wave table
+local function grow(game, wave)
+   wave.size += SHOCKWAVES.growth * game.time_scale.effects
+   wave.dead = wave.size >= wave.max_size
+end
+
 -- A shockwave hits each thing it reaches once, friend or foe.
 function Combat.update_shockwaves(game)
    for i = 1, #game.shockwaves do
       local wave = game.shockwaves[i]
-      wave.size += SHOCKWAVES.growth * game.time_scale.effects
+      grow(game, wave)
       local function reaches(target)
          if wave.hit[target] or not overlap(wave, target) then return false end
          wave.hit[target] = true
@@ -293,20 +300,14 @@ function Combat.update_shockwaves(game)
          end
          if reaches(game.player) then Combat.hit_player(game, 1) end
       end
-      if wave.size >= wave.max_size then
-         wave.dead = true
-         Score.multi_kill(game, wave.kills, wave.x)
-      end
+      if wave.dead then Score.multi_kill(game, wave.kills, wave.x) end
    end
 end
 
 ---Lets the shockwaves run out without hitting anything.
 ---@param game table
 function Combat.spend_shockwaves(game)
-   for _, wave in ipairs(game.shockwaves) do
-      wave.size += SHOCKWAVES.growth * game.time_scale.effects
-      wave.dead = wave.size >= wave.max_size
-   end
+   for _, wave in ipairs(game.shockwaves) do grow(game, wave) end
 end
 
 ---@param game table

@@ -80,7 +80,7 @@ function GamePlay.update(dt)
    Enemy.update(game)
    Breakup.update(game, dt)
    Wreck.update(game)
-   if game.state == "ship_destroyed" then
+   if Player.is_destroyed(game.player) then
       Powerup.update(game)
       Combat.spend_shockwaves(game)
    else

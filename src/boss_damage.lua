@@ -1,4 +1,5 @@
 local Config = require("src.config")
+local Random = require("src.random")
 local Timers = require("src.timers")
 local Vfx = require("src.vfx")
 local View = require("src.view")
@@ -24,8 +25,8 @@ local function smoke(boss, stage)
    if not interval or Timers.active(boss, "smoke") then return end
    boss.timers.smoke = interval
    local color = math.random() < stage.orange_share and gfx.COLOR_ORANGE or gfx.COLOR_LIGHT_GRAY
-   local x = boss.x + (math.random() * 2 - 1) * SMOKE.reach_x
-   local y = boss.y + (math.random() * 2 - 1) * SMOKE.reach_y
+   local x = boss.x + Random.spread(SMOKE.reach_x)
+   local y = boss.y + Random.spread(SMOKE.reach_y)
    Vfx.smoke(x, y, color)
 end
 

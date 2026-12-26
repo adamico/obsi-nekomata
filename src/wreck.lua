@@ -1,5 +1,6 @@
 local Breakup = require("src.breakup")
 local Config = require("src.config")
+local Random = require("src.random")
 local Timers = require("src.timers")
 local Vfx = require("src.vfx")
 local View = require("src.view")
@@ -18,8 +19,8 @@ local EXPLOSION = CONFIG.explosion
 
 ---@param wreck Wreck
 local function explode(wreck)
-   local x = wreck.x + (math.random() * 2 - 1) * EXPLOSION.reach
-   local y = wreck.y + (math.random() * 2 - 1) * EXPLOSION.reach
+   local x = wreck.x + Random.spread(EXPLOSION.reach)
+   local y = wreck.y + Random.spread(EXPLOSION.reach)
    local radius = util.lerp(EXPLOSION.min_radius, EXPLOSION.max_radius, math.random())
    local color = math.random(2) == 1 and gfx.COLOR_YELLOW or gfx.COLOR_ORANGE
    Vfx.burst(x, y, radius, EXPLOSION.duration, color)
@@ -40,9 +41,7 @@ end
 local function burst(wreck)
    State.game.wreck = nil
    Breakup.start("boss", wreck.sprite, wreck.frame, wreck.x, wreck.y)
-   local outer, inner = CONFIG.outer_burst, CONFIG.inner_burst
-   Vfx.burst(wreck.x, wreck.y, outer.radius, outer.duration, gfx.COLOR_WHITE)
-   Vfx.burst(wreck.x, wreck.y, inner.radius, inner.duration, gfx.COLOR_YELLOW)
+   Vfx.double_burst(wreck.x, wreck.y, CONFIG, gfx.COLOR_YELLOW)
    Vfx.shake(CONFIG.shake)
 end
 

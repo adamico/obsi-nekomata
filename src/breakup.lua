@@ -1,4 +1,5 @@
 local Config = require("src.config")
+local Random = require("src.random")
 local Sprites = require("src.sprites")
 local Timers = require("src.timers")
 local View = require("src.view")
@@ -6,6 +7,7 @@ local View = require("src.view")
 local Breakup = {}
 
 local PIECES = Config.PIECES
+local spread = Random.spread
 
 ---@class SpriteFlash a sprite filled with white, just before it breaks up
 ---@field kind string a name in Config.BREAKUPS
@@ -30,12 +32,6 @@ local PIECES = Config.PIECES
 ---@field spin number radians per second
 ---@field timers {life: number}
 ---@field dead boolean?
-
----@param amount number
----@return number
-local function spread(amount)
-   return (math.random() * 2 - 1) * amount
-end
 
 ---@param broken SpriteFlash
 local function cut(broken)

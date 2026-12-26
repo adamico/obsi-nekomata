@@ -24,7 +24,6 @@ local SPEEDS = Config.SPEEDS
 local HEAT = Config.HEAT
 local FLAME = Config.FLAME
 local ARRIVAL = Config.ARRIVAL
-local DESTRUCTION = Config.SHIP_DESTRUCTION
 local RAPID_FIRE = Config.POWERUPS.rapid_fire
 
 -- From the ship's centre up to the top of the bar, clear of the shield.
@@ -76,6 +75,7 @@ local function reset(p)
    p.button_held = false
    p.heat = 0
    p.timers = {}
+   p.recoil_size = 0
    Player.stop_volley(p)
 end
 
@@ -202,9 +202,7 @@ end
 ---@param p table
 function Player.destroy(p)
    Breakup.start("ship", "ship", frame(p), p.x, p.y)
-   local outer, inner = DESTRUCTION.outer_burst, DESTRUCTION.inner_burst
-   Vfx.burst(p.x, p.y, outer.radius, outer.duration, gfx.COLOR_WHITE)
-   Vfx.burst(p.x, p.y, inner.radius, inner.duration, gfx.COLOR_RED)
+   Vfx.double_burst(p.x, p.y, Config.SHIP_DESTRUCTION, gfx.COLOR_RED)
    machine:send(p, "destroy")
 end
 
@@ -357,7 +355,7 @@ local function draw_flame(p, x, y)
       local left = 1 - row / length
       local half = math.min(FLAME.half_width, math.floor(FLAME.taper * left + 0.5))
       local row_y = y + FLAME.root_y + row
-      local alpha = FLAME.last_alpha + (FLAME.first_alpha - FLAME.last_alpha) * left
+      local alpha = util.lerp(FLAME.last_alpha, FLAME.first_alpha, left)
       View.rect_fill(x - half, row_y, 2 * half + 1, 1, colors.outer, alpha)
       if left > 1 - FLAME.core_share then
          local core = half // 2
