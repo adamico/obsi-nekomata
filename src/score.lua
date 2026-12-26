@@ -21,7 +21,7 @@ function Score.break_combo(game)
       local record = game.combo > game.best_combo
       if record then
          game.best_combo = game.combo
-         Audio.play("record")
+         Audio.play("best_combo")
       end
       local bonus = (record and POINTS.record_payout or POINTS.combo_payout) * game.combo
       game.score += bonus

@@ -435,11 +435,11 @@ Config.ENEMIES = {
    },
    a = {
       kind = "absorber", health = 1, size = 8, score = 256, drop = 0.15, sway = true,
-      max_stored = 3, spit_delay = 1.5, spit_interval = 0.25, burst_sound = "record",
+      max_stored = 3, spit_delay = 1.5, spit_interval = 0.25,
    },
    A = {
       kind = "absorber", elite = true, health = 2, size = 10, score = 512, drop = 0.3, sway = true,
-      max_stored = 5, spit_delay = 1, spit_interval = 0.2, burst_sound = "charged_shot", shards = 8,
+      max_stored = 5, spit_delay = 1, spit_interval = 0.2, shards = 8,
    },
    -- these two patrol, turning `patrol_margin` before the field's edges
    treasure = {

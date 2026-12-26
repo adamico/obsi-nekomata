@@ -77,7 +77,7 @@ local function shatter(e, shards)
       shard.volley = nil -- nobody aimed it: only its hits count for the combo
       shard.vx, shard.vy = math.cos(angle) * speed, math.sin(angle) * speed
    end
-   Audio.play("record", e.x)
+   Audio.play("elite_absorber_burst", e.x)
 end
 
 ---@param game table
@@ -165,7 +165,7 @@ local function absorb(game, e, bullet)
    -- one bullet too many: it bursts, whatever health it had left
    Combat.kill_enemy(game, e)
    Combat.shockwave(e.x, e.y, SHOCKWAVES.absorber_burst)
-   Audio.play(Enemy.config(e).burst_sound, e.x)
+   if not Enemy.config(e).shards then Audio.play("absorber_burst", e.x) end
 end
 
 local function hit_foe(game, e, bullet)
