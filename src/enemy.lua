@@ -130,8 +130,18 @@ local function free_minion_cell(enemies)
    return free[1] and free[math.random(#free)]
 end
 
+---@param e Enemy
+---@param y number the height the shot starts from
+---@return table bullet
+local function shoot_from(e, y)
+   Audio.play("enemy_shot", e.x)
+   return Bullet.spawn_enemy_shot(e.x, y)
+end
+
+---@param e Enemy
+---@return table bullet
 local function shoot(e)
-   return Bullet.spawn_enemy_shot(e.x, e.y)
+   return shoot_from(e, e.y)
 end
 
 local function shoot_aimed(e, game)
@@ -193,6 +203,7 @@ local machine = Fsm.new(
          local speed = Enemy.config(e).speed
          if speed then e.vx = speed * (math.random(2) == 1 and -1 or 1) end
       end,
+      diving = function(e) Audio.play("dive", e.x) end,
    }
 )
 
@@ -217,6 +228,7 @@ local function warn(e, action, dt)
    if Timers.active(e, "warning") then return true end
    if not action.chance or math.random() < Difficulty.current(action.chance) * dt * 60 then
       e.timers.warning = SHARED.warning_duration
+      Audio.play("attack_warning", e.x)
    end
    return true
 end
@@ -273,8 +285,7 @@ local STATES = {
 -- An absorber that has been left alone for a while spits everything back.
 local function spit(e, game)
    if Player.is_destroyed(game.player) or e.stored < 1 or Timers.active(e, "spit") then return end
-   Bullet.spawn_enemy_shot(e.x, e.y + e.size + 2)
-   Audio.play("shot", e.x)
+   shoot_from(e, e.y + e.size + 2)
    e.stored -= 1
    e.spitting = e.stored > 0
    e.timers.spit = Enemy.config(e).spit_interval

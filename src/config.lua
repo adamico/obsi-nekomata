@@ -336,7 +336,14 @@ Config.BOSS_SMOKE = {reach_x = 22, reach_y = 15}
 ---@field alpha number at first
 Config.PUFF = {duration = 0.9, rise_speed = 28, first_radius = 2, last_radius = 7, alpha = 0.4}
 
-Config.SOUND = {max_pan = 0.5, repeat_delay = 0.05}
+---@class SoundConfig
+---@field max_pan number
+---@field repeat_delay number seconds from one start of a sound to the next, at least
+---@field repeat_delays table<string, number> the same for the sounds that a full Formation makes all the time
+Config.SOUND = {
+   max_pan = 0.5, repeat_delay = 0.05,
+   repeat_delays = {enemy_shot = 0.1, attack_warning = 0.15, dive = 0.2},
+}
 
 -- What slow motion can slow separately.
 local EVERYTHING = {"ship", "enemies", "shots", "effects"}
@@ -363,6 +370,8 @@ Config.POWERUPS = {
    shield = {duration = 6, size = 14, health = 1, alpha = 0.16},
    health = {health = 1},
 }
+---@type number seconds before the end of a powerup, when its Cue sounds and the shield starts to blink
+Config.POWERUP_ENDING = 1
 Config.POWERUP_TYPES = {"rapid_fire", "piercing", "shield", "health"}
 
 -- A dropped powerup rises, then falls, and drifts towards a ship in range.

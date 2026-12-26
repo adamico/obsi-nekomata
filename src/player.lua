@@ -126,6 +126,13 @@ local function shoot(p, y, kind, volley)
    Audio.play(config.sound, p.x)
 end
 
+---@param p Ship
+local function heat_up(p)
+   local was_hot = p.heat >= HEAT.warning
+   p.heat = math.min(p.heat + HEAT.per_tap, HEAT.limit)
+   if p.heat >= HEAT.warning and not was_hot then Audio.play("heat_high", p.x) end
+end
+
 -- With rapid fire, the first shot of a volley, which heats the cannons as much as a
 -- single shot does. The powerups count when the button is let go, so running out
 -- doesn't change a volley. A volley that is still firing makes way for the new shot.
@@ -137,7 +144,7 @@ local function fire_tap(p, y)
    local volley = Bullet.new_volley()
    Player.stop_volley(p)
    shoot(p, y, kind, volley)
-   p.heat = math.min(p.heat + HEAT.per_tap, HEAT.limit)
+   heat_up(p)
    if rapid then
       p.volley = {kind = kind, shots = volley, left = RAPID_FIRE.shots - 1}
       p.timers.volley = RAPID_FIRE.interval

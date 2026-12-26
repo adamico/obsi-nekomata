@@ -71,11 +71,11 @@ end
 
 ---@param name string an instrument's file name
 ---@param x number|nil where on the field the sound comes from, nil for the middle
----@return integer|nil voice nil when the same sound started less than SOUND.repeat_delay ago
+---@return integer|nil voice nil when the same sound started too recently, by Config.SOUND
 function Audio.play(name, x)
    local recent = recent_sounds()
    if Timers.active(recent, name) then return nil end
-   recent.timers[name] = SOUND.repeat_delay
+   recent.timers[name] = SOUND.repeat_delays[name] or SOUND.repeat_delay
    return start(name, x)
 end
 

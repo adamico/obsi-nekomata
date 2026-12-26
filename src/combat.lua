@@ -143,11 +143,13 @@ end
 local function hit_shield(game, amount)
    local shield = game.shield
    if not damage(shield, amount, Config.ENEMY.invincible_duration) then return end
-   Audio.play("hit", shield.x)
-   if shield.health <= 0 then
-      Vfx.sparks(5, shield.x, shield.y, 120, 25 / 60)
-      game.shield = nil
+   if shield.health > 0 then
+      Audio.play("hit", shield.x)
+      return
    end
+   Audio.play("shield_break", shield.x)
+   Vfx.sparks(5, shield.x, shield.y, 120, 25 / 60)
+   game.shield = nil
 end
 
 local function reflect(game, e, bullet)
