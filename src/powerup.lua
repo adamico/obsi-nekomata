@@ -17,7 +17,7 @@ function Powerup.spawn(x, y, kind)
       timers = {rise = DROP.rise_duration},
    }
    powerups[#powerups + 1] = powerup
-   Audio.play("powerup_drop")
+   Audio.play("powerup_drop", x)
    return powerup
 end
 
@@ -52,7 +52,7 @@ function Powerup.collect(game, powerup)
    Powerup.apply(game, powerup.kind)
    Score.reward(game, powerup.x, powerup.y, DROP.score)
    Vfx.text(powerup.x, powerup.y, DROP.score, gfx.COLOR_WHITE)
-   Audio.play("powerup")
+   Audio.play("powerup", powerup.x)
    powerup.dead = true
 end
 

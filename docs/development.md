@@ -45,6 +45,7 @@ How the code, the art and the saves are laid out. Read it before changing them.
   `Stars.calm`) and the Cycle's color (`Stars.show_cycle`), which the field's border shares
 - `src/scenes/`: title, game play, game over
 - `tools/bake_sheets.py`: regenerates the recolored sheets from `sprites.png`
+- `tools/build_sound_test.py`, `tools/.sound_test/`: the sound test page
 - `tests/helper.lua`: steps the game, and `record_draws` lists what a scene draws. A
   `gfx` function that no scene used before needs a line in its `DRAWING`
 - `tests.lua`: runs one suite a frame, because `nekomata check` stops any callback that
@@ -126,6 +127,38 @@ Picotron color `n` is palette slot `n + 1`. The first 16 are PICO-8's and keep
 their `gfx.COLOR_*` names. The values come from
 [Lospec](https://lospec.com/palette-list/picotron-020-wip-v6) and agree with
 [shrinko8](https://github.com/thisismypassport/shrinko8/blob/main/picotron_defs.py).
+
+## Songs
+
+A Song is a file in `songs/` that the Song tab of `nekomata tools` opens. Its instruments
+are in `instruments/`, with names that start with `song_`, and only Songs and Jingles use them.
+
+- `src/waves.lua` names the combat Song of each cycle and the section of each wave;
+  `src/audio.lua` finds a section by its name.
+- A section starts at a Song's first row, at each `loop_start` and after each `loop_back`
+  or `stop`. Its name is the first chain of that row. The Song tab opens a file with any
+  extra field, such as `sections`, read-only.
+- A combat Song has the sections `quiet`, `waves_1`, `waves_4` and `waves_7`. Each row is
+  one bar long, because a Song changes section when a row ends. Its second track, the kick, has
+  four steps a beat in every row: `Audio.play_on_beat` reads the beat there.
+- When a Wave is cleared, the Song starts again in `quiet` on its next beat, together with the
+  wave clear music. `song.play` does nothing to a Song that plays, and a stopped handle is dead,
+  so the module stops the Song and compiles it again.
+- No chord tone is A or Ab in the first two bars of `quiet`: the wave clear recording, in F
+  major, plays over them.
+- A Song and the Jingle over it use at most 10 voices. A note whose envelope is longer than
+  the time to the next one takes a second voice.
+
+## Sound test page
+
+`python3 tools/build_sound_test.py` writes `export/sound_test.html`, a page with a button
+for each sound in `instruments/`, each recording in `music/` and each section of the Songs
+and Jingles in `songs/`. It opens from disk in a browser. Build it again after changing a
+sound: it finds new files by itself. The first build downloads the engine's web template.
+
+- The page's code is in a hidden folder because `nekomata export` bundles every other
+  `.lua` file in the repository.
+- The instruments that start with `song_` have no button: a Song's sections play them.
 
 ## Saved data
 

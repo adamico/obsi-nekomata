@@ -123,7 +123,7 @@ local function shoot(p, y, kind, volley)
    p.muzzle_flash_size = config.flash
    p.timers.recoil = CONFIG.recoil_duration
    p.recoil_size = config.recoil
-   Audio.play(config.sound)
+   Audio.play(config.sound, p.x)
 end
 
 -- With rapid fire, the first shot of a volley, which heats the cannons as much as a
@@ -149,6 +149,15 @@ local function charging_tip_y(p)
    return p.y - Sprites.ship_tip(ShipShape.charging_frame(p))
 end
 
+---@param wave integer
+local function start_fight_music(wave)
+   if Waves.is_boss(wave) then
+      Audio.music("boss")
+   else
+      Audio.play_song(Waves.song(wave), Waves.song_section(wave))
+   end
+end
+
 local machine = Fsm.new(
    "start_entry:pre_entry>pacifist,start_firing:pacifist>moving,hold:moving>charging,"
    -- letting go of a hold that burned out does nothing
@@ -164,7 +173,7 @@ local machine = Fsm.new(
       end,
       pacifist = function(p)
          p.timers.pacifist = CONFIG.pacifist_duration
-         Audio.music(Waves.is_boss(State.game.wave) and "boss" or "combat")
+         start_fight_music(State.game.wave)
       end,
       moving = function(p, from)
          Audio.stop_charge()
@@ -179,12 +188,12 @@ local machine = Fsm.new(
       end,
       charging = function(p)
          p.timers.charge = CONFIG.charge_duration
-         Audio.play_charge("charging")
+         Audio.play_charge("charging", p.x)
          start_acceleration(p, "charging")
       end,
       charged = function(p)
          Audio.stop_charge()
-         Audio.play("charge_ready")
+         Audio.play("charge_ready", p.x)
          p.timers.burnout = CONFIG.burnout_duration
          start_acceleration(p, "normal")
       end,
@@ -192,7 +201,7 @@ local machine = Fsm.new(
          Player.stop_volley(p)
          p.heat = HEAT.limit -- whatever caused the burnout, the bar counts it down
          p.timers.cooldown = CONFIG.cooldown_duration
-         Audio.play_charge("burnout")
+         Audio.play_charge("burnout", p.x)
          start_acceleration(p, "burnout")
       end,
       destroyed = function(p)

@@ -1,4 +1,3 @@
-local Audio = require("src.audio")
 local Bullet = require("src.bullet")
 local Combat = require("src.combat")
 local Config = require("src.config")
@@ -238,19 +237,11 @@ return {
 
    ["the charge and its sound stop at once"] = function()
       local game = H.new_game()
-      local stopped = 0
-      H.with_patched(Audio, {
-         play = function() return "sound" end,
-      }, function()
-         H.with_patched(synth, {stop = function() stopped = stopped + 1 end}, function()
-            step(20, true)
-            equal(State.charge_sound, "sound")
-            local before = stopped
-            lose_ship(game, true)
-            equal(stopped, before + 1, "sounds stopped")
-            equal(State.charge_sound, nil)
-         end)
-      end)
+      step(20, true)
+      assert(State.charge_sound, "no charge sound")
+      local calls = H.record_sounds(function() lose_ship(game, true) end)
+      equal(H.count_calls(calls, "synth.stop"), 1, "sounds stopped")
+      equal(State.charge_sound, nil)
       equal(#H.matching(H.record_draws(function() Player.draw_fx(game.player) end), {}), 0, "effects")
    end,
 

@@ -17,13 +17,6 @@ local function load_save(engine_load)
    return records
 end
 
--- The music tracks that start looping during `play`.
-local function record_music(play)
-   local tracks = {}
-   H.with_patched(music, {loop = function(name) tracks[#tracks + 1] = name end}, play)
-   return tracks
-end
-
 ---@return DrawCall[] messages the texts over the field, from top to bottom
 local function field_messages()
    local messages = {}
@@ -34,13 +27,27 @@ local function field_messages()
    return messages
 end
 
----@param play fun(playing: fun(): string?)
+---@param play fun(playing: fun(): string?, string?) `playing` returns the recording and the Song that play
 local function follow_music(play)
-   local current
-   local function start(name) current = name end
-   H.with_patched(music, {
-      play = start, loop = start, stop = function() current = nil end,
-   }, function() play(function() return current end) end)
+   local recording, song_playing
+   local function start(name) recording = name end
+   H.record_sounds(function()
+      local play_song, stop_song = song.play, song.stop
+      H.with_patched(music, {
+         play = start, loop = start, stop = function() recording = nil end,
+      }, function()
+         H.with_patched(song, {
+            play = function(handle, row)
+               song_playing = State.song.name
+               return play_song(handle, row)
+            end,
+            stop = function(handle)
+               song_playing = nil
+               return stop_song(handle)
+            end,
+         }, function() play(function() return recording, song_playing end) end)
+      end)
+   end)
 end
 
 return {
@@ -149,9 +156,15 @@ return {
          H.kill_everything(game)
          equal(playing(), "victory_intro", "music of the celebration")
          H.step_until(function() return game.state == "combat" end)
-         equal(playing(), nil, "music as the formation flies in")
+         local recording, song_name = playing()
+         equal(recording, nil, "recording as the formation flies in")
+         equal(song_name, "combat_1", "Song as the formation flies in")
+         equal(State.song.section, "quiet", "section as the formation flies in")
          H.step_until(function() return game.player.state == "moving" end)
-         equal(playing(), "combat", "music of the fight")
+         recording, song_name = playing()
+         equal(recording, nil, "recording during the fight")
+         equal(song_name, "combat_1", "Song of the fight")
+         equal(State.song.section, "waves_1", "section of the fight")
       end)
    end,
 
@@ -161,9 +174,13 @@ return {
          step(1)
          equal(game.state, "combat")
          equal(playing(), "get_ready")
+         H.set_song_clock(0, 0)
          H.kill_everything(game)
+         H.set_song_clock(0, 4)
          H.step_until(function() return game.wave == 2 end)
-         equal(playing(), "wave_clear")
+         local recording, song_name = playing()
+         equal(recording, "wave_clear")
+         equal(song_name, "combat_1")
       end)
    end,
 
@@ -205,10 +222,11 @@ return {
       local game = H.new_game(19)
       H.kill_everything(game)
       equal(game.state, "transition")
-      local tracks = record_music(function()
+      local calls = H.record_sounds(function()
          H.step_until(function() return game.wave == 20 and game.player.state == "moving" end)
       end)
-      equal(tracks[#tracks], "boss", "music")
+      equal(H.count_calls(calls, "music.loop", "boss"), 1, "times the boss music starts")
+      equal(H.count_calls(calls, "music.loop", "combat"), 0, "times the combat music starts")
       equal(#game.enemies, 1)
       equal(game.enemies[1].kind, "B")
       equal(game.enemies[1].health, 62.5)

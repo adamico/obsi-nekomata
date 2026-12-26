@@ -46,7 +46,8 @@ local machine = Fsm.new(
          game.timers = {next_wave = Config.TRANSITION_DURATION}
          SlowMotion.trigger(game, "wave_clear")
          Stars.rush(State.sky)
-         Audio.music("wave_clear")
+         if Waves.is_boss(game.wave + 1) then Audio.stop_music() end
+         Audio.play_on_beat("wave_clear", "quiet")
       end,
       combat = function(game, from)
          game.timers = {}
@@ -58,6 +59,7 @@ local machine = Fsm.new(
          game.formation_ready = false
          game.sway_x, game.sway_time = 0, 0
          game.spawn_queue = Waves.parse(Waves.definition(game.wave))
+         if not Waves.is_boss(game.wave) then Audio.play_song(Waves.song(game.wave), "quiet") end
       end,
       boss_exploding = function(game)
          pay_wave_bonus(game)
@@ -120,9 +122,9 @@ local TIMER_CALLBACKS = {
    game_over = function() State.next_scene = "game_over" end,
    treasure = function() Enemy.spawn("treasure", 0, 1, "center") end,
    firework = function(game)
-      Audio.play("firework")
       local field = Config.FIELD
       local x, y = math.random(0, field.right), math.random(0, field.height * 3 // 4)
+      Audio.play("firework", x)
       Vfx.particles(8, x, y, 240, 240, 20 / 60, math.random(9, 13))
       game.timers.firework = Config.FIREWORK_INTERVAL
    end,

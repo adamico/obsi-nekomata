@@ -11,3 +11,4 @@ The music was a set of recordings from the PICO-8 version. From now on the Songs
 - The engine can't change the volume of a playing song. A Song can't fade out or get quieter under a sound effect: it stops, or it moves to a quieter section.
 - Songs share the synth's 32 voices with the sound effects, and the engine's manual promises no dropouts only up to 16.
 - A Song keeps its tempo during slow motion.
+- A section changes at the end of a bar, so that the music never sounds cut. The one exception is a cleared Wave: up to 2 seconds of waiting made its music feel late, so the Song breaks off on its next beat, at most half a second later at 120 bpm.

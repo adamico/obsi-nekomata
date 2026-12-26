@@ -37,7 +37,7 @@ local function enter_scene(name)
    SCENES[name].enter()
 end
 
----@class State everything that changes while the game runs
+---@class State: AudioState everything that changes while the game runs
 ---@field accumulator number seconds still to be played in game steps
 ---@field step_progress number how far the time is into the next step, from 0 to 1
 ---@field time number seconds of game steps since the start
@@ -50,8 +50,6 @@ end
 ---@field menu integer? the selected line of the title screen
 ---@field game Game? the run being played, or the last one
 ---@field end_screen {rank: integer?, delay: table}? of the game over screen
----@field intro {next: string, left: number}? music that leads into a Song
----@field charge_sound any the Charge or Burnout sound that is playing
 
 function _init()
    ---@type State

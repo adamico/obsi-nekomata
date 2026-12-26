@@ -334,6 +334,8 @@ Config.BOSS_SMOKE = {reach_x = 22, reach_y = 15}
 ---@field alpha number at first
 Config.PUFF = {duration = 0.9, rise_speed = 28, first_radius = 2, last_radius = 7, alpha = 0.4}
 
+Config.SOUND = {max_pan = 0.5, repeat_delay = 0.05}
+
 -- What slow motion can slow separately.
 local EVERYTHING = {"ship", "enemies", "shots", "effects"}
 Config.TIME_GROUPS = EVERYTHING
