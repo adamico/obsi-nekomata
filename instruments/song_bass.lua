@@ -2,7 +2,7 @@
 -- Hand edits that aren't plain data are lost when the editor saves.
 return {
   freq = 87.31,
-  volume = 0.149,
+  volume = 0.105,
   parts = {
     {
       model = synth.VA_VCF,

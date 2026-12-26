@@ -6,7 +6,7 @@ return {
   timbre = 0.8,
   morph = 0.65,
   freq = 290,
-  volume = 0.136,
+  volume = 0.0963,
   pin = 290,
   amp = 2,
   aux = 0,
