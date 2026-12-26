@@ -96,6 +96,22 @@ Config.FLAME = {
    core_alpha = 0.9, core_share = 0.6,
 }
 
+---@class ArrivalConfig the lights that close in on the ship while it enters
+---@field lights integer
+---@field light_size integer
+---@field rings integer how many distances the lights start at
+---@field first_distance number of the nearest ring, at first
+---@field ring_gap number
+---@field turn number radians that the lights turn around the ship on their way
+---@field first_alpha number of the lights, which end solid
+---@field glow {first_radius: number, last_radius: number, alpha: number} alpha is the highest, halfway
+Config.ARRIVAL = {
+   lights = 16, light_size = 2,
+   rings = 4, first_distance = 18, ring_gap = 6,
+   turn = 1.5, first_alpha = 0.3,
+   glow = {first_radius = 6, last_radius = 16, alpha = 0.5},
+}
+
 -- accel is the number of seconds taken to reach the speed.
 Config.SPEEDS = {
    normal = {speed = 150, accel = 10 / 60},

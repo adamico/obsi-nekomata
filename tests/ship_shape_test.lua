@@ -180,7 +180,6 @@ return {
       game.spawn_queue = {} -- the wave is cleared
       step(100)
       equal(game.player.state, "pre_entry")
-      equal(drawn(game), BOTH)
       repeat step(1) until game.player.state == "moving"
       equal(drawn(game), BOTH)
    end,
@@ -188,7 +187,7 @@ return {
    ["a new run starts in the normal shape"] = function()
       game_with(SHAPES[4])
       GamePlay.enter()
-      step(1)
+      repeat step(1) until State.game.player.state == "moving"
       equal(drawn(State.game), NORMAL)
    end,
 }

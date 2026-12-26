@@ -60,7 +60,8 @@ function Tests.the_ship_jumps_back_to_the_centre()
       local before = game.player.x
       H.step(1)
       if math.abs(game.player.x - before) > 20 then
-         H.near(drawn_ship_x(game, 0.5), 160, "drawn at the centre")
+         State.step_progress = 0.5
+         H.near((View.position(game.player)), 160, "no place in between")
          return
       end
    end

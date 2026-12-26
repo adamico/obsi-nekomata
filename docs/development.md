@@ -52,7 +52,8 @@ hitbox, and `size` is the hitbox's radius.
 
 `sprites.png` is 192x192. Each sprite has a fixed place, so it can be redrawn
 without changing code. After any change, run `python3 tools/bake_sheets.py`
-(needs Pillow) to refresh the copies in `images/` used for flashes and fades.
+(needs Pillow) to refresh the copies in `images/` used for flashes and the ship's
+cannons.
 
 | Sprite                          | Name         | Top left (x, y) | Size  | Room for           |
 | ------------------------------- | ------------ | --------------- | ----- | ------------------ |
@@ -91,6 +92,8 @@ without changing code. After any change, run `python3 tools/bake_sheets.py`
 - The ship's cannons are drawn dark gray while a tap wouldn't fire, as in a burnout. Their
   pixels are marked in `tools/ship_cannons.png`, laid out like the ship's part of
   the sheet. Update it when redrawing the ship.
+- The ship is translucent while it enters or leaves, in its usual colors and shape, and
+  isn't drawn while it waits. `Config.ARRIVAL` sets the lights that close in on it.
 - The Boss, powerups and icon have one frame. Every other enemy has six, in this
   order: open, looking right, looking left, closed, opening, half open. It shows
   4 while flying in, then 5, 6, 1 on arrival, then 1, 2, 1, 3 over and over. The
