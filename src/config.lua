@@ -224,7 +224,30 @@ Config.SHOT_TRAILS = {
 Config.BREAKUPS = {
    enemy = {parts = 2, duration = 0.4, speed = 60, flash = 3 / 60},
    elite = {parts = 4, duration = 0.4, speed = 75, flash = 3 / 60},
+   boss = {parts = 8, duration = 1.1, speed = 110},
 }
+
+---@class WreckConfig the beaten Boss, from its death to its final burst
+---@field duration number
+---@field alpha number
+---@field flash_period number seconds between two pale flashes, at least a third
+---@field explosion {interval: number, reach: number, min_radius: number, max_radius: number, duration: number} the small ones, up to `reach` pixels from its centre
+---@field outer_burst {radius: number, duration: number}
+---@field inner_burst {radius: number, duration: number}
+---@field shake number pixels
+Config.WRECK = {
+   duration = 1, alpha = 0.85, flash_period = 0.35,
+   explosion = {interval = 0.08, reach = 24, min_radius = 8, max_radius = 16, duration = 0.3},
+   outer_burst = {radius = 70, duration = 0.45}, inner_burst = {radius = 46, duration = 0.7},
+   shake = 8,
+}
+
+---@class BurstConfig a disc of light that grows and fades, with a brighter core
+---@field first_share number of its radius that it starts with
+---@field alpha number at first
+---@field core_share number of the radius
+---@field core_alpha number
+Config.BURST = {first_share = 0.35, alpha = 0.5, core_share = 0.6, core_alpha = 0.4}
 
 ---@class PiecesConfig what the pieces of every break-up share
 ---@field alpha number at first
