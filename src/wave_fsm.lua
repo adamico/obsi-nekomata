@@ -1,5 +1,6 @@
 -- Wave progression: run_start > combat > transition > combat > ... Beating the
--- boss leads through boss_defeated, a celebration, to the next cycle's first wave.
+-- boss leads through boss_exploding, while its wreck lasts, and boss_defeated, a
+-- celebration, to the next cycle's first wave.
 local Config = require("src.config")
 local Audio = require("src.audio")
 local Enemy = require("src.enemy")
@@ -38,7 +39,7 @@ local function pay_wave_bonus(game)
 end
 
 local machine = Fsm.new(
-   "wave_clear:combat>transition,boss_defeated:combat>boss_defeated,"
+   "wave_clear:combat>transition,boss_killed:combat>boss_exploding,boss_defeated:boss_exploding>boss_defeated,"
    .."start_wave:run_start|transition|boss_defeated>combat",
    {
       transition = function(game)
@@ -57,9 +58,12 @@ local machine = Fsm.new(
          game.sway_x, game.sway_time = 0, 0
          game.spawn_queue = Waves.parse(Waves.definition(game.wave))
       end,
-      boss_defeated = function(game)
+      boss_exploding = function(game)
          pay_wave_bonus(game)
          clear_field(game)
+         game.timers = {}
+      end,
+      boss_defeated = function(game)
          game.timers = {next_wave = Config.CELEBRATION_DURATION, firework = Config.FIREWORK_INTERVAL}
          Audio.music("victory")
          Vfx.shake(15)
@@ -123,7 +127,7 @@ end
 local function end_wave(game)
    Score.break_combo(game)
    if Waves.is_boss(game.wave) then
-      machine:send(game, "boss_defeated")
+      machine:send(game, "boss_killed")
    else
       Leaderboard.unlock_wave(State.records, game.wave + 1)
       machine:send(game, "wave_clear")
@@ -145,9 +149,11 @@ local function update_combat(game, dt)
    update_timers(game, dt)
 end
 
--- The other states only wait for the next wave.
+---@param game table
+---@param dt number seconds, not slowed by slow motion
 function WaveFsm.update(game, dt)
    if game.state == "combat" then update_combat(game, dt) else update_timers(game, dt) end
+   if game.state == "boss_exploding" and not game.wreck then machine:send(game, "boss_defeated") end
 end
 
 return WaveFsm

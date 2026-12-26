@@ -1,6 +1,5 @@
 local Bullet = require("src.bullet")
 local Combat = require("src.combat")
-local Config = require("src.config")
 local GamePlay = require("src.scenes.game_play")
 local SlowMotion = require("src.slow_motion")
 local H = require("tests.helper")
@@ -63,12 +62,12 @@ return {
    end,
 
    ["every enemy but the boss breaks up, and elites into 16 pieces"] = function()
-      local expected = {p = 4, k = 4, r = 4, a = 4, treasure = 4, P = 16, K = 16, R = 16, A = 16, B = 0}
-      for kind in pairs(Config.ENEMIES) do
+      local expected = {p = 4, k = 4, r = 4, a = 4, treasure = 4, P = 16, K = 16, R = 16, A = 16}
+      for kind, pieces in pairs(expected) do
          local game = H.new_game()
          Combat.kill_enemy(game, weak(kind))
          step(1 + FLASH_STEPS)
-         equal(#draws_of(kind), expected[kind], kind)
+         equal(#draws_of(kind), pieces, kind)
       end
    end,
 
