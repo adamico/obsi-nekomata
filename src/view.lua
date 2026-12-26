@@ -164,15 +164,25 @@ end
 ---@param sheet string?
 ---@param tint integer?
 ---@param alpha number? from 0, invisible, to 1, the default
-function View.sprite(name, frame, x, y, sheet, tint, alpha)
+---@param lean integer? how many pixels to shift the part above y to the right, 0 by default
+function View.sprite(name, frame, x, y, sheet, tint, alpha, lean)
    local sx, sy, w, h = Sprites.frame(name, frame)
    local anchor_x, anchor_y = Sprites.anchor(name)
    local dx, dy = px(x) - anchor_x, px(y) - anchor_y
    tint, alpha = tint or gfx.COLOR_TRUE_WHITE, alpha or 1
-   if sheet then
-      gfx.img_sspr_ex(sheet, sx, sy, w, h, dx, dy, w, h, false, false, 0, tint, alpha)
+   local function draw_rows(first, count, shift)
+      local from_y, to_x, to_y = sy + first, dx + shift, dy + first
+      if sheet then
+         gfx.img_sspr_ex(sheet, sx, from_y, w, count, to_x, to_y, w, count, false, false, 0, tint, alpha)
+      else
+         gfx.sspr_ex(sx, from_y, w, count, to_x, to_y, w, count, false, false, 0, tint, alpha)
+      end
+   end
+   if lean and lean ~= 0 then
+      draw_rows(0, anchor_y, lean)
+      draw_rows(anchor_y, h - anchor_y, 0)
    else
-      gfx.sspr_ex(sx, sy, w, h, dx, dy, w, h, false, false, 0, tint, alpha)
+      draw_rows(0, h, 0)
    end
 end
 

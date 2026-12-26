@@ -70,6 +70,30 @@ Config.PLAYER = {
    cooldown_duration = 1,
    morph_frame_duration = 8 / 60, -- how long each frame of a change of shape shows
    invincible_duration = 2,
+   lean_shift = 1,
+   lean_duration = 0.12,
+   recoil_duration = 0.12,
+}
+
+---@class FlameConfig
+---@field root_y integer where it starts, below the ship's centre and inside the hull
+---@field root_length integer how much of it the hull hides
+---@field lengths table<string, integer> how far it comes out in each way of flying
+---@field flicker_steps integer how many lengths it flickers between, one pixel apart
+---@field flicker_rate number changes of length per second
+---@field half_width integer pixels on each side of the middle one
+---@field taper number how much half width is left, times the share of the length left
+---@field first_alpha number of the glow, where it starts
+---@field last_alpha number of the glow, at its tip
+---@field core_alpha number of the bright middle, where it starts
+---@field core_share number how much of the length has a bright middle
+Config.FLAME = {
+   root_y = 2, root_length = 4,
+   lengths = {normal = 6, hold = 3, burnout = 11},
+   flicker_steps = 3, flicker_rate = 30,
+   half_width = 2, taper = 2.4,
+   first_alpha = 0.85, last_alpha = 0.35,
+   core_alpha = 0.9, core_share = 0.6,
 }
 
 -- accel is the number of seconds taken to reach the speed.
@@ -82,16 +106,16 @@ Config.SPEEDS = {
 -- `flash` is the size of the muzzle flash, and `stored_as` how many shots it counts
 -- as inside an absorber.
 Config.BULLETS = {
-   normal = {speed = 180, size = 3, damage = 1, pierce = 0, stored_as = 1, flash = 3, sound = "shot"},
+   normal = {speed = 180, size = 3, damage = 1, pierce = 0, stored_as = 1, flash = 3, recoil = 1, sound = "shot"},
    charged = {
       speed = 120, size = 6, damage = 2, pierce = 0, stored_as = 2, splash_radius = 40,
-      flash = 8, sound = "charged_shot",
+      flash = 8, recoil = 3, sound = "charged_shot",
    },
    rapid_fire = {
-      speed = 180, size = 2, damage = 1, pierce = 0, stored_as = 1, flash = 3, sound = "rapid_shot",
+      speed = 180, size = 2, damage = 1, pierce = 0, stored_as = 1, flash = 3, recoil = 1, sound = "rapid_shot",
    },
    piercing = {
-      speed = 240, size = 2.5, damage = 1, pierce = 2, stored_as = 1, flash = 4, sound = "pierce_shot",
+      speed = 240, size = 2.5, damage = 1, pierce = 2, stored_as = 1, flash = 4, recoil = 1, sound = "pierce_shot",
    },
 }
 

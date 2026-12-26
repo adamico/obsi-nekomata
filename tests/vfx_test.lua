@@ -319,8 +319,9 @@ return {
          local still = still_rects[i]
          if rect.x ~= still.x or rect.y ~= still.y then
             moved = moved + 1
-            equal(rect.w, 1, "width of what moved")
-            assert_same_place(rect, {x = still.x + 5, y = still.y - 3}, "a star")
+            local on_field = still.x >= 0 and still.x < 320 and still.y >= 0 and still.y < 240
+            assert(on_field or still.w == 1, "only stars and things on the field move")
+            assert_same_place(rect, {x = still.x + 5, y = still.y - 3}, "a star or a thing on the field")
          end
       end
       assert(moved > 0, "the field stayed still")

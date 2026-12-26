@@ -10,9 +10,17 @@ local SCREEN = Config.SCREEN
 local STEP = 1 / 60
 
 ---@param scene table
----@return DrawCall[]
+---@return DrawCall[] stars the first unbroken run of rectangles one pixel wide
 local function stars_of(scene)
-   return H.matching(H.record_draws(scene.draw), {call = "rect_fill", w = 1})
+   local stars = {}
+   for _, call in ipairs(H.record_draws(scene.draw)) do
+      if call.call == "rect_fill" and call.w == 1 then
+         stars[#stars + 1] = call
+      elseif #stars > 0 then
+         break
+      end
+   end
+   return stars
 end
 
 ---@param scene table

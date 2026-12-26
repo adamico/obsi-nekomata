@@ -20,6 +20,7 @@ local Player = {}
 local CONFIG = Config.PLAYER
 local SPEEDS = Config.SPEEDS
 local HEAT = Config.HEAT
+local FLAME = Config.FLAME
 local RAPID_FIRE = Config.POWERUPS.rapid_fire
 
 -- From the ship's centre up to the top of the bar, clear of the shield.
@@ -46,6 +47,14 @@ local function start_acceleration(p, name)
    p.target_vx = target.speed * p.dir
    p.accel_rate = (target.speed - math.abs(p.vx)) / target.accel
    p.timers.accel = target.accel
+end
+
+---@param p table
+---@param dir integer -1 for left, 1 for right
+local function turn(p, dir)
+   if dir == p.dir then return end
+   p.dir = dir
+   p.timers.lean = CONFIG.lean_duration
 end
 
 -- Drops the shots of a rapid fire volley that are still to come.
@@ -87,6 +96,8 @@ local function shoot(p, y, kind, volley)
    local config = Config.BULLETS[kind]
    p.timers.muzzle_flash = 3 / 60
    p.muzzle_flash_size = config.flash
+   p.timers.recoil = CONFIG.recoil_duration
+   p.recoil_size = config.recoil
    Audio.play(config.sound)
 end
 
@@ -134,7 +145,7 @@ local machine = Fsm.new(
          Audio.stop_charge()
          if from == "burnout" then p.heat = 0 end
          if from == "charging" then
-            p.dir = -p.press_dir
+            turn(p, -p.press_dir)
             fire_tap(p, charging_tip_y(p))
          elseif from == "charged" then
             shoot(p, charging_tip_y(p), "charged")
@@ -206,7 +217,7 @@ end
 local function quick_tap(p)
    local y = tip_y(p)
    p.timers.hold = 0
-   p.dir = -p.press_dir
+   turn(p, -p.press_dir)
    fire_tap(p, y)
    start_acceleration(p, "normal")
 end
@@ -242,7 +253,7 @@ end
 local function bounce(p)
    local lo, hi = p.size, Config.FIELD.right - p.size
    if (p.x > hi and p.vx > 0) or (p.x < lo and p.vx < 0) then
-      p.dir = -p.dir
+      turn(p, -p.dir)
       p.vx = math.abs(p.vx) * p.dir
       p.target_vx = -p.target_vx
    end
@@ -293,16 +304,65 @@ local function sheet(p)
    return not Player.can_fire(p) and "dimmed" or nil
 end
 
+---@param p table
+---@return integer pixels below its place that the ship is drawn
+local function recoil(p)
+   if not Timers.active(p, "recoil") then return 0 end
+   return math.ceil(p.recoil_size * p.timers.recoil / CONFIG.recoil_duration)
+end
+
+---@type table<string, {outer: integer, core: integer}>
+local FLAME_COLORS = {
+   normal = {outer = gfx.COLOR_BLUE, core = gfx.COLOR_WHITE},
+   hold = {outer = gfx.COLOR_BLUE, core = gfx.COLOR_WHITE},
+   burnout = {outer = gfx.COLOR_RED, core = gfx.COLOR_ORANGE},
+}
+
+---@param p table
+---@return string a key of Config.FLAME.lengths
+local function flame_kind(p)
+   if p.state == "burnout" then return "burnout" end
+   return (p.state == "charging" or p.state == "charged") and "hold" or "normal"
+end
+
+---@param p table
+---@param x number the ship's centre, as drawn
+---@param y number
+local function draw_flame(p, x, y)
+   local kind = flame_kind(p)
+   local colors = FLAME_COLORS[kind]
+   local flicker = math.floor(View.time() * FLAME.flicker_rate) % FLAME.flicker_steps - FLAME.flicker_steps // 2
+   local length = FLAME.root_length + FLAME.lengths[kind] + flicker
+   for row = 0, length - 1 do
+      local left = 1 - row / length
+      local half = math.min(FLAME.half_width, math.floor(FLAME.taper * left + 0.5))
+      local row_y = y + FLAME.root_y + row
+      local alpha = FLAME.last_alpha + (FLAME.first_alpha - FLAME.last_alpha) * left
+      View.rect_fill(x - half, row_y, 2 * half + 1, 1, colors.outer, alpha)
+      if left > 1 - FLAME.core_share then
+         local core = half // 2
+         View.rect_fill(x - core, row_y, 2 * core + 1, 1, colors.core, FLAME.core_alpha * left)
+      end
+   end
+end
+
+---@param p table
 function Player.draw(p)
    local x, y = View.position(p)
+   y += recoil(p)
+   local lean = Timers.active(p, "lean") and CONFIG.lean_shift * p.dir or 0
+   local blinks_off = Timers.active(p, "invincible") and not Timers.active(p, "flash")
+      and p.timers.invincible % (8 / 60) <= 2 / 60
    if not Player.is_on_field(p) then
-      View.sprite("ship", frame(p), x, y, "silhouette", fade_color(p))
-   elseif Timers.active(p, "flash") then
-      View.sprite("ship", frame(p), x, y, "silhouette", gfx.COLOR_WHITE)
-   elseif Timers.active(p, "invincible") and p.timers.invincible % (8 / 60) <= 2 / 60 then
+      View.sprite("ship", frame(p), x, y, "silhouette", fade_color(p), 1, lean)
       return
+   end
+   if blinks_off then return end
+   draw_flame(p, x, y)
+   if Timers.active(p, "flash") then
+      View.sprite("ship", frame(p), x, y, "silhouette", gfx.COLOR_WHITE, 1, lean)
    else
-      View.sprite("ship", frame(p), x, y, sheet(p))
+      View.sprite("ship", frame(p), x, y, sheet(p), nil, 1, lean)
    end
 end
 
