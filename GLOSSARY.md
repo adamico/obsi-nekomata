@@ -93,3 +93,16 @@ The side an **Enemy** flies in from before it reaches its place in the **Formati
 **Combo**:
 A streak of player shots that hit without a miss. Never short for **Magic Combo**.
 _Avoid_: Chain
+
+## Sound
+
+**Song**:
+Music that loops for as long as a part of the game lasts.
+_Avoid_: Track, tune
+
+**Jingle**:
+A short piece of music that plays once to mark an event.
+
+**Cue**:
+A sound effect that tells the player something they can act on, such as a complete **Charge**.
+_Avoid_: Alert
