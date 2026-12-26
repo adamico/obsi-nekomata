@@ -21,6 +21,7 @@ local CONFIG = Config.PLAYER
 local SPEEDS = Config.SPEEDS
 local HEAT = Config.HEAT
 local FLAME = Config.FLAME
+local ARRIVAL = Config.ARRIVAL
 local RAPID_FIRE = Config.POWERUPS.rapid_fire
 
 -- From the ship's centre up to the top of the bar, clear of the shield.
@@ -284,19 +285,12 @@ function Player.update(p, button_samples, dt)
    bounce(p)
 end
 
-local FADE = {
-   gfx.COLOR_DARK_BLUE, gfx.COLOR_DARK_GRAY, gfx.COLOR_INDIGO, gfx.COLOR_LIGHT_GRAY, gfx.COLOR_WHITE,
-}
-
--- Entry fades in and exit fades out; the ship waits as a dark silhouette.
-local function fade_color(p)
-   local shown = 0
-   if Timers.active(p, "entry") then
-      shown = CONFIG.entry_duration - p.timers.entry
-   elseif Timers.active(p, "exit") then
-      shown = p.timers.exit
-   end
-   return FADE[math.min(#FADE, 1 + shown // (6 / 60))]
+---@param p table
+---@return number alpha of a ship that isn't on the field, 0 while it waits to enter
+local function presence(p)
+   if Timers.active(p, "entry") then return 1 - p.timers.entry / CONFIG.entry_duration end
+   if Timers.active(p, "exit") then return p.timers.exit / CONFIG.exit_duration end
+   return 0
 end
 
 local function sheet(p)
@@ -354,7 +348,8 @@ function Player.draw(p)
    local blinks_off = Timers.active(p, "invincible") and not Timers.active(p, "flash")
       and p.timers.invincible % (8 / 60) <= 2 / 60
    if not Player.is_on_field(p) then
-      View.sprite("ship", frame(p), x, y, "silhouette", fade_color(p), 1, lean)
+      local shown = presence(p)
+      if shown > 0 then View.sprite("ship", frame(p), x, y, nil, nil, shown, lean) end
       return
    end
    if blinks_off then return end
@@ -398,9 +393,29 @@ local function draw_heat(p, x, y)
    View.rect_fill(left, top, math.ceil(HEAT_BAR.width * p.heat / HEAT.limit), HEAT_BAR.height, color)
 end
 
+---@param p table
+---@param x number the ship's centre, as drawn
+---@param y number
+local function draw_arrival(p, x, y)
+   local progress = presence(p)
+   for i = 0, ARRIVAL.lights - 1 do
+      local start = ARRIVAL.first_distance + i % ARRIVAL.rings * ARRIVAL.ring_gap
+      local distance = start * (1 - progress)
+      local angle = i / ARRIVAL.lights * 2 * math.pi + progress * ARRIVAL.turn
+      local color = i % 2 == 0 and gfx.COLOR_WHITE or gfx.COLOR_BLUE
+      local alpha = util.lerp(ARRIVAL.first_alpha, 1, progress)
+      View.dot(x + math.cos(angle) * distance, y + math.sin(angle) * distance, color, ARRIVAL.light_size, alpha)
+   end
+   local glow = ARRIVAL.glow
+   local radius = util.lerp(glow.first_radius, glow.last_radius, progress)
+   View.glow(x, y, radius, gfx.COLOR_BLUE, glow.alpha * math.sin(progress * math.pi))
+end
+
+---@param p table
 function Player.draw_fx(p)
    local x, y = View.position(p)
    local tip = tip_y(p, y)
+   if Timers.active(p, "entry") then draw_arrival(p, x, y) end
    if p.state == "charging" or p.state == "charged" then draw_charge(p, x, tip) end
    draw_heat(p, x, y)
    if Timers.active(p, "muzzle_flash") then View.circ_fill(x, tip, p.muzzle_flash_size, gfx.COLOR_WHITE) end
