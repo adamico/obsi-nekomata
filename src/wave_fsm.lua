@@ -1,5 +1,6 @@
 local Config = require("src.config")
 local Audio = require("src.audio")
+local Combat = require("src.combat")
 local Enemy = require("src.enemy")
 local Fsm = require("src.fsm")
 local Leaderboard = require("src.leaderboard")
@@ -26,6 +27,7 @@ end
 -- Takes drops and shots off the field, and the ship out of play.
 local function clear_field(game)
    give_treasure(game)
+   Combat.pay_shots_in_flight(game)
    game.powerups, game.bullets = {}, {}
    Player.exit(game.player)
 end

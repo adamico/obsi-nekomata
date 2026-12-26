@@ -314,6 +314,14 @@ function Combat.update_shockwaves(game)
    end
 end
 
+---Pays the multi-kills of the shots still in flight, before the field is cleared of them.
+---@param game table
+function Combat.pay_shots_in_flight(game)
+   for _, bullet in ipairs(game.bullets) do
+      if not bullet.dead then Score.multi_kill(game, bullet.kills, bullet.kill_x) end
+   end
+end
+
 ---Lets the shockwaves run out without hitting anything.
 ---@param game table
 function Combat.spend_shockwaves(game)
