@@ -13,6 +13,7 @@ local Page = {}
 ---@field music SoundTestButton|nil the last music or song started
 ---@field song integer|nil the handle of the song in `music`
 ---@field voices table<string, integer> the last voice of each sound
+---@field steps table<string, integer> how often each sound was heard since the last stop
 
 ---@param names string[]
 ---@return SoundTestButton[]
@@ -57,10 +58,18 @@ local function play_section(page, button)
    page.music = button
 end
 
+---@param page SoundTestPage
+---@param name string
+local function play_sound(page, name)
+   local step = (page.steps[name] or 0) + 1
+   local voice = Audio.play(name, nil, step)
+   if voice then page.voices[name], page.steps[name] = voice, step end
+end
+
 ---@param catalog {sounds: string[], music: string[], songs: string[]} names of the game's files
 ---@return SoundTestPage
 function Page.new(catalog)
-   local page = {buttons = {}, voices = {}}
+   local page = {buttons = {}, voices = {}, steps = {}}
    local function add(buttons) table.move(buttons, 1, #buttons, #page.buttons + 1, page.buttons) end
    for _, name in ipairs(catalog.songs) do add(section_buttons(name)) end
    add(music_buttons(catalog.music))
@@ -72,7 +81,7 @@ end
 ---@param button SoundTestButton
 function Page.press(page, button)
    if button.kind == "sound" then
-      page.voices[button.name] = Audio.play(button.name) or page.voices[button.name]
+      play_sound(page, button.name)
    elseif button.kind == "song" then
       play_section(page, button)
    else
@@ -86,7 +95,7 @@ end
 function Page.stop(page)
    stop_music(page)
    synth.stop_all()
-   page.voices = {}
+   page.voices, page.steps = {}, {}
 end
 
 ---@param page SoundTestPage

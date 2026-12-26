@@ -340,9 +340,13 @@ Config.PUFF = {duration = 0.9, rise_speed = 28, first_radius = 2, last_radius = 
 ---@field max_pan number
 ---@field repeat_delay number seconds from one start of a sound to the next, at least
 ---@field repeat_delays table<string, number> the same for the sounds that a full Formation makes all the time
+---@field scales table<string, integer[]> semitones above an instrument's own pitch, by its file name
+
+---@type SoundConfig
 Config.SOUND = {
    max_pan = 0.5, repeat_delay = 0.05,
    repeat_delays = {enemy_shot = 0.1, attack_warning = 0.15, dive = 0.2},
+   scales = {combo_hit = {0, 2, 3, 5, 7, 8, 10, 12}},
 }
 
 -- What slow motion can slow separately.

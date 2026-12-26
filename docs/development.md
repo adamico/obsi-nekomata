@@ -177,8 +177,15 @@ A Jingle is a file like a Song's, without loops: it plays once.
 
 ## Sound effects
 
-A sound effect is a file in `instruments/`, played by its name with `Audio.play`. These are
-levels of the loudest 400 ms, alone:
+A sound effect is a file in `instruments/`, played by its name with `Audio.play`.
+
+- `Audio.play(name, x, step)` pitches a sound by its scale in `Config.SOUND.scales`. Combo hits
+  climb F natural minor, the scale of the Songs, and stay on its last step.
+- The same sound starts at most once every 50 ms, or less often if it is in
+  `Config.SOUND.repeat_delays`. When a Combo gets several hits within that time, the first one
+  sounds, and the next to be heard has the pitch of the whole count.
+
+These are levels of the loudest 400 ms, alone:
 
 - Hits on the ship and its shield, and Cues: -15 to -19 dB. Cues are tuned to F.
 - The player's shots, their hits and kills: about -21 to -24 dB.
@@ -195,6 +202,7 @@ sound: it finds new files by itself. The first build downloads the engine's web 
 
 - The page's code is in a hidden folder because `nekomata export` bundles every other
   `.lua` file in the repository.
+- A sound with a scale goes up a step with each press, until "stop".
 - The instruments that start with `song_` have no button: a Song's sections play them.
 
 ## Saved data

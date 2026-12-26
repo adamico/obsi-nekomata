@@ -71,6 +71,25 @@ return {
       end)
    end,
 
+   ["a sound with a scale has one button, which climbs it until everything is stopped"] = function()
+      with_page({sounds = {"combo_hit"}, music = {}, songs = {}}, function(page)
+         local function pitch()
+            local calls = H.record_sounds(function() press(page, "combo_hit") end)
+            Page.update(page, 0.1)
+            return calls[1].freq
+         end
+         equal(labels(page), "combo_hit")
+         local bottom = pitch()
+         H.near(pitch() / bottom, 2 ^ (2 / 12), "second press")
+         press(page, "combo_hit")
+         press(page, "combo_hit")
+         Page.update(page, 0.1)
+         H.near(pitch() / bottom, 2 ^ (5 / 12), "after a third press and one too soon to be heard")
+         Page.stop(page)
+         equal(pitch(), bottom, "after a stop")
+      end)
+   end,
+
    ["a sound's button stays lit when it is clicked again too soon to restart it"] = function()
       with_page({sounds = {"burnout"}, music = {}, songs = {}}, function(page)
          press(page, "burnout")

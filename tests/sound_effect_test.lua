@@ -150,6 +150,7 @@ local MADE_BY_THE_SYNTH = {
    "settle", "reflect", "absorb", "absorber_burst", "elite_absorber_burst", "boss_explosion",
    "powerup_drop", "powerup", "best_combo", "firework",
    "enemy_shot", "attack_warning", "dive", "heat_high", "powerup_ending", "shield_break",
+   "combo_hit", "multi_kill", "treasure", "menu_move", "menu_confirm",
 }
 
 return {

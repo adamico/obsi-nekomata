@@ -62,21 +62,29 @@ end
 
 ---@param name string an instrument's file name
 ---@param x number|nil where on the field the sound comes from, nil for the middle
+---@param step integer|nil of the sound's scale in Config.SOUND.scales, counting from 1
 ---@return integer voice
-local function start(name, x)
-   local voice = synth.sfx(require("instruments."..name))
+local function start(name, x, step)
+   local instrument = require("instruments."..name)
+   local scale = step and SOUND.scales[name]
+   if scale then
+      local semitones = scale[math.min(step, #scale)]
+      instrument = setmetatable({freq = instrument.freq * 2 ^ (semitones / 12)}, {__index = instrument})
+   end
+   local voice = synth.sfx(instrument)
    if x then synth.set_pan(voice, pan_at(x)) end
    return voice
 end
 
 ---@param name string an instrument's file name
 ---@param x number|nil where on the field the sound comes from, nil for the middle
+---@param step integer|nil of the sound's scale, counting from 1; past its end the last pitch stays
 ---@return integer|nil voice nil when the same sound started too recently, by Config.SOUND
-function Audio.play(name, x)
+function Audio.play(name, x, step)
    local recent = recent_sounds()
    if Timers.active(recent, name) then return nil end
    recent.timers[name] = SOUND.repeat_delays[name] or SOUND.repeat_delay
-   return start(name, x)
+   return start(name, x, step)
 end
 
 function Audio.stop_charge()
