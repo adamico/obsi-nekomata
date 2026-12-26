@@ -60,6 +60,27 @@ local function turn(p, dir)
    p.timers.lean = CONFIG.lean_duration
 end
 
+---@class Ship
+---@field state string of the ship's machine
+---@field timers table<string, number>
+---@field x number the centre of the hitbox
+---@field y number
+---@field vx number pixels per second
+---@field target_vx number
+---@field accel_rate number
+---@field dir integer -1 for left, 1 for right
+---@field press_dir integer the direction when the button went down
+---@field button_held boolean
+---@field size number the hitbox's radius
+---@field health integer
+---@field heat number
+---@field powerups {timers: table<string, number>}
+---@field shape integer
+---@field morph_from integer
+---@field volley {kind: string, shots: table, left: integer}? shots of a rapid fire volley still to come
+---@field muzzle_flash_size number? of the last shot
+---@field recoil_size integer pixels, of the last shot
+
 -- Drops the shots of a rapid fire volley that are still to come.
 function Player.stop_volley(p)
    p.volley = nil

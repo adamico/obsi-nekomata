@@ -1,4 +1,3 @@
--- Particles, smoke, bursts and floating text. Purely cosmetic; shockwaves live in combat.lua.
 local Config = require("src.config")
 local Random = require("src.random")
 local Timers = require("src.timers")

@@ -38,19 +38,22 @@ function Wreck.start(game, sprite, frame, x, y)
 end
 
 ---@param wreck Wreck
-local function burst(wreck)
+---@param on_burst fun(game: table)
+local function burst(wreck, on_burst)
    State.game.wreck = nil
    Breakup.start("boss", wreck.sprite, wreck.frame, wreck.x, wreck.y)
    Vfx.double_burst(wreck.x, wreck.y, CONFIG, gfx.COLOR_YELLOW)
    Vfx.shake(CONFIG.shake)
+   on_burst(State.game)
 end
 
 local TIMER_CALLBACKS = {explosion = explode, burst = burst}
 
 ---@param game table
-function Wreck.update(game)
+---@param on_burst fun(game: table) called once the wreck is gone
+function Wreck.update(game, on_burst)
    if not game.wreck then return end
-   Timers.update(game.wreck, game.time_scale.enemies, function(wreck, name) TIMER_CALLBACKS[name](wreck) end)
+   Timers.update(game.wreck, game.time_scale.enemies, function(wreck, name) TIMER_CALLBACKS[name](wreck, on_burst) end)
 end
 
 ---@param game table

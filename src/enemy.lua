@@ -36,6 +36,34 @@ local ENTRIES = {
    center = function(e) return e.home_x, e.home_y end,
 }
 
+---@class Enemy
+---@field kind string a key of Config.ENEMIES
+---@field state string of the enemies' machine
+---@field timers table<string, number>
+---@field x number the centre of the hitbox
+---@field y number
+---@field vx number pixels per second
+---@field vy number
+---@field size number the hitbox's radius
+---@field row integer in the Formation
+---@field col integer
+---@field entry string its Entry Style
+---@field home_x number
+---@field home_y number
+---@field health number
+---@field max_health number
+---@field step integer of its behavior
+---@field step_time number seconds since that step began
+---@field settled_time number seconds since it reached its place
+---@field stored integer shots inside an Absorber
+---@field spitting boolean?
+---@field warned boolean? its Attack Warning is over
+---@field trail TrailPoint[]
+---@field pulse number? how far the glow of a Boss's core is into its beats, in radians
+---@field drop table? the powerup it left
+---@field dead boolean?
+
+---@param e Enemy
 function Enemy.config(e)
    return Config.ENEMIES[e.kind]
 end
