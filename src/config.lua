@@ -170,6 +170,25 @@ Config.SHOT_TRAILS = {
    piercing = {circles = 5, interval = 0.014},
 }
 
+---@class BreakupConfig
+---@field parts integer how many pieces in a row, and how many rows
+---@field duration number seconds until the pieces are gone
+---@field speed number how fast they drift outwards
+---@field flash number? seconds of white before the sprite breaks
+
+---@type table<string, BreakupConfig>
+Config.BREAKUPS = {
+   enemy = {parts = 2, duration = 0.4, speed = 60, flash = 3 / 60},
+   elite = {parts = 4, duration = 0.4, speed = 75, flash = 3 / 60},
+}
+
+---@class PiecesConfig what the pieces of every break-up share
+---@field alpha number at first
+---@field speed_spread number the largest share of the speed added or taken away
+---@field scatter number the largest speed added in any direction
+---@field spin number the fastest turn, in radians per second
+Config.PIECES = {alpha = 0.9, speed_spread = 0.4, scatter = 10, spin = 4}
+
 -- What slow motion can slow separately.
 local EVERYTHING = {"ship", "enemies", "shots", "effects"}
 Config.TIME_GROUPS = EVERYTHING
@@ -246,15 +265,18 @@ local BOSS = {{"shoot_loop", 3}, {"spawn_minions", 3}, {"idle", 3}}
 -- it has a full name.
 Config.ENEMIES = {
    p = {kind = "foe", health = 1, size = 6, score = 16, drop = 0.03, sway = true, behavior = SHOOTER},
-   P = {kind = "foe", health = 2, size = 8, score = 48, drop = 0.06, sway = true, behavior = ELITE_SHOOTER},
+   P = {
+      kind = "foe", elite = true, health = 2, size = 8, score = 48, drop = 0.06, sway = true,
+      behavior = ELITE_SHOOTER,
+   },
    k = {kind = "foe", health = 2, size = 8, score = 32, drop = 0.08, sway = true, behavior = DIVER},
    K = {
-      kind = "foe", health = 4, size = 10, score = 64, drop = 0.16, sway = true,
+      kind = "foe", elite = true, health = 4, size = 10, score = 64, drop = 0.16, sway = true,
       behavior = ELITE_DIVER, chases = true,
    },
    r = {kind = "reflector", health = 3, size = 8, score = 160, drop = 0.15, sway = true},
    R = {
-      kind = "reflector", health = 5, size = 10, score = 336, drop = 0.3, sway = true,
+      kind = "reflector", elite = true, health = 5, size = 10, score = 336, drop = 0.3, sway = true,
       split = {offset = 8, speed = 90}, -- sends back two shots, moving apart
    },
    a = {
@@ -262,7 +284,7 @@ Config.ENEMIES = {
       max_stored = 3, spit_delay = 1.5, spit_interval = 0.25, burst_sound = "record",
    },
    A = {
-      kind = "absorber", health = 2, size = 10, score = 512, drop = 0.3, sway = true,
+      kind = "absorber", elite = true, health = 2, size = 10, score = 512, drop = 0.3, sway = true,
       max_stored = 5, spit_delay = 1, spit_interval = 0.2, burst_sound = "charged_shot", shards = 8,
    },
    -- these two patrol, turning `patrol_margin` before the field's edges

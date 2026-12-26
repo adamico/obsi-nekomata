@@ -1,6 +1,7 @@
 -- Who can hit whom, and what happens when they do.
 local Config = require("src.config")
 local Audio = require("src.audio")
+local Breakup = require("src.breakup")
 local Bullet = require("src.bullet")
 local Enemy = require("src.enemy")
 local Player = require("src.player")
@@ -78,6 +79,13 @@ local function shatter(e, shards)
    Audio.play("record")
 end
 
+---@param e table
+local function break_up(e)
+   local config = Enemy.config(e)
+   if config.kind == "boss" then return end
+   Breakup.start(config.elite and "elite" or "enemy", e.kind, Enemy.frame(e), e.x, e.y)
+end
+
 function Combat.kill_enemy(game, e)
    local config = Enemy.config(e)
    e.dead = true
@@ -89,6 +97,7 @@ function Combat.kill_enemy(game, e)
       Audio.stop_music()
       return
    end
+   break_up(e)
    if config.shards then shatter(e, config.shards) end
    e.drop = Powerup.maybe_drop(e.x, e.y, config.drop)
 end
@@ -248,7 +257,10 @@ function Combat.update_contacts(game)
          elseif overlap(e, game.player) and Combat.hit_player(game, Config.ENEMY.contact_damage) then
             e.dead = true
          end
-         if e.dead then Vfx.particles(3, e.x, e.y, 180, 180, 8 / 60, gfx.COLOR_WHITE) end
+         if e.dead then
+            break_up(e)
+            Vfx.particles(3, e.x, e.y, 180, 180, 8 / 60, gfx.COLOR_WHITE)
+         end
       end
    end
 end
