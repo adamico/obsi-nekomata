@@ -263,6 +263,16 @@ return {
         { note = "C4", volume = 0.2 }, "-", { note = "C4", volume = 0.45 }, { note = "C4", volume = 0.11 },
       },
     },
+    hat_in = {
+      steps_per_beat = 4,
+      instrument = "song_hat",
+      steps = {
+        "-", "-", { note = "C4", volume = 0.45 }, "-",
+        { note = "C4", volume = 0.2 }, "-", { note = "C4", volume = 0.45 }, "-",
+        { note = "C4", volume = 0.2 }, "-", { note = "C4", volume = 0.45 }, "-",
+        { note = "C4", volume = 0.2 }, "-", { note = "C4", volume = 0.45 }, { note = "C4", volume = 0.11 },
+      },
+    },
     arp_fm = {
       steps_per_beat = 4,
       instrument = "song_arp",
@@ -609,6 +619,7 @@ return {
     kik_soft = { "kik_soft" },
     snr_soft = { "snr_soft" },
     hat_soft = { "hat_soft" },
+    hat_in = { "hat_in" },
     q_p_f = { "baq_p" },
     q_m_fm = { "baq_m" },
     q_j_db = { { phrase = "baq_j", transpose = -4 } },
@@ -679,7 +690,7 @@ return {
     led_24 = { "led_24" },
   },
   rows = {
-    { "quiet", "kik_soft", "snr_soft", "hat_soft", false, false, loop_start = true },
+    { "quiet", "kik_soft", "snr_soft", "hat_in", false, false, loop_start = true },
     { "q_p_f", "kik_soft", "snr_soft", "hat_soft", false, false },
     { "q_m_fm", "kik_soft", "snr_soft", "hat_soft", false, false },
     { "q_p_f", "kik_soft", "snr_soft", "hat_soft", false, false },
