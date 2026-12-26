@@ -22,6 +22,8 @@ How the code, the art and the saves are laid out. Read it before changing them.
   sprites and texts take an optional alpha
 - `src/vfx.lua`: particles, hit texts and the shake, which moves the field only. Don't use
   `effect.screen_shake`: it moves the panels too
+- `src/breakup.lua`: breaks any sprite into pieces, by a kind in `Config.BREAKUPS`. The pieces
+  are in `game.pieces`, and the white sprites that come before them in `game.flashes`
 - `src/hud.lua`: the side panels and the wave messages
 - `src/sprites.lua`: where each sprite is on `sprites.png`
 - `src/stars.lua`: the background

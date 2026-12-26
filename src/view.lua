@@ -140,6 +140,21 @@ function View.sprite(name, frame, x, y, sheet, tint, alpha)
    end
 end
 
+---Draws a rectangle of the sprite sheet.
+---@param sx integer its top left on the sheet
+---@param sy integer
+---@param w integer
+---@param h integer
+---@param x number where its centre goes
+---@param y number
+---@param turn number radians around its centre
+---@param alpha number? from 0, invisible, to 1, the default
+function View.sprite_part(sx, sy, w, h, x, y, turn, alpha)
+   gfx.sspr_ex(
+      sx, sy, w, h, px(x - w / 2), px(y - h / 2), w, h, false, false, turn, gfx.COLOR_TRUE_WHITE, alpha or 1
+   )
+end
+
 ---@param name string
 ---@param y number
 ---@param alpha number? from 0, invisible, to 1, the default

@@ -1,4 +1,5 @@
 local Audio = require("src.audio")
+local Breakup = require("src.breakup")
 local Bullet = require("src.bullet")
 local Combat = require("src.combat")
 local Config = require("src.config")
@@ -15,7 +16,7 @@ local WaveFsm = require("src.wave_fsm")
 
 local GamePlay = {}
 
-local LISTS = {"bullets", "enemies", "powerups", "shockwaves", "particles", "texts"}
+local LISTS = {"bullets", "enemies", "powerups", "shockwaves", "particles", "texts", "flashes", "pieces"}
 local PANEL_COLOR = gfx.COLOR_BLACK
 
 -- `state` belongs to the wave machine (src/wave_fsm.lua).
@@ -70,6 +71,7 @@ function GamePlay.update(dt)
    Powerup.update_active(game)
    Bullet.move(game)
    Enemy.update(game)
+   Breakup.update(game, dt)
    Combat.update_bullets(game)
    Powerup.update(game)
    Combat.update_shockwaves(game)
@@ -87,6 +89,7 @@ function GamePlay.draw()
    if game.shake then View.offset(game.shake.x, game.shake.y) end
    Stars.draw()
    Vfx.draw_particles(game)
+   Breakup.draw(game)
    Powerup.draw_shield(game)
    Player.draw_fx(game.player)
    Enemy.draw(game)
