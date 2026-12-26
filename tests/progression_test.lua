@@ -1,3 +1,4 @@
+local Audio = require("src.audio")
 local Bullet = require("src.bullet")
 local Config = require("src.config")
 local GamePlay = require("src.scenes.game_play")
@@ -45,6 +46,15 @@ local function field_messages()
    end
    table.sort(messages, function(a, b) return a.y < b.y end)
    return messages
+end
+
+---@param play fun(playing: fun(): string?)
+local function follow_music(play)
+   local current
+   local function start(name) current = name end
+   H.with_patched(music, {
+      play = start, loop = start, stop = function() current = nil end,
+   }, function() play(function() return current end) end)
 end
 
 return {
@@ -114,7 +124,8 @@ return {
       local game = H.new_game(10)
       kill_everything(game)
       equal(game.state, "boss_defeated")
-      step(179)
+      local steps = math.ceil(Config.CELEBRATION_DURATION * 60)
+      step(steps - 1)
       equal(game.wave, 10, "wave during the celebration")
       step(1)
       equal(game.state, "combat")
@@ -127,6 +138,47 @@ return {
          rows[e.row + 1] += 1
       end
       equal(table.concat(rows, " "), "3 4 4 4 3", "enemies in each row")
+   end,
+
+   ["the fireworks end when the next cycle starts"] = function()
+      local game = H.new_game(10)
+      local fireworks = 0
+      H.with_patched(Audio, {
+         play = function(name) if name == "firework" then fireworks = fireworks + 1 end end,
+      }, function()
+         kill_everything(game)
+         play_until(function() return game.state == "combat" end)
+         assert(fireworks > 0, "no firework during the celebration")
+         fireworks = 0
+         play_until(function() return game.player.state == "moving" end)
+         step(300)
+      end)
+      equal(game.wave, 11)
+      equal(fireworks, 0, "fireworks in the next cycle")
+   end,
+
+   ["the victory music has ended when the next cycle starts"] = function()
+      follow_music(function(playing)
+         local game = H.new_game(10)
+         kill_everything(game)
+         equal(playing(), "victory_intro", "music of the celebration")
+         play_until(function() return game.state == "combat" end)
+         equal(playing(), nil, "music as the formation flies in")
+         play_until(function() return game.player.state == "moving" end)
+         equal(playing(), "combat", "music of the fight")
+      end)
+   end,
+
+   ["the start of a wave doesn't cut off the get ready and wave clear music"] = function()
+      follow_music(function(playing)
+         local game = H.start_wave(1)
+         step(1)
+         equal(game.state, "combat")
+         equal(playing(), "get_ready")
+         kill_everything(game)
+         play_until(function() return game.wave == 2 end)
+         equal(playing(), "wave_clear")
+      end)
    end,
 
    ["health, score and best combo carry over into the next cycle"] = function()

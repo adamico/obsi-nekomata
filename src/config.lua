@@ -28,7 +28,7 @@ Config.FORMATION = {
 Config.WAVES_PER_CYCLE = 10 -- the last one is the boss. Waves keep counting up in the next cycle
 Config.TREASURE_DELAY = 30
 Config.TRANSITION_DURATION = 2
-Config.CELEBRATION_DURATION = 3
+Config.CELEBRATION_DURATION = 6.2
 Config.FIREWORK_INTERVAL = 0.2
 
 Config.PLAYER = {
