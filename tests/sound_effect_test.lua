@@ -4,6 +4,7 @@ local Combat = require("src.combat")
 local Enemy = require("src.enemy")
 local H = require("tests.helper")
 local Powerup = require("src.powerup")
+local Score = require("src.score")
 local SlowMotion = require("src.slow_motion")
 local equal, near = H.equal, H.near
 
@@ -47,8 +48,8 @@ end
 local FIELD_SOUNDS = {
    reflect = shoot_at("r", 0),
    absorb = shoot_at("a", 0),
-   record = shoot_at("a", 3),
-   charged_shot = shoot_at("A", 5),
+   absorber_burst = shoot_at("a", 3),
+   elite_absorber_burst = shoot_at("A", 5),
    powerup_drop = function() Powerup.spawn(80, 100, "health") end,
    powerup = function(game) Powerup.collect(game, {x = 80, y = 100, kind = "health"}) end,
    player_hit = function(game)
@@ -70,6 +71,24 @@ local FIELD_SOUNDS = {
       H.place("a", "waiting", 80, 100).stored = 1
       Enemy.update(game)
    end,
+}
+
+---The sounds of a new best Combo and of the bursts of both Absorbers that start during `run`.
+---@param run fun()
+---@return string names oldest first, separated by spaces
+local function rewards_and_bursts(run)
+   local names = {}
+   for _, made in ipairs(H.record_sounds(run)) do
+      if made.name == "best_combo" or made.name and made.name:match("burst$") then names[#names + 1] = made.name end
+   end
+   return table.concat(names, " ")
+end
+
+---@type string[]
+local MADE_BY_THE_SYNTH = {
+   "shot", "hit", "kill",
+   "settle", "reflect", "absorb", "absorber_burst", "elite_absorber_burst",
+   "powerup_drop", "powerup", "best_combo", "firework",
 }
 
 return {
@@ -158,8 +177,28 @@ return {
       synth.stop_all()
    end,
 
-   ["the shot, the hit and the kill are made by the synth"] = function()
-      for _, name in ipairs({"shot", "hit", "kill"}) do
+   ["a new best combo and the bursts of both absorbers each have their own sound"] = function()
+      local game = H.new_game()
+      game.combo = 3
+      equal(rewards_and_bursts(function() Score.break_combo(game) end), "best_combo")
+      equal(rewards_and_bursts(function() shoot_at("a", 3)(H.new_game()) end), "absorber_burst")
+      equal(rewards_and_bursts(function() shoot_at("A", 5)(H.new_game()) end), "elite_absorber_burst")
+      equal(rewards_and_bursts(function()
+         Combat.kill_enemy(H.new_game(), H.place("A", "still", 80, 100))
+      end), "elite_absorber_burst", "an elite absorber killed while it has room")
+   end,
+
+   ["a firework comes from where it goes off"] = function()
+      local game = H.new_game()
+      game.formation_ready = true
+      game.timers.firework = 1 / 60
+      local pan = pan_of("firework", function() H.step(1) end)
+      local spark_pan = (game.particles[1].x - 160) / 160 * 0.5
+      assert(math.abs(pan - spark_pan) < 0.05, "the sound is at "..pan.." and its sparks at "..spark_pan)
+   end,
+
+   ["the rebuilt sounds are made by the synth"] = function()
+      for _, name in ipairs(MADE_BY_THE_SYNTH) do
          local instrument = require("instruments."..name)
          for _, part in ipairs(instrument.parts or {instrument}) do equal(part.sample, nil, name.."'s recording") end
       end
