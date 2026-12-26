@@ -24,6 +24,7 @@ function Helper.new_game(wave)
    GamePlay.enter()
    local game = State.game
    game.state = "combat"
+   Stars.calm(State.sky)
    game.wave = wave or 1
    -- keeps the wave from counting as cleared
    game.spawn_queue = {{timers = {delay = math.huge}}}

@@ -17,17 +17,21 @@ Config.FIELD = FIELD
 ---@field speed number
 ---@field height integer
 ---@field alpha number
----@field shade "dim"|"bright"|"white"
+---@field shade "dim"|"bright"|"white" "white" stays the same in every Cycle
 
 ---@class SkyConfig
 ---@field top_alpha number how much dark blue covers the black at the top of the screen
 ---@field bottom_alpha number
 ---@field band_height integer
 ---@field twinkle {every: integer, lowest: number, speeds: number[]} one star in `every` dims to the share `lowest` of its alpha, at one of `speeds` in radians per second
+---@field rush {speed: number, build_up: number, calm_down: number, streak: number, streak_alpha: number} `speed` is times the normal one, reached and left in `build_up` and `calm_down` seconds. Stars stretch by `streak` seconds of the added speed, at the share `streak_alpha` of their alpha
+---@field color_fade number seconds that a new Cycle's color takes to fade in
 ---@field layers StarLayer[] from the farthest to the nearest
 Config.SKY = {
    top_alpha = 0.22, bottom_alpha = 0.64, band_height = 10,
    twinkle = {every = 10, lowest = 0.35, speeds = {2, 3, 4}},
+   rush = {speed = 8, build_up = 0.5, calm_down = 1, streak = 0.045, streak_alpha = 0.45},
+   color_fade = 1.5,
    layers = {
       {count = 76, speed = 5, height = 1, alpha = 0.45, shade = "dim"},
       {count = 54, speed = 12, height = 1, alpha = 0.7, shade = "dim"},
