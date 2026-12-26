@@ -16,7 +16,7 @@ local WaveFsm = require("src.wave_fsm")
 
 local GamePlay = {}
 
-local LISTS = {"bullets", "enemies", "powerups", "shockwaves", "particles", "texts", "flashes", "pieces"}
+local LISTS = {"bullets", "enemies", "powerups", "shockwaves", "particles", "texts", "flashes", "pieces", "puffs"}
 local PANEL_COLOR = gfx.COLOR_BLACK
 
 -- `state` belongs to the wave machine (src/wave_fsm.lua).
@@ -93,6 +93,7 @@ function GamePlay.draw()
    Powerup.draw_shield(game)
    Player.draw_fx(game.player)
    Enemy.draw(game)
+   Vfx.draw_smoke(game)
    Player.draw(game.player)
    Powerup.draw(game)
    Bullet.draw(game)

@@ -4,6 +4,7 @@
 -- `machine` below has the transitions, and STATES what each state does in a step.
 local Config = require("src.config")
 local Audio = require("src.audio")
+local BossDamage = require("src.boss_damage")
 local Bullet = require("src.bullet")
 local Clock = require("src.clock")
 local Difficulty = require("src.difficulty")
@@ -282,6 +283,7 @@ function Enemy.update(game)
          end
          STATES[e.state](e, game, dt)
          update_trail(e)
+         if e.kind == "B" then BossDamage.update(e, dt) end
          spit(e)
          Timers.update(e, dt, function(_, name)
             if TIMER_CALLBACKS[name] then TIMER_CALLBACKS[name](e) end
@@ -364,6 +366,7 @@ function Enemy.draw(game)
       local x, y = View.position(e)
       if e.kind == "treasure" then x, y = View.bobbing_position(e, Config.PRIZE_GLOWS.treasure) end
       y -= recoil_height(e)
+      if e.kind == "B" then y = y + BossDamage.shudder(e) end
       if Timers.active(e, "flash") then
          View.sprite(e.kind, frame, x, y, "silhouette", gfx.COLOR_WHITE)
       elseif warning_visible(e) then
@@ -371,6 +374,7 @@ function Enemy.draw(game)
       else
          View.sprite(e.kind, frame, x, y)
       end
+      if e.kind == "B" then BossDamage.draw_glow(e, x, y) end
       local _, _, w, h = Sprites.frame(e.kind, frame)
       draw_stored(e, x, y + h / 2)
       draw_health(e, x, y - h / 2, w)

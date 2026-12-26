@@ -213,6 +213,43 @@ Config.BREAKUPS = {
 ---@field spin number the fastest turn, in radians per second
 Config.PIECES = {alpha = 0.9, speed_spread = 0.4, scatter = 10, spin = 4}
 
+---@class Shudder
+---@field reach integer how many pixels the Boss moves down
+---@field interval number seconds between two moves
+---@field duration number
+---@field period number seconds from one shudder to the next
+
+---@class BossStage
+---@field from number the least share of its health
+---@field pulse_speed number radians per second
+---@field smoke_interval number? seconds between two puffs
+---@field orange_share number? how many of the puffs are orange
+---@field shudder Shudder?
+
+---@type BossStage[] how a Boss shows its damage, from the healthiest
+Config.BOSS_STAGES = {
+   {from = 2 / 3, pulse_speed = 4},
+   {from = 1 / 3, pulse_speed = 4, smoke_interval = 0.12, orange_share = 0},
+   {
+      from = 0, pulse_speed = 9, smoke_interval = 0.04, orange_share = 1 / 3,
+      shudder = {reach = 1, interval = 0.05, duration = 0.3, period = 1.2},
+   },
+}
+
+---@type {first_radius: number, last_radius: number, first_alpha: number, last_alpha: number} from the faintest to the strongest
+Config.BOSS_GLOW = {first_radius = 12, last_radius = 18, first_alpha = 0.2, last_alpha = 0.5}
+
+---@type {reach_x: number, reach_y: number} how far from the Boss's centre a puff starts
+Config.BOSS_SMOKE = {reach_x = 22, reach_y = 15}
+
+---@class PuffConfig
+---@field duration number
+---@field rise_speed number
+---@field first_radius number
+---@field last_radius number
+---@field alpha number at first
+Config.PUFF = {duration = 0.9, rise_speed = 28, first_radius = 2, last_radius = 7, alpha = 0.4}
+
 -- What slow motion can slow separately.
 local EVERYTHING = {"ship", "enemies", "shots", "effects"}
 Config.TIME_GROUPS = EVERYTHING

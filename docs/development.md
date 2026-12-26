@@ -21,10 +21,12 @@ How the code, the art and the saves are laid out. Read it before changing them.
 - `src/view.lua`: drawing; only it knows where the field sits on the screen. Its shapes,
   sprites and texts take an optional alpha. `View.glow` draws every glow. Draw glows before
   what they could cover, so that ships, Enemies and shots stay solid
-- `src/vfx.lua`: particles, hit texts and the shake, which moves the field only. Don't use
+- `src/vfx.lua`: particles, smoke, hit texts and the shake, which moves the field only. Don't use
   `effect.screen_shake`: it moves the panels too
 - `src/breakup.lua`: breaks any sprite into pieces, by a kind in `Config.BREAKUPS`. The pieces
   are in `game.pieces`, and the white sprites that come before them in `game.flashes`
+- `src/boss_damage.lua`: the glow on the Boss's core, and the smoke and shudder that show its
+  damage, by the stages in `Config.BOSS_STAGES`. The shudder moves the drawing only
 - `src/hud.lua`: the side panels and the wave messages
 - `src/sprites.lua`: where each sprite is on `sprites.png`
 - `src/stars.lua`: the sky, which every scene steps and draws over the whole screen. Star
