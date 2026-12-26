@@ -14,7 +14,8 @@ How the code, the art and the saves are laid out. Read it before changing them.
   shapes
 - `src/combat.lua`: every hit, kill and shockwave
 - `src/slow_motion.lua`: slows time on big moments. Whatever moves or counts down
-  multiplies by `game.time_scale`; clocks and the background don't.
+  multiplies by `game.time_scale`; clocks and the background don't. Neither do the field's
+  shake and the white flash before a break-up, so that they stay short.
   The ship's destruction replaces whatever slow motion is running with its own
 - `src/waves.lua`, `wave_fsm.lua`: the wave DSL, and progression between waves. The last hit
   leads to `ship_destroyed`: what is on the field moves on in slow motion but nothing hits,
@@ -23,7 +24,10 @@ How the code, the art and the saves are laid out. Read it before changing them.
 - `src/fsm.lua`: state machines from a string DSL
 - `src/view.lua`: drawing; only it knows where the field sits on the screen. Its shapes,
   sprites and texts take an optional alpha. `View.glow` draws every glow. Draw glows before
-  what they could cover, so that ships, Enemies and shots stay solid
+  what they could cover, so that ships, Enemies and shots stay solid: `Bullet.draw_light` comes
+  long before `Bullet.draw`. There are two exceptions: the glow on the Boss's core goes over its
+  sprite, and that of a powerup over the ship
+- `src/random.lua`: random numbers around zero
 - `src/vfx.lua`: particles, smoke, bursts of light, hit texts and the shake, which moves the field only.
   Don't use `effect.screen_shake`: it moves the panels too
 - `src/breakup.lua`: breaks any sprite into pieces, by a kind in `Config.BREAKUPS`. The pieces
@@ -31,7 +35,8 @@ How the code, the art and the saves are laid out. Read it before changing them.
 - `src/boss_damage.lua`: the glow on the Boss's core, and the smoke and shudder that show its
   damage, by the stages in `Config.BOSS_STAGES`. The shudder moves the drawing only
 - `src/wreck.lua`: the beaten Boss, in `game.wreck` until its final burst. It's no longer an
-  Enemy, and the wave machine waits for it in `boss_exploding`
+  Enemy, and the wave machine waits in `boss_exploding` until the burst calls
+  `WaveFsm.celebrate`
 - `src/hud.lua`: the side panels and the wave messages
 - `src/sprites.lua`: where each sprite is on `sprites.png`
 - `src/stars.lua`: the sky, which every scene steps and draws over the whole screen. Star
@@ -104,7 +109,8 @@ cannons.
   pixels are marked in `tools/ship_cannons.png`, laid out like the ship's part of
   the sheet. Update it when redrawing the ship.
 - The ship is translucent while it enters or leaves, in its usual colors and shape, and
-  isn't drawn while it waits. `Config.ARRIVAL` sets the lights that close in on it.
+  isn't drawn while it waits. Nothing hits it or its shield then. `Config.ARRIVAL` sets
+  the lights that close in on it.
 - The Boss, powerups and icon have one frame. Every other enemy has six, in this
   order: open, looking right, looking left, closed, opening, half open. It shows
   4 while flying in, then 5, 6, 1 on arrival, then 1, 2, 1, 3 over and over. The
