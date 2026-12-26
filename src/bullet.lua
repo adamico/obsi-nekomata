@@ -69,12 +69,18 @@ local function draw_trail(b)
    end
 end
 
+---Draws the halos and trails of the shots. Call it before drawing what they could cover.
 ---@param game table
-function Bullet.draw(game)
+function Bullet.draw_light(game)
    for _, b in ipairs(game.bullets) do
       if b.owner == "player" then draw_trail(b) end
       draw_halo(b)
    end
+end
+
+---Draws the solid cores of the shots.
+---@param game table
+function Bullet.draw(game)
    for _, b in ipairs(game.bullets) do
       local x, y = View.position(b)
       local friendly = b.owner == "player"

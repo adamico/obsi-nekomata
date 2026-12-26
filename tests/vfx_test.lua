@@ -129,6 +129,36 @@ return {
       assert(halo_at(124, 100).alpha > halo_at(106, 100).alpha, "a Charged Shot's halo isn't stronger")
    end,
 
+   ["the light of shots is under Enemies, powerups and the ship, and their cores are over them"] = function()
+      local game = H.new_game()
+      local p = game.player
+      H.place("p", "still", p.x, p.y)
+      Powerup.spawn(p.x, p.y, "piercing")
+      local shot_y = p.y - 3
+      for _, owner in ipairs({"player", "enemy"}) do
+         for _, kind in ipairs({"normal", "charged", "rapid_fire", "piercing"}) do
+            game.bullets = {}
+            Bullet.spawn(p.x, shot_y, kind, owner)
+            local first_thing, last_thing, last_light, core = math.huge, 0, 0, 0
+            local colors = {[gfx.COLOR_BLUE] = true, [gfx.COLOR_RED] = true, [gfx.COLOR_ORANGE] = true}
+            for i, draw in ipairs(H.record_draws(GamePlay.draw)) do
+               local over_field = draw.x and draw.x >= 0 and draw.x < Config.FIELD.width
+               if draw.sprite and over_field then
+                  first_thing, last_thing = math.min(first_thing, i), math.max(last_thing, i)
+               elseif draw.call == "circ_fill" and draw.alpha < 1 and colors[draw.color] then
+                  last_light = i
+               elseif draw.call == "circ_fill" and draw.alpha == 1 and draw.y == shot_y and core == 0 then
+                  core = i
+               end
+            end
+            local what = kind.." shot of the "..owner
+            assert(last_light > 0, "no light around a "..what)
+            assert(last_light < first_thing, "the light covers something, for a "..what)
+            assert(core > last_thing, "something covers the core of a "..what)
+         end
+      end
+   end,
+
    ["only the player's shots leave a trail, along their own direction"] = function()
       local directions = {{0, -180}, {90, -120}, {-120, -90}}
       for _, kind in ipairs({"normal", "charged", "rapid_fire", "piercing"}) do
