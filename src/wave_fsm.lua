@@ -74,6 +74,8 @@ local machine = Fsm.new(
       end,
       ship_destroyed = function(game)
          game.timers = {game_over = Config.SHIP_DESTRUCTION.duration}
+         Audio.stop_music()
+         Audio.play("ship_explosion", game.player.x)
          SlowMotion.replace(game, "ship_destroyed")
          Score.end_run(game)
          game.rank = Leaderboard.add(State.records, game.score)

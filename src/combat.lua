@@ -121,7 +121,7 @@ function Combat.hit_player(game, amount)
    local p = game.player
    if not Player.is_vulnerable(p) then return false end
    damage(p, amount, Config.PLAYER.invincible_duration)
-   Audio.play("player_hit", p.x)
+   if p.health > 0 then Audio.play("player_hit", p.x) end
    Vfx.shake(8)
    SlowMotion.trigger(game, "player_hit")
    Combat.shockwave(p.x, p.y, SHOCKWAVES.player_hit, {color = gfx.COLOR_RED, spared = {p}})

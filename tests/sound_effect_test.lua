@@ -125,7 +125,7 @@ end
 ---@type string[]
 local MADE_BY_THE_SYNTH = {
    "shot", "hit", "kill",
-   "charging", "charge_ready", "charged_shot", "rapid_shot", "pierce_shot", "burnout", "player_hit",
+   "charging", "charge_ready", "charged_shot", "rapid_shot", "pierce_shot", "burnout", "player_hit", "ship_explosion",
    "settle", "reflect", "absorb", "absorber_burst", "elite_absorber_burst",
    "powerup_drop", "powerup", "best_combo", "firework",
 }
