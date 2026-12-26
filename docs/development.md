@@ -26,6 +26,7 @@ How the code, the art and the saves are laid out. Read it before changing them.
 - `src/stars.lua`: the background
 - `src/scenes/`: title, game play, game over
 - `tools/bake_sheets.py`: regenerates the recolored sheets from `sprites.png`
+- `tools/build_sound_test.py`, `tools/.sound_test/`: the sound test page
 
 Everything mutable lives in the global `State`, as plain data, so live reload
 keeps a run going. State names and timers are stored; functions are not.
@@ -94,6 +95,19 @@ Picotron color `n` is palette slot `n + 1`. The first 16 are PICO-8's and keep
 their `gfx.COLOR_*` names. The values come from
 [Lospec](https://lospec.com/palette-list/picotron-020-wip-v6) and agree with
 [shrinko8](https://github.com/thisismypassport/shrinko8/blob/main/picotron_defs.py).
+
+## Sound test page
+
+`python3 tools/build_sound_test.py` writes `export/sound_test.html`, a page with a button
+for each sound in `instruments/`, each recording in `music/` and each section of the Songs
+and Jingles in `songs/`. It opens from disk in a browser. Build it again after changing a
+sound: it finds new files by itself. The first build downloads the engine's web template.
+
+- The page's code is in a hidden folder because `nekomata export` bundles every other
+  `.lua` file in the repository.
+- A section starts at a Song's first row, at each `loop_start` and after each `loop_back`
+  or `stop`. Its button shows the first chain of that row, so name that chain after the
+  section. The Song tab opens a file with any extra field, such as `sections`, read-only.
 
 ## Saved data
 

@@ -1,0 +1,131 @@
+local H = require("tests.helper")
+local equal = H.equal
+local Page = assert(loadfile("tools/.sound_test/page.lua"))()
+
+---@return table
+local function new_song()
+   return {
+      instruments = {bass = {model = synth.VA}},
+      phrases = {["01"] = {steps = "F2, -", instrument = "bass"}},
+      chains = {quiet = {"01"}, drums = {"01"}, ending = {"01"}},
+      rows = {
+         {"quiet", loop_start = true, loop_back = true},
+         {"drums", loop_start = true},
+         {"drums", loop_back = true},
+         {"ending", stop = true},
+      },
+   }
+end
+
+---@param catalog table
+---@param run fun(page: table)
+local function with_page(catalog, run)
+   State = {time = 0}
+   package.loaded["songs.night"] = new_song()
+   package.loaded["songs.day"] = new_song()
+   local ok, message = pcall(run, Page.new(catalog))
+   package.loaded["songs.night"], package.loaded["songs.day"] = nil, nil
+   synth.stop_all()
+   music.stop()
+   song.stop_all()
+   if not ok then error(message, 0) end
+end
+
+---@param page table
+---@param label string
+local function press(page, label)
+   for _, button in ipairs(page.buttons) do
+      if button.label == label then return Page.press(page, button) end
+   end
+   error("no button "..label, 2)
+end
+
+---@param page table
+---@return string
+local function labels(page)
+   local all = {}
+   for _, button in ipairs(page.buttons) do all[#all + 1] = button.label end
+   return table.concat(all, ", ")
+end
+
+---@param calls SoundCall[]
+---@return string
+local function written(calls)
+   local lines = {}
+   for _, made in ipairs(calls) do
+      lines[#lines + 1] = made.call.." "..(made.name or "?")..(made.row and " "..made.row or "")
+   end
+   return table.concat(lines, ", ")
+end
+
+return {
+   ["there is a button for each sound and piece of music, an intro sharing the one of its loop"] = function()
+      with_page({sounds = {"hit", "shot"}, music = {"boss", "victory", "victory_intro"}, songs = {}}, function(page)
+         equal(labels(page), "boss, victory, hit, shot")
+      end)
+   end,
+
+   ["a sound's button plays it as the game does"] = function()
+      with_page({sounds = {"hit", "shot"}, music = {}, songs = {}}, function(page)
+         equal(written(H.record_sounds(function() press(page, "shot") end)), "synth.sfx shot")
+      end)
+   end,
+
+   ["music with an intro goes on to its loop"] = function()
+      with_page({sounds = {}, music = {"victory", "victory_intro"}, songs = {}}, function(page)
+         local calls = H.record_sounds(function()
+            press(page, "victory")
+            for _ = 1, 7 do Page.update(page, 1) end
+         end)
+         equal(H.count_calls(calls, "music.play", "victory_intro"), 1, "intros")
+         equal(H.count_calls(calls, "music.loop", "victory"), 1, "loops")
+      end)
+   end,
+
+   ["a song has a button for each section, named by its first chain"] = function()
+      with_page({sounds = {}, music = {}, songs = {"night"}}, function(page)
+         equal(labels(page), "night 1 quiet, night 2 drums, night 3 ending")
+      end)
+   end,
+
+   ["a section's button starts the song there"] = function()
+      with_page({sounds = {}, music = {}, songs = {"night"}}, function(page)
+         local calls = H.record_sounds(function() press(page, "night 2 drums") end)
+         equal(H.count_calls(calls, "song.play", "night"), 1, "starts")
+         equal(calls[#calls].row, 1, "row")
+      end)
+   end,
+
+   ["another section of the song that plays follows on the beat"] = function()
+      with_page({sounds = {}, music = {}, songs = {"night"}}, function(page)
+         press(page, "night 1 quiet")
+         equal(written(H.record_sounds(function() press(page, "night 3 ending") end)), "song.jump ? 3")
+      end)
+   end,
+
+   ["one piece of music plays at a time"] = function()
+      with_page({sounds = {}, music = {"boss"}, songs = {"day", "night"}}, function(page)
+         local calls = H.record_sounds(function()
+            press(page, "night 1 quiet")
+            press(page, "day 1 quiet")
+            press(page, "boss")
+         end)
+         equal(H.count_calls(calls, "song.stop", "night"), 1, "stops of the first song")
+         equal(H.count_calls(calls, "song.stop", "day"), 1, "stops of the second song")
+         equal(calls[#calls].name, "boss", "last start")
+         calls = H.record_sounds(function() press(page, "day 1 quiet") end)
+         equal(H.count_calls(calls, "music.stop"), 1, "stops of the recording")
+      end)
+   end,
+
+   ["stop silences everything"] = function()
+      with_page({sounds = {"burnout"}, music = {}, songs = {"night"}}, function(page)
+         press(page, "burnout")
+         press(page, "night 1 quiet")
+         local calls = H.record_sounds(function() Page.stop(page) end)
+         equal(H.count_calls(calls, "synth.stop_all"), 1, "stops of the sounds")
+         equal(H.count_calls(calls, "song.stop"), 1, "stops of the song")
+         for _, button in ipairs(page.buttons) do equal(Page.is_playing(page, button), false, button.label) end
+      end)
+   end,
+}

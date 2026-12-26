@@ -4,7 +4,7 @@ local Config = require("src.config")
 
 local SUITES = {
    "clock", "view", "fsm", "field", "waves", "difficulty", "player", "ship_shape", "enemy", "boss", "combat", "powerup",
-   "treasure", "slow_motion", "progression", "vfx",
+   "treasure", "slow_motion", "progression", "vfx", "sound_test_page",
 }
 
 function _config()

@@ -29,13 +29,6 @@ local function load_save(engine_load)
    return records
 end
 
--- The music tracks that start looping during `play`.
-local function record_music(play)
-   local tracks = {}
-   H.with_patched(music, {loop = function(name) tracks[#tracks + 1] = name end}, play)
-   return tracks
-end
-
 return {
    ["a run starts with a pause, then the first wave"] = function()
       H.new_game()
@@ -156,10 +149,11 @@ return {
       local game = H.new_game(19)
       kill_everything(game)
       equal(game.state, "transition")
-      local tracks = record_music(function()
+      local calls = H.record_sounds(function()
          play_until(function() return game.wave == 20 and game.player.state == "moving" end)
       end)
-      equal(tracks[#tracks], "boss", "music")
+      equal(H.count_calls(calls, "music.loop", "boss"), 1, "times the boss music starts")
+      equal(H.count_calls(calls, "music.loop", "combat"), 0, "times the combat music starts")
       equal(#game.enemies, 1)
       equal(game.enemies[1].kind, "B")
       equal(game.enemies[1].health, 62.5)

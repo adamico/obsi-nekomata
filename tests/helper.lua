@@ -79,6 +79,100 @@ function Helper.with_patched(owner, replacements, run)
    if not ok then error(message, 0) end
 end
 
+---@class SoundCall
+---@field call string the engine function, such as "synth.sfx" or "music.loop"
+---@field name string|nil the instrument or the piece of music, nil for a sound or song started before the recording
+---@field row integer|nil the row a song starts at or moves to, counting from 0
+
+---@param folder string
+---@param data table
+---@return string
+local function file_name(folder, data)
+   for module, loaded in pairs(package.loaded) do
+      local name = loaded == data and module:match("^"..folder.."%.(.+)$")
+      if name then return name end
+   end
+   error("a sound that no file in "..folder.."/ holds", 0)
+end
+
+---@param replacements table<table, table<string, function>>
+---@param run fun()
+local function with_all_patched(replacements, run)
+   for owner, functions in pairs(replacements) do
+      local inner = run
+      run = function() Helper.with_patched(owner, functions, inner) end
+   end
+   run()
+end
+
+---Records each sound that starts or stops during `run`. The engine still gets every call.
+---@param run fun()
+---@return SoundCall[] calls oldest first
+function Helper.record_sounds(run)
+   local calls, voices, songs = {}, {}, {}
+   local function record(call, name, row) calls[#calls + 1] = {call = call, name = name, row = row} end
+   local function starting_voice(call, start)
+      return function(instrument)
+         local id = start(instrument)
+         voices[id] = file_name("instruments", instrument)
+         record(call, voices[id])
+         return id
+      end
+   end
+   local function named(call, engine_call, names)
+      return function(id, row)
+         record(call, names and names[id] or not names and id or nil, row)
+         return engine_call(id, row)
+      end
+   end
+   local compile = song.compile
+   with_all_patched({
+      [synth] = {
+         sfx = starting_voice("synth.sfx", synth.sfx),
+         music = starting_voice("synth.music", synth.music),
+         stop = named("synth.stop", synth.stop, voices),
+         stop_all = named("synth.stop_all", synth.stop_all),
+      },
+      [music] = {
+         play = named("music.play", music.play),
+         loop = named("music.loop", music.loop),
+         stop = named("music.stop", music.stop),
+      },
+      [song] = {
+         compile = function(data)
+            local handle = compile(data)
+            songs[handle] = file_name("songs", data)
+            return handle
+         end,
+         play = named("song.play", song.play, songs),
+         jump = named("song.jump", song.jump, songs),
+         stop = named("song.stop", song.stop, songs),
+         stop_all = named("song.stop_all", song.stop_all),
+      },
+   }, run)
+   return calls
+end
+
+---@param calls SoundCall[]
+---@param call string
+---@param name string|nil
+---@return integer
+function Helper.count_calls(calls, call, name)
+   local count = 0
+   for _, made in ipairs(calls) do
+      if made.call == call and made.name == name then count = count + 1 end
+   end
+   return count
+end
+
+---How often this sound effect starts during `run`.
+---@param name string
+---@param run fun()
+---@return integer
+function Helper.count_sounds(name, run)
+   return Helper.count_calls(Helper.record_sounds(run), "synth.sfx", name)
+end
+
 -- The frames of the ship that Player.draw shows now, none while it blinks.
 function Helper.drawn_frames(p)
    local frames = {}

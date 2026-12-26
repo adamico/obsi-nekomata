@@ -4,20 +4,7 @@ local GamePlay = require("src.scenes.game_play")
 local Input = require("src.input")
 local Player = require("src.player")
 local H = require("tests.helper")
-local Audio = require("src.audio")
 local equal, near, step = H.equal, H.near, H.step
-
--- Counts how often a sound starts while `run` plays.
-local function count_plays(name, run)
-   local play, count = Audio.play, 0
-   H.with_patched(Audio, {
-      play = function(played)
-         if played == name then count = count + 1 end
-         return play(played)
-      end,
-   }, run)
-   return count
-end
 
 -- Plays rendered frames in which no game step runs, each reading Space as given.
 local function poll(...)
@@ -79,7 +66,7 @@ return {
    ["a press shorter than a hold leaves the ship alone until it is let go"] = function()
       local game = H.new_game()
       local x = game.player.x
-      equal(count_plays("charging", function()
+      equal(H.count_sounds("charging", function()
          step(8, true)
          equal(game.player.state, "moving")
          equal(game.player.dir, 1)
@@ -92,22 +79,21 @@ return {
 
    ["a press becomes a hold after 9 frames, and the charge sound starts then"] = function()
       local game = H.new_game()
-      equal(count_plays("charging", function() step(8, true) end), 0, "sounds before the hold")
-      equal(count_plays("charging", function() step(1, true) end), 1, "sounds as the hold starts")
+      equal(H.count_sounds("charging", function() step(8, true) end), 0, "sounds before the hold")
+      equal(H.count_sounds("charging", function() step(1, true) end), 1, "sounds as the hold starts")
       equal(game.player.state, "charging")
-      equal(count_plays("charging", function() step(50, true) end), 0, "sounds later on")
+      equal(H.count_sounds("charging", function() step(50, true) end), 0, "sounds later on")
    end,
 
    ["letting go of an unfinished charge turns the ship, fires a normal shot and stops the sound"] = function()
       local game = H.new_game()
-      step(30, true)
-      equal(game.player.state, "charging")
-      local stops = 0
-      local charge = State.charge_sound
-      H.with_patched(synth, {
-         stop = function(id) if id == charge then stops = stops + 1 end end,
-      }, function() step(1) end)
-      assert(stops > 0, "the charge sound was not stopped")
+      local calls = H.record_sounds(function()
+         step(30, true)
+         equal(game.player.state, "charging")
+         step(1)
+      end)
+      equal(H.count_calls(calls, "synth.sfx", "charging"), 1, "times the charge sound started")
+      equal(H.count_calls(calls, "synth.stop", "charging"), 1, "times the charge sound was stopped")
       equal(game.player.state, "moving")
       equal(game.player.dir, -1)
       equal(game.bullets[1].kind, "normal")
@@ -526,19 +512,19 @@ return {
 
    ["a cue plays once, when the charge completes"] = function()
       H.new_game()
-      equal(count_plays("charge_ready", function() step(68, true) end), 0, "cues while charging")
-      equal(count_plays("charge_ready", function() step(1, true) end), 1, "cues on completion")
-      equal(count_plays("charge_ready", function() step(200, true) end), 0, "cues while holding on")
+      equal(H.count_sounds("charge_ready", function() step(68, true) end), 0, "cues while charging")
+      equal(H.count_sounds("charge_ready", function() step(1, true) end), 1, "cues on completion")
+      equal(H.count_sounds("charge_ready", function() step(200, true) end), 0, "cues while holding on")
    end,
 
    ["a tap or a charged release plays no charge cue"] = function()
       H.new_game()
-      equal(count_plays("charge_ready", function()
+      equal(H.count_sounds("charge_ready", function()
          step(30, true)
          step(30)
       end), 0, "cues for a tap")
       step(71, true)
-      equal(count_plays("charge_ready", function() step(60) end), 0, "cues for a charged release")
+      equal(H.count_sounds("charge_ready", function() step(60) end), 0, "cues for a charged release")
    end,
 
    ["the hitbox stays the same while charging"] = function()
