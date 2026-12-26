@@ -6,6 +6,7 @@ local Enemy = require("src.enemy")
 local Input = require("src.input")
 local Powerup = require("src.powerup")
 local Sprites = require("src.sprites")
+local Stars = require("src.stars")
 local View = require("src.view")
 
 local Helper = {}
@@ -16,6 +17,7 @@ function Helper.new_game(wave)
       time = 0,
       step_progress = 0,
       input = Input.new(),
+      sky = Stars.new(),
       records = {scores = {0, 0, 0, 0, 0}, max_wave = 1},
       selected_wave = wave or 1,
    }

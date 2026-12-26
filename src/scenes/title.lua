@@ -1,6 +1,7 @@
 local Audio = require("src.audio")
 local Config = require("src.config")
 local Leaderboard = require("src.leaderboard")
+local Stars = require("src.stars")
 local View = require("src.view")
 local Waves = require("src.waves")
 
@@ -13,7 +14,9 @@ function Title.enter()
    Audio.music("title")
 end
 
-function Title.update()
+---@param dt number
+function Title.update(dt)
+   Stars.update(State.sky, dt)
    local pressed = State.input.pressed
    if pressed.up then State.menu = PLAY end
    if pressed.down then State.menu = SCORES end
@@ -45,7 +48,8 @@ local function draw_help()
 end
 
 function Title.draw()
-   View.clear(gfx.COLOR_DARK_BLUE)
+   Stars.draw_backdrop()
+   Stars.draw(State.sky)
    View.image_center("logo", 16)
    View.sprite("p", 0, Config.FIELD.center_x - 76, 40)
    View.sprite("p", 0, Config.FIELD.center_x + 76, 40)

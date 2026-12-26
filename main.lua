@@ -9,6 +9,7 @@ local Config = require("src.config")
 local Input = require("src.input")
 local Leaderboard = require("src.leaderboard")
 local Sprites = require("src.sprites")
+local Stars = require("src.stars")
 local View = require("src.view")
 
 local SCENES = {
@@ -44,6 +45,7 @@ function _init()
       records = Leaderboard.load(),
       selected_wave = 1,
       input = Input.new(),
+      sky = Stars.new(),
    }
    enter_scene("title")
 end

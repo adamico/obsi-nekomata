@@ -240,10 +240,10 @@ return {
       kill_everything(game)
       equal(game.state, "transition")
       State.input.pressed = {right = true}
-      for _ = 1, 20 do Title.update() end
+      for _ = 1, 20 do Title.update(1 / 60) end
       equal(State.selected_wave, 10, "last wave to choose")
       State.input.pressed = {left = true}
-      for _ = 1, 20 do Title.update() end
+      for _ = 1, 20 do Title.update(1 / 60) end
       equal(State.selected_wave, 1, "first wave to choose")
    end,
 
@@ -299,7 +299,7 @@ return {
       State.records = Leaderboard.load()
       equal(table.concat(State.records.scores, ","), "0,0,0,0,0")
       State.input.pressed = {right = true}
-      for _ = 1, 20 do Title.update() end
+      for _ = 1, 20 do Title.update(1 / 60) end
       equal(State.selected_wave, 4, "last wave to choose")
 
       Leaderboard.add(State.records, 120)

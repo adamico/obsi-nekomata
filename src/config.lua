@@ -12,6 +12,31 @@ FIELD.right, FIELD.bottom = FIELD.width - 1, FIELD.height - 1
 FIELD.center_x = FIELD.width // 2
 Config.FIELD = FIELD
 
+---@class StarLayer
+---@field count integer
+---@field speed number
+---@field height integer
+---@field alpha number
+---@field shade "dim"|"bright"|"white"
+
+---@class SkyConfig
+---@field top_alpha number how much dark blue covers the black at the top of the screen
+---@field bottom_alpha number
+---@field band_height integer
+---@field twinkle {every: integer, lowest: number, speeds: number[]} one star in `every` dims to the share `lowest` of its alpha, at one of `speeds` in radians per second
+---@field layers StarLayer[] from the farthest to the nearest
+Config.SKY = {
+   top_alpha = 0.22, bottom_alpha = 0.64, band_height = 10,
+   twinkle = {every = 10, lowest = 0.35, speeds = {2, 3, 4}},
+   layers = {
+      {count = 76, speed = 5, height = 1, alpha = 0.45, shade = "dim"},
+      {count = 54, speed = 12, height = 1, alpha = 0.7, shade = "dim"},
+      {count = 38, speed = 22, height = 1, alpha = 0.6, shade = "bright"},
+      {count = 22, speed = 38, height = 2, alpha = 0.8, shade = "bright"},
+      {count = 12, speed = 60, height = 2, alpha = 0.75, shade = "white"},
+   },
+}
+
 -- Where enemies line up and how they get there. Row and column count from 0.
 Config.FORMATION = {
    x = 40, y = 42,
