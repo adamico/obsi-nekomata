@@ -194,17 +194,21 @@ death is its `death_sound` in `Config.ENEMIES`, and of an Absorber that takes on
 
 - `Audio.play(name, x, step)` pitches a sound by its scale in `Config.SOUND.scales`. Combo hits
   climb F natural minor, the scale of the Songs, and stay on its last step.
-- The same sound starts at most once every 50 ms, or less often if it is in
-  `Config.SOUND.repeat_delays`. When a Combo gets several hits within that time, the first one
+- The same sound starts at most once every 50 ms. Two sounds that a full Formation makes all the
+  time have longer limits in `Config.SOUND.repeat_delays`: 100 ms for `enemy_shot` and 150 ms for
+  `attack_warning`. `dive` has the usual limit, so that Divers on both sides are heard. When a Combo gets several hits within that time, the first one
   sounds, and the next to be heard has the pitch of the whole count.
 
 These are levels of the loudest 400 ms, alone:
 
 - Hits on the ship and its shield, and Cues: -15 to -19 dB. Cues are tuned to F.
-- The player's shots, their hits and kills: about -21 to -24 dB.
-- Enemy shots, Attack Warnings and dives: -34 to -38 dB. A full Formation in Wave 9 makes 6 of
-  them a second. Together they stay about 5 dB below the combat Song, also because
-  `Config.SOUND.repeat_delays` holds them back for longer than other sounds.
+- The player's shots, their hits and kills: about -21 to -24 dB. `rapid_shot` is -27 dB alone, and
+  -22 dB as the volley of three that it always comes in.
+- Combo hits: -26 dB, as loud as the whole Song but all of it above 250 Hz, where the Song has less
+  than half of its level. They sound together with a hit or a kill, and stay below it.
+- Enemy shots, Attack Warnings and dives: -34 to -38 dB. A full Formation in Wave 9 makes 7 of
+  them a second. Together they stay about 4 dB below the combat Song on average, and 1 to 2 dB
+  below it in their loudest moments.
 
 ## Sound test page
 
