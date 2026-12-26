@@ -125,6 +125,51 @@ Config.SHOCKWAVES = {
 ---@type table<string, number> the share of its life that each kind of effect spends fading out
 Config.FADES = {particle = 2 / 3, text = 1 / 2}
 
+---@class Glow
+---@field radius number
+---@field alpha number
+
+---@type {circles: integer, strength: number} each circle of a glow has its alpha * strength / circles
+Config.GLOW = {circles = 5, strength = 1.6}
+
+---@type {first_radius: number, last_radius: number, alpha: number} alpha is that of a complete Charge
+Config.CHARGE_GLOW = {first_radius = 6, last_radius = 18, alpha = 0.5}
+
+---@type number radians per second
+Config.BOB_SPEED = 5
+
+---@class BobbingGlow: Glow
+---@field pulse number how far the radius swings around `radius`
+---@field bob number how far the thing and its glow swing up and down
+
+---@type table<string, BobbingGlow>
+Config.PRIZE_GLOWS = {
+   powerup = {radius = 14, alpha = 0.25, pulse = 2, bob = 1.5},
+   treasure = {radius = 16, alpha = 0.35, pulse = 0, bob = 1},
+}
+
+---@class Trail
+---@field circles integer
+---@field interval number seconds of flight between two circles
+
+---@type table<string, Glow> by kind of shot
+Config.SHOT_GLOWS = {
+   normal = {radius = 8, alpha = 0.3},
+   charged = {radius = 18, alpha = 0.45},
+   rapid_fire = {radius = 7, alpha = 0.3},
+   piercing = {radius = 7.5, alpha = 0.3},
+}
+
+Config.TRAIL_ALPHA = 0.45
+
+---@type table<string, Trail> by kind of the player's shot
+Config.SHOT_TRAILS = {
+   normal = {circles = 5, interval = 0.014},
+   charged = {circles = 7, interval = 0.022},
+   rapid_fire = {circles = 5, interval = 0.014},
+   piercing = {circles = 5, interval = 0.014},
+}
+
 -- What slow motion can slow separately.
 local EVERYTHING = {"ship", "enemies", "shots", "effects"}
 Config.TIME_GROUPS = EVERYTHING

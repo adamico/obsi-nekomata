@@ -99,8 +99,10 @@ function Powerup.update_active(game)
 end
 
 function Powerup.draw(game)
+   local glow = Config.PRIZE_GLOWS.powerup
+   for _, p in ipairs(game.powerups) do View.bobbing_glow(p, glow, gfx.COLOR_WHITE) end
    for _, p in ipairs(game.powerups) do
-      local x, y = View.position(p)
+      local x, y = View.bobbing_position(p, glow)
       local flash = p.near and View.blink(8 / 60)
       View.sprite(p.kind, 0, x, y, flash and "silhouette" or nil, flash and gfx.COLOR_WHITE or nil)
    end

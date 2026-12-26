@@ -311,12 +311,15 @@ local function draw_charge(p, x, y)
    local charged = p.state == "charged"
    local warning = charged and p.timers.burnout <= CONFIG.burnout_warning
    local converging = warning and gfx.COLOR_RED or charged and gfx.COLOR_WHITE or gfx.COLOR_BLUE
+   local hot = warning and View.blink(15 / 60)
+   local glow = Config.CHARGE_GLOW
+   local halo_radius = util.lerp(glow.first_radius, glow.last_radius, progress)
+   View.glow(x, y, halo_radius, hot and gfx.COLOR_RED or gfx.COLOR_BLUE, glow.alpha * progress)
    for i = 0, 23 do
       local distance = 16 * (1 - (View.time() * 2 + i * 0.08) % 1)
       local angle = i / 24 * 2 * math.pi
       View.dot(x + math.cos(angle) * distance, y + math.sin(angle) * distance, converging)
    end
-   local hot = warning and View.blink(15 / 60)
    View.circ_fill(x, y, 6 * progress, hot and gfx.COLOR_RED or gfx.COLOR_BLUE)
    View.circ_fill(x, y, 3 * progress, hot and gfx.COLOR_PINK or gfx.COLOR_WHITE)
 end
