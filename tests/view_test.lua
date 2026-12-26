@@ -7,7 +7,10 @@ local View = require("src.view")
 local function drawn_ship_x(game, progress)
    State.step_progress = progress
    local drawn
-   H.with_patched(View, {sprite = function(_, _, x) drawn = x end}, function() Player.draw(game.player) end)
+   H.with_patched(View, {
+      sprite = function(_, _, x) drawn = x end,
+      rect_fill = function() end,
+   }, function() Player.draw(game.player) end)
    return drawn
 end
 

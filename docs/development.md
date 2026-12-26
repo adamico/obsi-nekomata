@@ -80,6 +80,10 @@ without changing code. After any change, run `python3 tools/bake_sheets.py`
   shape at once, since morphs have no charging frames.
 - Shots and the charge effect start at the top pixel of the ship's frame. When a
   redrawn frame is taller or shorter, change `SHIP_TIPS` in `src/sprites.lua`.
+- The ship leans by shifting the rows above its hitbox's centre, and recoils by moving
+  the whole picture and its flame. Neither moves its x and y, where shots start or the
+  hitbox. The flame starts `Config.FLAME.root_y` pixels under the hitbox's centre, so
+  every ship frame needs a solid middle column down to there.
 - The ship's cannons are drawn dark gray while a tap wouldn't fire, as in a burnout. Their
   pixels are marked in `tools/ship_cannons.png`, laid out like the ship's part of
   the sheet. Update it when redrawing the ship.
