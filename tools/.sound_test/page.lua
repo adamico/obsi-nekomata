@@ -80,7 +80,7 @@ end
 ---@param button SoundTestButton
 function Page.press(page, button)
    if button.kind == "sound" then
-      page.voices[button.name] = Audio.play(button.name)
+      page.voices[button.name] = Audio.play(button.name) or page.voices[button.name]
    elseif button.kind == "song" then
       play_section(page, button)
    else

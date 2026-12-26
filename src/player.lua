@@ -87,7 +87,7 @@ local function shoot(p, y, kind, volley)
    local config = Config.BULLETS[kind]
    p.timers.muzzle_flash = 3 / 60
    p.muzzle_flash_size = config.flash
-   Audio.play(config.sound)
+   Audio.play(config.sound, p.x)
 end
 
 -- With rapid fire, the first shot of a volley, which heats the cannons as much as a
@@ -143,12 +143,12 @@ local machine = Fsm.new(
       end,
       charging = function(p)
          p.timers.charge = CONFIG.charge_duration
-         Audio.play_charge("charging")
+         Audio.play_charge("charging", p.x)
          start_acceleration(p, "charging")
       end,
       charged = function(p)
          Audio.stop_charge()
-         Audio.play("charge_ready")
+         Audio.play("charge_ready", p.x)
          p.timers.burnout = CONFIG.burnout_duration
          start_acceleration(p, "normal")
       end,
@@ -156,7 +156,7 @@ local machine = Fsm.new(
          Player.stop_volley(p)
          p.heat = HEAT.limit -- whatever caused the burnout, the bar counts it down
          p.timers.cooldown = CONFIG.cooldown_duration
-         Audio.play_charge("burnout")
+         Audio.play_charge("burnout", p.x)
          start_acceleration(p, "burnout")
       end,
    }

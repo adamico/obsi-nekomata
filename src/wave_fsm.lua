@@ -99,9 +99,9 @@ local TIMER_CALLBACKS = {
    next_wave = function(game) machine:send(game, "start_wave") end,
    treasure = function() Enemy.spawn("treasure", 0, 1, "center") end,
    firework = function(game)
-      Audio.play("firework")
       local field = Config.FIELD
       local x, y = math.random(0, field.right), math.random(0, field.height * 3 // 4)
+      Audio.play("firework", x)
       Vfx.particles(8, x, y, 240, 240, 20 / 60, math.random(9, 13))
       game.timers.firework = Config.FIREWORK_INTERVAL
    end,

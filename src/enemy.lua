@@ -143,7 +143,7 @@ end
 local machine = Fsm.new(
    "arrive:entering>waiting,start:waiting>active,dive:active>diving,turn_back:diving>returning,rejoin:returning>active",
    {
-      waiting = function() Audio.play("settle") end,
+      waiting = function(e) Audio.play("settle", e.x) end,
       active = function(e)
          start_behavior(e)
          local speed = Enemy.config(e).speed
@@ -229,7 +229,7 @@ local STATES = {
 local function spit(e)
    if e.stored < 1 or Timers.active(e, "spit") then return end
    Bullet.spawn_enemy_shot(e.x, e.y + e.size + 2)
-   Audio.play("shot")
+   Audio.play("shot", e.x)
    e.stored -= 1
    e.spitting = e.stored > 0
    e.timers.spit = Enemy.config(e).spit_interval
