@@ -102,6 +102,14 @@ function Audio.play_charge(name, x)
    State.charge_sound = start(name, x)
 end
 
+---@param progress number of the Charge, from 0 to 1
+---@param seconds number of real time since its sound started
+function Audio.bend_charge(progress, seconds)
+   if not State.charge_sound then return end
+   local semitones = SOUND.charge_rise * (progress - math.min(seconds / Config.PLAYER.charge_duration, 1))
+   synth.set_freq(State.charge_sound, require("instruments.charging").freq * 2 ^ (semitones / 12))
+end
+
 ---@param name string a Song or a Jingle
 ---@return SongSection[] sections in the order of its rows
 function Audio.sections(name)

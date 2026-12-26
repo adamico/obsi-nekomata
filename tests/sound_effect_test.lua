@@ -196,12 +196,40 @@ return {
       for _, part in ipairs(parts_of(charging)) do
          local last = pitch_at(charging, part, duration)
          near(last % 12, F5 % 12, "the note at the end")
+         near(last - pitch_at(charging, part, 0), Config.SOUND.charge_rise, "the climb")
          assert(pitch_at(charging, part, duration - 0.1) < last - 0.5, "still rising just before")
          near(pitch_at(charging, part, duration + 1), last, "the note after that")
          assert(full_level_duration(part) > duration, "loud until the end")
       end
       near(pitch_at(charging, parts_of(charging)[1], duration), F5, "the last note")
       near(pitch_at(cue, parts_of(cue)[1], 0), F5, "the Cue's note")
+   end,
+
+   ["in slow motion the Charge rises more slowly, and still reaches the F of its Cue as the Cue sounds"] = function()
+      local charging = require("instruments.charging")
+      for slow_motion, slow_after in pairs({boss_death = 20, player_hit = 45, none = 0}) do
+         local game = H.new_game()
+         H.step(9, true)
+         equal(game.player.state, "charging")
+         local pitch, steps = pitch_at(charging, charging.parts[1], 0), 0
+         local sounding = setmetatable({}, {__index = charging})
+         H.with_patched(synth, {set_freq = function(_, freq) sounding.freq = freq end}, function()
+            if slow_motion == "none" then slow_after = math.huge end
+            while true do
+               if steps == slow_after then SlowMotion.trigger(game, slow_motion) end
+               H.step(1, true)
+               if game.player.state ~= "charging" then return end
+               steps = steps + 1
+               local before = pitch
+               pitch = pitch_at(sounding, charging.parts[1], steps / 60)
+               assert(pitch >= before and pitch < before + 0.5, slow_motion..": "..before.." then "..pitch)
+               local is_early = game.player.timers.charge > 0.1
+               assert(not is_early or pitch < 6, slow_motion..": already at "..pitch.." with a tenth left")
+            end
+         end)
+         assert(steps > 58, "steps "..steps)
+         assert(pitch > 7.5 and pitch < 8.01, slow_motion.." ends at "..pitch)
+      end
    end,
 
    ["the Charge sounds until the Cue takes over"] = function()

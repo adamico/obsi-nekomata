@@ -9,6 +9,7 @@ local Config = require("src.config")
 local Audio = require("src.audio")
 local Breakup = require("src.breakup")
 local Bullet = require("src.bullet")
+local Clock = require("src.clock")
 local Fsm = require("src.fsm")
 local ShipShape = require("src.ship_shape")
 local Sprites = require("src.sprites")
@@ -73,6 +74,7 @@ end
 ---@field button_held boolean
 ---@field size number the hitbox's radius
 ---@field health integer
+---@field charge_time number seconds since the last Charge began, not slowed by slow motion
 ---@field heat number
 ---@field heat_cued boolean whether the Heat Cue has sounded since the cannons were cool
 ---@field powerups {timers: table<string, number>}
@@ -95,6 +97,7 @@ local function reset(p)
    p.press_dir = p.dir
    p.vx, p.target_vx, p.accel_rate = SPEEDS.normal.speed * p.dir, SPEEDS.normal.speed * p.dir, 0
    p.button_held = false
+   p.charge_time = 0
    p.heat, p.heat_cued = 0, false
    p.timers = {}
    p.recoil_size = 0
@@ -197,6 +200,7 @@ local machine = Fsm.new(
       end,
       charging = function(p)
          p.timers.charge = CONFIG.charge_duration
+         p.charge_time = 0
          Audio.play_charge("charging", p.x)
          start_acceleration(p, "charging")
       end,
@@ -309,6 +313,13 @@ local function cool_down(p, dt)
    if p.heat < HEAT.rearm then p.heat_cued = false end
 end
 
+---@param p Ship
+local function update_charge_sound(p)
+   if p.state ~= "charging" or p.timers.charge == CONFIG.charge_duration then return end
+   p.charge_time += Clock.STEP
+   Audio.bend_charge(1 - p.timers.charge / CONFIG.charge_duration, p.charge_time)
+end
+
 local function move(p, dt)
    if not MOVING_STATES[p.state] then return end
    if Timers.active(p, "accel") then p.vx = (math.abs(p.vx) + p.accel_rate * dt) * p.dir end
@@ -345,6 +356,7 @@ function Player.update(p, button_samples, dt)
    ShipShape.update(p)
    cool_down(p, dt)
    update_timers(p, dt)
+   update_charge_sound(p)
    move(p, dt)
    bounce(p)
 end
