@@ -27,6 +27,21 @@ local function field_messages()
    return messages
 end
 
+---@param frames integer
+---@return number points paid for multi-kills while the game runs
+local function paid_multi_kills(frames)
+   local points = 0
+   local pay = Score.multi_kill
+   H.with_patched(Score, {
+      multi_kill = function(game, ...)
+         local before = game.score
+         pay(game, ...)
+         points = points + game.score - before
+      end,
+   }, function() step(frames) end)
+   return points
+end
+
 return {
    ["a run starts with a pause, then the first wave"] = function()
       H.new_game()
@@ -218,6 +233,39 @@ return {
          H.kill_everything(game)
          check("the end of wave "..wave)
       end
+   end,
+
+   ["a piercing shot that clears the wave pays its multi-kill once"] = function()
+      for kills, points in pairs({[1] = 0, [2] = 2 * Config.SCORE.multi_kill, [3] = 3 * Config.SCORE.multi_kill}) do
+         local game = H.new_game()
+         game.spawn_queue = {}
+         local victims = {}
+         for i = 1, kills do victims[i] = H.place("p", "waiting", 100, 110 - 20 * i) end
+         for _, e in ipairs(victims) do e.health = 1 end
+         Bullet.spawn(100, 110, "piercing", "player")
+         equal(paid_multi_kills(120), points, "points for "..kills.." kills")
+         equal(game.state, "transition", "state")
+      end
+   end,
+
+   ["a piercing shot that ends on the Boss pays for the Enemies before it, once"] = function()
+      local game = H.new_game(Config.WAVES_PER_CYCLE)
+      game.spawn_queue = {}
+      local boss = H.place("B", "waiting", 100, 64)
+      local minions = {H.place("p", "waiting", 100, 150), H.place("p", "waiting", 100, 130)}
+      minions[1].health, minions[2].health, boss.health = 1, 1, 1
+      Bullet.spawn(100, 170, "piercing", "player")
+      equal(paid_multi_kills(60), 2 * Config.SCORE.multi_kill, "points")
+      equal(game.state, "boss_exploding", "state")
+   end,
+
+   ["a piercing shot cleared away with the wave is no miss"] = function()
+      local game = H.new_game()
+      Bullet.spawn(20, 200, "piercing", "player")
+      game.combo, game.best_combo = 5, 9
+      H.kill_everything(game)
+      equal(game.last_combo.count, 5, "combo paid at the end of the wave")
+      equal(H.count_sounds("multi_kill", function() step(60) end), 0, "multi-kills")
    end,
 
    ["fast clears multiply the bonus"] = function()
