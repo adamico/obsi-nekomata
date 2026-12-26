@@ -1,3 +1,4 @@
+local Audio = require("src.audio")
 local Bullet = require("src.bullet")
 local Combat = require("src.combat")
 local Config = require("src.config")
@@ -44,6 +45,7 @@ function Helper.step(frames, held)
    for _ = 1, frames do
       State.input.samples = {held or false}
       State.time = State.time + 1 / 60
+      Audio.update(1 / 60)
       GamePlay.update(1 / 60)
    end
 end
@@ -83,6 +85,7 @@ end
 ---@field call string the engine function, such as "synth.sfx" or "music.loop"
 ---@field name string|nil the instrument or the piece of music, nil for a sound or song started before the recording
 ---@field row integer|nil the row a song starts at or moves to, counting from 0
+---@field pan number|nil where a sound effect was last placed, from -1 on the left to 1 on the right
 
 ---@param folder string
 ---@param data table
@@ -109,13 +112,14 @@ end
 ---@param run fun()
 ---@return SoundCall[] calls oldest first
 function Helper.record_sounds(run)
-   local calls, voices, songs = {}, {}, {}
+   local calls, voices, starts, songs = {}, {}, {}, {}
    local function record(call, name, row) calls[#calls + 1] = {call = call, name = name, row = row} end
    local function starting_voice(call, start)
       return function(instrument)
          local id = start(instrument)
          voices[id] = file_name("instruments", instrument)
          record(call, voices[id])
+         starts[id] = calls[#calls]
          return id
       end
    end
@@ -125,11 +129,15 @@ function Helper.record_sounds(run)
          return engine_call(id, row)
       end
    end
-   local compile = song.compile
+   local compile, set_pan = song.compile, synth.set_pan
    with_all_patched({
       [synth] = {
          sfx = starting_voice("synth.sfx", synth.sfx),
          music = starting_voice("synth.music", synth.music),
+         set_pan = function(id, pan)
+            if starts[id] then starts[id].pan = pan end
+            set_pan(id, pan)
+         end,
          stop = named("synth.stop", synth.stop, voices),
          stop_all = named("synth.stop_all", synth.stop_all),
       },

@@ -75,7 +75,7 @@ local function shatter(e, shards)
       shard.volley = nil -- nobody aimed it: only its hits count for the combo
       shard.vx, shard.vy = math.cos(angle) * speed, math.sin(angle) * speed
    end
-   Audio.play("record")
+   Audio.play("record", e.x)
 end
 
 function Combat.kill_enemy(game, e)
@@ -97,9 +97,9 @@ local function damage_enemy(game, e, amount)
    if not damage(e, amount, Config.ENEMY.invincible_duration) then return end
    if e.health <= 0 then
       Combat.kill_enemy(game, e)
-      Audio.play("kill")
+      Audio.play("kill", e.x)
    else
-      Audio.play("hit")
+      Audio.play("hit", e.x)
    end
 end
 
@@ -107,7 +107,7 @@ function Combat.hit_player(game, amount)
    local p = game.player
    if not Player.is_vulnerable(p) then return false end
    damage(p, amount, Config.PLAYER.invincible_duration)
-   Audio.play("player_hit")
+   Audio.play("player_hit", p.x)
    Vfx.shake(8)
    SlowMotion.trigger(game, "player_hit")
    Combat.shockwave(p.x, p.y, SHOCKWAVES.player_hit, {color = gfx.COLOR_RED, spared = {p}})
@@ -122,7 +122,7 @@ end
 local function hit_shield(game, amount)
    local shield = game.shield
    if not damage(shield, amount, Config.ENEMY.invincible_duration) then return end
-   Audio.play("hit")
+   Audio.play("hit", shield.x)
    if shield.health <= 0 then
       Vfx.sparks(5, shield.x, shield.y, 120, 25 / 60)
       game.shield = nil
@@ -132,7 +132,7 @@ end
 local function reflect(game, e, bullet)
    local split = Enemy.config(e).split
    damage_enemy(game, e, bullet.damage)
-   Audio.play("reflect")
+   Audio.play("reflect", e.x)
    Vfx.shake(2)
    local y = e.y + e.size / (split and 1 or 2) + bullet.size
    if split then
@@ -146,13 +146,13 @@ end
 local function absorb(game, e, bullet)
    if Enemy.store_bullet(e, Config.BULLETS[bullet.kind].stored_as) then
       e.timers.flash = FLASH_DURATION / 2
-      Audio.play("absorb")
+      Audio.play("absorb", e.x)
       return
    end
    -- one bullet too many: it bursts, whatever health it had left
    Combat.kill_enemy(game, e)
    Combat.shockwave(e.x, e.y, SHOCKWAVES.absorber_burst)
-   Audio.play(Enemy.config(e).burst_sound)
+   Audio.play(Enemy.config(e).burst_sound, e.x)
 end
 
 local function hit_foe(game, e, bullet)

@@ -94,6 +94,8 @@ Config.SCORE = {
 -- Shockwaves grow by `growth` a second up to the radius of what caused them.
 Config.SHOCKWAVES = {growth = 240, player_hit = 40, absorber_burst = 40, boss_death = 120}
 
+Config.SOUND = {max_pan = 0.5, repeat_delay = 0.05}
+
 -- What slow motion can slow separately.
 local EVERYTHING = {"ship", "enemies", "shots", "effects"}
 Config.TIME_GROUPS = EVERYTHING

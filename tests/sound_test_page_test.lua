@@ -71,6 +71,16 @@ return {
       end)
    end,
 
+   ["a sound's button stays lit when it is clicked again too soon to restart it"] = function()
+      with_page({sounds = {"burnout"}, music = {}, songs = {}}, function(page)
+         press(page, "burnout")
+         press(page, "burnout")
+         H.with_patched(synth, {is_playing = function(voice) return math.type(voice) == "integer" end}, function()
+            equal(Page.is_playing(page, page.buttons[1]), true)
+         end)
+      end)
+   end,
+
    ["music with an intro goes on to its loop"] = function()
       with_page({sounds = {}, music = {"victory", "victory_intro"}, songs = {}}, function(page)
          local calls = H.record_sounds(function()
