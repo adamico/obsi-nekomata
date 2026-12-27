@@ -27,6 +27,68 @@ Config.ONLINE = {
 ---@field high_scores_duration number
 Config.ATTRACT = {title_duration = 20, high_scores_duration = 8}
 
+---@class PressConfig presses of the button, evenly spaced
+---@field at number seconds since the step began
+---@field held number seconds that each one lasts
+---@field count integer
+---@field interval number? seconds from one press to the next
+
+---@class TargetConfig
+---@field kind string a key of Config.ENEMIES
+---@field x number
+---@field y number
+---@field entry string its Entry Style
+
+---@class TutorialStep
+---@field caption string
+---@field detail string
+---@field duration number
+---@field press PressConfig
+---@field targets TargetConfig[] what flies in as the step begins
+
+---@class TutorialConfig
+---@field start_x number where the ship starts
+---@field start_dir integer -1 for left, 1 for right
+---@field steps TutorialStep[]
+Config.TUTORIAL = {
+   start_x = 40, start_dir = 1,
+   steps = {
+      {
+         caption = "Tap", detail = "turns the ship around and fires", duration = 4.6,
+         press = {at = 1.2, held = 0.1, count = 3, interval = 1},
+         targets = {
+            {kind = "p", x = 236, y = 120, entry = "from_right"},
+            {kind = "p", x = 236, y = 142, entry = "from_right"},
+            {kind = "p", x = 86, y = 142, entry = "from_left"},
+         },
+      },
+      {
+         caption = "Hold, then let go", detail = "slows the ship and fires a Charged Shot", duration = 5,
+         press = {at = 1.2, held = 1.4, count = 1},
+         targets = {
+            {kind = "p", x = 224, y = 120, entry = "from_right"},
+            {kind = "p", x = 248, y = 120, entry = "from_right"},
+            {kind = "p", x = 272, y = 120, entry = "from_right"},
+            {kind = "p", x = 224, y = 142, entry = "from_right"},
+            {kind = "p", x = 248, y = 142, entry = "from_right"},
+            {kind = "p", x = 272, y = 142, entry = "from_right"},
+         },
+      },
+      {
+         caption = "Too many Taps", detail = "fill the bar and burn out the cannons", duration = 5,
+         press = {at = 1.6, held = 5 / 60, count = 11, interval = 10 / 60},
+         targets = {
+            {kind = "p", x = 215, y = 108, entry = "from_right"},
+            {kind = "p", x = 240, y = 108, entry = "from_right"},
+            {kind = "k", x = 215, y = 130, entry = "from_right"},
+            {kind = "k", x = 240, y = 130, entry = "from_right"},
+            {kind = "k", x = 215, y = 152, entry = "from_right"},
+            {kind = "k", x = 240, y = 152, entry = "from_right"},
+         },
+      },
+   },
+}
+
 Config.SCREEN = {width = 480, height = 270}
 
 -- The playfield. Everything but src/view.lua works in its coordinates, from

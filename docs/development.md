@@ -84,6 +84,12 @@ How the code, the art, the music, the sounds and the saves are laid out. Read it
   A press starts the turns again, but not what an act keeps for itself in a field of its own in
   `State.attract`. The durations are in `Config.ATTRACT`
 - `src/scenes/`: title, game play, game over, and `attract`, which draws the loop
+- `src/scenes/tutorial.lua`: the act that shows a Tap, a Charged Release and a Burnout. It plays
+  `Config.TUTORIAL`: steps with a caption, evenly spaced presses and targets. The ship and the drawn
+  button get the same presses. The game stays in `run_start` with no timers, so that no Wave begins and
+  the targets, which are real Enemies, wait forever. Their `drop_chance` is 0. The ship's places follow
+  from the presses, so after a change to them or to the balance, run its tests and look at it again:
+  each target should be in the way of a shot
 - `tools/bake_sheets.py`: regenerates the recolored sheets from `sprites.png`
 - `tools/build_sound_test.py`, `tools/.sound_test/`: the sound test page
 - `tests/helper.lua`: steps the game, and `record_draws` lists what a scene draws. A

@@ -171,7 +171,7 @@ local function start_fight_music(wave)
 end
 
 local machine = Fsm.new(
-   "start_entry:pre_entry>pacifist,start_firing:pacifist>moving,hold:moving>charging,"
+   "launch:pre_entry>moving,start_entry:pre_entry>pacifist,start_firing:pacifist>moving,hold:moving>charging,"
    -- letting go of a hold that burned out does nothing
    .."release:charging|charged>moving,charge_complete:charging>charged,"
    .."burn:charged>burnout,overheat:moving>burnout,cool:burnout>moving,"
@@ -235,6 +235,16 @@ end
 
 function Player.enter(p)
    p.timers.entry = CONFIG.entry_duration
+end
+
+---Puts a new ship under control at once, without an entry.
+---@param p Ship
+---@param x number
+---@param dir integer -1 for left, 1 for right
+function Player.launch(p, x, dir)
+   p.x, p.dir = x, dir
+   p.vx = SPEEDS.normal.speed * dir
+   machine:send(p, "launch")
 end
 
 function Player.exit(p)
