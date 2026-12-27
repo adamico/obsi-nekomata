@@ -31,20 +31,36 @@ function WholeGame.play(seconds, pressed)
    for _ = 1, math.max(math.floor(seconds * 60 + 0.5), 1) do main._update(Clock.STEP) end
 end
 
+---@param done fun(): any
+---@param limit number the most seconds to wait
+---@return number seconds
+function WholeGame.play_until(done, limit)
+   for steps = 0, limit * 60 do
+      if done() then return steps / 60 end
+      WholeGame.play(0)
+   end
+   error("still waiting after "..limit.." seconds", 2)
+end
+
 ---@param pressed PressedInputs
 function WholeGame.press(pressed)
    WholeGame.play(0, pressed)
 end
 
+---Draws the screen.
+function WholeGame.draw()
+   main._draw()
+end
+
 ---@return string texts on the screen, one a line
 function WholeGame.texts()
-   return H.texts({draw = main._draw})
+   return H.texts(WholeGame)
 end
 
 ---@param text string
 ---@return boolean
 function WholeGame.shows(text)
-   return H.find_text({draw = main._draw}, text) ~= nil
+   return H.find_text(WholeGame, text) ~= nil
 end
 
 return WholeGame

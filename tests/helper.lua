@@ -480,6 +480,24 @@ function Helper.near(actual, expected, what)
    end
 end
 
+---@param value any
+---@return string text the same for equal data
+local function describe(value)
+   if type(value) ~= "table" then return tostring(value) end
+   local parts = {}
+   for key, field in pairs(value) do parts[#parts + 1] = tostring(key).."="..describe(field) end
+   table.sort(parts)
+   return "{"..table.concat(parts, " ").."}"
+end
+
+---@return string text the records, the Unsent Score, what is still to be sent or saved, and the save
+function Helper.what_lasts()
+   return describe({
+      State.records, State.online.unsent or "none", State.online.wanted, State.identity, State.save,
+      State.selected_wave, neko.load(),
+   })
+end
+
 -- An enemy shot has a radius of 3 and the ship one of 5.
 function Helper.assert_hitbox(game, what)
    local p = game.player
