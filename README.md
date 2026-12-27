@@ -43,7 +43,7 @@ Your best score that couldn't be sent goes out the next time the game connects.
 
 ## Run it from source
 
-It needs Nekomata 4.1.0 or a later 4.x, which
+It needs Nekomata 4.2.0 or a later 4.x, which
 [installs with one command](https://github.com/nekomata-engine/nekomata#readme).
 
 ```bash
