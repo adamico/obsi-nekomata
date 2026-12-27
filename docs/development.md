@@ -244,6 +244,8 @@ scores, then run the game. Without the server, the screen shows only the local s
 
 After the first run with points, the game over screen asks whether to post scores, then for
 three letters. From then on every run with points is posted, and the server keeps the best one.
+When the server refuses the letters, the game over screen asks for others and sends the score with
+them, or the next one does if the player has left. A score refused for any other reason is dropped.
 To be asked again, remove `identity` from the save.
 
 `Config.RULES_VERSION` tells the server which scores to list. Before raising it, raise `rules`

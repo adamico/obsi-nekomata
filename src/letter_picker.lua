@@ -13,12 +13,17 @@ local OK_AREA = {x = 204, y = LETTER_Y - 2, w = 48, h = 26}
 
 ---@class LetterPicker three letters and an OK button, in the lower half of the field
 ---@field letters integer[] as character codes
+---@field title string
 ---@field place integer what the arrows and the button work on: a letter from 1 to 3, or 4 for OK
 
 ---@param letters string? the letters to start with
+---@param refused boolean? whether the server refused those letters
 ---@return LetterPicker
-function LetterPicker.new(letters)
-   return {letters = {(letters or "AAA"):byte(1, COUNT)}, place = 1}
+function LetterPicker.new(letters, refused)
+   return {
+      letters = {(letters or "AAA"):byte(1, COUNT)}, place = 1,
+      title = refused and "Those letters are refused. Pick others" or "Sign with three letters",
+   }
 end
 
 ---@param place integer
@@ -77,7 +82,7 @@ end
 ---@param picker LetterPicker
 ---@param ready boolean whether it takes the button yet
 function LetterPicker.draw(picker, ready)
-   View.text_center("Sign with three letters", TITLE_Y, gfx.COLOR_YELLOW)
+   View.text_center(picker.title, TITLE_Y, gfx.COLOR_YELLOW)
    for place, letter in ipairs(picker.letters) do
       local color = place == picker.place and gfx.COLOR_RED or gfx.COLOR_WHITE
       View.triangle(area(place, UP_Y), "up", color)

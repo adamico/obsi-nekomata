@@ -25,9 +25,12 @@ local POSTING_QUESTION = {
 ---@field question Question? while asking
 ---@field picker LetterPicker? while picking
 
-local machine = Fsm.new("ask:start>asking,pick:start|asking>picking,show:start|asking|picking>results", {
+local machine = Fsm.new("ask:start>asking,pick:start|asking|results>picking,show:start|asking|picking>results", {
    asking = function(screen) screen.question = Question.new(POSTING_QUESTION) end,
-   picking = function(screen) screen.picker = LetterPicker.new(State.identity.letters) end,
+   picking = function(screen, from)
+      if from == "results" then screen.delay:reset() end
+      screen.picker = LetterPicker.new(State.identity.letters, Online.refused_letters(State.online))
+   end,
    results = function(screen)
       local game, identity = State.game, State.identity
       screen.delay:reset()
@@ -39,6 +42,13 @@ local machine = Fsm.new("ask:start>asking,pick:start|asking>picking,show:start|a
    end,
 })
 
+---@return boolean whether the score can't be posted before the player picks letters
+local function needs_letters()
+   local identity = State.identity
+   if State.game.score <= 0 or not identity.posting then return false end
+   return not identity.letters or Online.refused_letters(State.online)
+end
+
 ---Goes on with what is still missing before the score can be posted.
 ---@param screen EndScreen
 local function advance(screen)
@@ -48,7 +58,7 @@ local function advance(screen)
    elseif identity.posting == nil then
       machine:send(screen, "ask")
    else
-      machine:send(screen, identity.letters and "show" or "pick")
+      machine:send(screen, needs_letters() and "pick" or "show")
    end
 end
 
@@ -77,7 +87,7 @@ local UPDATES = {
       local letters = LetterPicker.update(screen.picker, pressed)
       if not letters then return end
       Identity.sign(State.identity, letters)
-      advance(screen)
+      machine:send(screen, "show")
    end,
    results = function(_, pressed)
       if pressed.up or Input.tapped(pressed, TITLE_AREA) then
@@ -94,6 +104,7 @@ function GameOver.update(dt)
    Stars.update(State.sky, dt)
    local screen, pressed = State.end_screen, State.input.pressed
    screen.delay:update(dt)
+   if screen.state == "results" and needs_letters() then machine:send(screen, "pick") end
    if screen.delay.left <= 0 then
       UPDATES[screen.state](screen, pressed)
    elseif pressed.button and screen.state ~= "results" then

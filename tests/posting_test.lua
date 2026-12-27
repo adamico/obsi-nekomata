@@ -94,6 +94,18 @@ local function answer(connection, text)
    step(GameOver, 0)
 end
 
+---Answers while another scene plays.
+---@param connection ScriptedConnection
+---@param text string
+local function answer_online(connection, text)
+   connection:accept()
+   Online.update(State.online, 1 / 60)
+   connection:answer(text)
+   Online.update(State.online, 1 / 60)
+   connection:finish(true)
+   Online.update(State.online, 1 / 60)
+end
+
 return {
    ["a player who agrees picks three letters, then the score goes out and the rank shows"] = function()
       Network.with(function(connections)
@@ -277,7 +289,9 @@ return {
    ["a score that is refused, cut off or can't be sent changes nothing and isn't sent again"] = function()
       for _, fate in ipairs({
          function(connection) connection:fail() end,
-         function(connection) answer(connection, "refused\tletters") end,
+         function(connection) answer(connection, "refused\ttoo-high") end,
+         function(connection) answer(connection, "refused\ttoo-often") end,
+         function(connection) answer(connection, "refused\ta reason from later") end,
          function(connection)
             connection:accept()
             step(GameOver, 0)
@@ -294,6 +308,60 @@ return {
             equal(State.next_scene, "game_play", "scene")
          end)
       end
+   end,
+
+   ["refused letters are asked for again, then the score goes out with the new ones"] = function()
+      Network.with(function(connections)
+         end_run({identity = {posting = true, letters = "KKK", id = ID}}, 1200)
+         answer(connections[1], "refused\tletters")
+         assert(shows(GameOver, "Those letters are refused"), "the player isn't told")
+         assert(not shows(GameOver, "Button: restart"), "the results are still there")
+         press("button", "button", "button", "button")
+         equal(#connections, 1, "connections while the button is still busy")
+         step(GameOver, 1)
+         press("up", "button", "button", "button", "button")
+         equal(#connections, 2, "connections")
+         answer(connections[2], LISTED.."\nown\t37\t1200")
+         local sent = request(connections[2])
+         assert(sent:find('"letters":"LKK"', 1, true) and sent:find('"score":1200', 1, true), sent)
+         assert(shows(GameOver, "Online rank: 37"), "no rank")
+         equal(Identity.load().letters, "LKK", "saved letters")
+      end)
+   end,
+
+   ["letters that are refused twice are asked for twice"] = function()
+      Network.with(function(connections)
+         end_run({identity = {posting = true, letters = "KKK", id = ID}}, 1200)
+         for i = 1, 2 do
+            answer(connections[i], "refused\tletters")
+            assert(shows(GameOver, "Those letters are refused"), "not asked after refusal "..i)
+            step(GameOver, 1)
+            press("button", "button", "button", "button")
+         end
+         equal(#connections, 3, "connections")
+      end)
+   end,
+
+   ["a refusal that comes once the next run has started waits for its end"] = function()
+      Network.with(function(connections)
+         end_run({identity = {posting = true, letters = "KKK", id = ID}}, 1200)
+         step(GameOver, 1)
+         press("button")
+         equal(State.next_scene, "game_play", "scene")
+         State.next_scene = nil
+         local online = State.online
+         local game = H.new_game()
+         State.online, State.identity = online, Identity.load()
+         answer_online(connections[1], "refused\tletters")
+         equal(State.next_scene, nil, "scene during the run")
+         GameOver.enter()
+         step(GameOver, 1)
+         assert(not shows(GameOver, "Those letters are refused"), "asked after a run without points")
+         game.score = 700
+         GameOver.enter()
+         assert(shows(GameOver, "Those letters are refused"), "the player isn't told")
+         equal(#connections, 1, "connections")
+      end)
    end,
 
    ["a score goes out at once, whatever the connection was doing"] = function()

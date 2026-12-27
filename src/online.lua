@@ -36,6 +36,7 @@ local REQUEST_ORDER = {"post", "list"}
 ---@field asked string? the type of the request that waits for its answer
 ---@field list OnlineList? the last list received, nil before the first one
 ---@field posted OnlineStanding? the player's place once the last score posted has arrived
+---@field refused string? the server's reason, once it has refused the last score posted
 
 ---@return Online
 function Online.new()
@@ -106,11 +107,13 @@ local LINES = {
 
 ---@param text string an answer, as the server's README describes it
 ---@return OnlineList? answer nil for a refusal
+---@return string? reason of a refusal
 local function read_answer(text)
    local answer
    for line in text:gmatch("[^\n]+") do
       local fields = split(line)
       if not answer then
+         if fields[1] == "refused" then return nil, fields[2] end
          if fields[1] ~= "list" then return nil end
          answer = {entries = {}}
       elseif LINES[fields[1]] then
@@ -124,11 +127,9 @@ end
 ---@param text string
 local function receive(online, text)
    if online.state ~= "asking" then return end
-   local answer = read_answer(text)
-   if answer then
-      online.list = answer
-      if online.asked == "post" then online.posted = answer.own end
-   end
+   local answer, reason = read_answer(text)
+   if answer then online.list = answer end
+   if online.asked == "post" then online.posted, online.refused = answer and answer.own, reason end
    ask_next(online)
 end
 
@@ -153,13 +154,19 @@ end
 ---@param identity Identity
 ---@param run Run
 function Online.post(online, identity, run)
-   online.posted = nil
+   online.posted, online.refused = nil, nil
    local waiting = online.wanted.post
    if waiting and waiting.score > run.score then return end
    want(online, "post", {
       player = identity.id, letters = identity.letters, score = run.score,
       start_wave = run.start_wave, wave = run.wave, seconds = math.floor(run.seconds),
    })
+end
+
+---@param online Online
+---@return boolean whether the last score posted was refused for its letters
+function Online.refused_letters(online)
+   return online.refused == "letters"
 end
 
 ---@param online Online
