@@ -26,8 +26,13 @@ How the code, the art, the music, the sounds and the saves are laid out. Read it
 - `src/online.lua`: the online top 10. The only module that opens a connection. A screen that
   shows the list calls `Online.want_list` in every step. `Online.post` sends a score at once.
   Both only note a message in `online.wanted`: each connection sends what is wanted, one message
-  at a time, in the order of `REQUEST_ORDER`
-- `src/identity.lua`: who the player is online: the answer about posting, the letters and the id
+  at a time, in the order of `REQUEST_ORDER`. A change that the server doesn't know yet,
+  `State.identity.waiting`, goes out on every connection until it is answered
+  ([ADR 0007](adr/0007-a-removal-waits-and-goes-first.md))
+- `src/identity.lua`: who the player is online: the answer about posting, the letters, the id and the
+  change that waits for the server
+- `src/posting_panel.lua`: what the button on the High scores screen opens, in place of the scores:
+  other letters, stop posting or start again
 - `src/question.lua`, `letter_picker.lua`: a yes or no question and the three letters, for any
   screen with a free lower half. The screen keeps their state and asks `update` for the answer
 - `src/save.lua`: the only module that reads or writes the save
@@ -245,6 +250,10 @@ scores, then run the game. Without the server, the screen shows only the local s
 After the first run with points, the game over screen asks whether to post scores, then for
 three letters. From then on every run with points is posted, and the server keeps the best one.
 To be asked again, remove `identity` from the save.
+
+The button under the high scores changes the letters, or stops and starts posting. Stopping removes
+the player's entry. Without the server, the change is saved and the title tries again after each
+pause, also after a restart.
 
 `Config.RULES_VERSION` tells the server which scores to list. Before raising it, raise `rules`
 in the server's `src/games.js`: the server refuses a version that it doesn't know.

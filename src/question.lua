@@ -20,6 +20,13 @@ function Question.new(lines)
    return {lines = lines}
 end
 
+---@return Question question that a player must say yes to before any score is sent
+function Question.about_posting()
+   return Question.new({
+      "Post your scores online?", "Everyone can see your best score", "and the three letters you pick.",
+   })
+end
+
 ---@param question Question
 ---@param pressed PressedInputs
 ---@return boolean? answer nil while there is none

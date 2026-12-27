@@ -1,0 +1,518 @@
+local GameOver = require("src.scenes.game_over")
+local H = require("tests.helper")
+local Identity = require("src.identity")
+local Network = require("tests.scripted_network")
+local Online = require("src.online")
+local Title = require("src.scenes.title")
+local equal = H.equal
+
+local ID = ("0123456789abcdef"):rep(2)
+local OTHERS = "list\nentry\t1\tOMA\t44250"
+local WITH_OWN = OTHERS.."\nentry\t2\tNEK\t1200\nown\t2\t1200"
+
+---@param scene table
+---@param seconds number
+---@param pressed table<string, any>? what goes down in the first step, as in State.input
+local function step(scene, seconds, pressed)
+   State.input.pressed = pressed or {}
+   for _ = 1, math.max(math.floor(seconds * 60 + 0.5), 1) do
+      Online.update(State.online, 1 / 60)
+      scene.update(1 / 60)
+      State.input.pressed = {}
+   end
+end
+
+---@param ... string names in State.input.pressed, each in a step of its own
+local function press(...)
+   for _, name in ipairs({...}) do step(Title, 0, {[name] = true}) end
+end
+
+---@param text string
+---@return DrawCall? call the first one on the title screen that holds the text
+local function find_text(text)
+   for _, call in ipairs(H.record_draws(Title.draw)) do
+      if call.text and call.text:find(text, 1, true) then return call end
+   end
+end
+
+---@param text string
+local function assert_shown(text)
+   assert(find_text(text), text.." isn't shown")
+end
+
+---@param x number
+---@param y number
+local function tap_at(x, y)
+   step(Title, 0, {button = true, tap = {x = x, y = y}})
+end
+
+---Taps the middle of a text. Texts have no width in the tests.
+---@param text string
+local function tap(text)
+   local call = assert(find_text(text), text.." isn't shown")
+   tap_at(call.x, call.y + 6)
+end
+
+---Starts the game with what the save holds.
+local function restart()
+   local saved = neko.load()
+   H.new_game()
+   neko.save(saved)
+   State.online = Online.new()
+   State.identity = Identity.load()
+   Title.enter()
+end
+
+---@param identity table? as in the save. By default a player who posts as NEK
+local function start(identity)
+   neko.save({identity = identity or {posting = true, letters = "NEK", id = ID}})
+   restart()
+end
+
+---@param identity table?
+local function open_high_scores(identity)
+   start(identity)
+   press("down")
+end
+
+local function change_letters()
+   press("button", "button", "up", "button", "button", "button", "button")
+end
+
+local function stop_posting()
+   press("button", "right", "button", "left", "button")
+end
+
+local function start_posting()
+   press("button", "left", "button")
+end
+
+---@param score integer
+local function end_run(score)
+   State.game.score = score
+   GameOver.enter()
+end
+
+---@param connection ScriptedConnection
+---@return string[] types of the requests sent, oldest first
+local function types(connection)
+   local list = {}
+   for i, text in ipairs(connection.sent) do list[i] = text:match('"type":%s*"(%w+)"') end
+   return list
+end
+
+---@param connection ScriptedConnection
+---@return string request the last one, without white space
+local function request(connection)
+   return (connection.sent[#connection.sent]:gsub("%s", ""))
+end
+
+---@param connection ScriptedConnection
+---@param text string
+local function reply(connection, text)
+   connection:answer(text)
+   step(Title, 0)
+end
+
+---@param connection ScriptedConnection
+local function accept(connection)
+   connection:accept()
+   step(Title, 0)
+end
+
+---Answers the list that the high scores ask for when they open, and ends that connection.
+---@param connection ScriptedConnection
+local function answer_list(connection)
+   accept(connection)
+   reply(connection, WITH_OWN)
+   connection:finish(true)
+   step(Title, 0)
+end
+
+return {
+   ["other letters go out at once and show on the player's entry, without a new score"] = function()
+      Network.with(function(connections)
+         open_high_scores()
+         answer_list(connections[1])
+         change_letters()
+         equal(#connections, 2, "connections")
+         accept(connections[2])
+         equal(request(connections[2]):match('"letters":"(%u+)"'), "OEK", "letters")
+         assert(request(connections[2]):find('"player":"'..ID..'"', 1, true), "no player")
+         equal(table.concat(types(connections[2]), " "), "letters", "requests")
+         reply(connections[2], (WITH_OWN:gsub("NEK", "OEK")))
+         assert_shown("2. OEK 1200")
+         equal(Identity.load().letters, "OEK", "saved letters")
+         equal(connections[2].status, "closing", "connection")
+      end)
+   end,
+
+   ["letters changed without a server go out the next time the game starts, and only once"] = function()
+      Network.with(function(connections)
+         open_high_scores()
+         connections[1]:fail()
+         change_letters()
+         connections[2]:fail()
+         step(Title, 29)
+         equal(#connections, 2, "connections before the pause ends")
+         restart()
+         step(Title, 0)
+         equal(#connections, 3, "connections after a restart")
+         accept(connections[3])
+         equal(request(connections[3]):match('"letters":"(%u+)"'), "OEK", "letters")
+         reply(connections[3], WITH_OWN)
+         connections[3]:finish(true)
+         step(Title, 60)
+         restart()
+         step(Title, 0)
+         equal(#connections, 3, "connections once the server has them")
+      end)
+   end,
+
+   ["a change that got no answer is sent again after a pause while the title shows"] = function()
+      Network.with(function(connections)
+         open_high_scores()
+         answer_list(connections[1])
+         change_letters()
+         accept(connections[2])
+         connections[2]:fail()
+         press("up")
+         step(Title, 31)
+         accept(connections[3])
+         equal(table.concat(types(connections[3]), " "), "letters", "requests")
+      end)
+   end,
+
+   ["letters changed again before the answer go out too"] = function()
+      Network.with(function(connections)
+         open_high_scores()
+         answer_list(connections[1])
+         change_letters()
+         accept(connections[2])
+         change_letters()
+         reply(connections[2], WITH_OWN)
+         equal(request(connections[2]):match('"letters":"(%u+)"'), "PEK", "letters")
+         reply(connections[2], WITH_OWN)
+         equal(Identity.load().waiting, nil, "waiting change")
+      end)
+   end,
+
+   ["confirming the same letters sends nothing"] = function()
+      Network.with(function(connections)
+         open_high_scores()
+         answer_list(connections[1])
+         press("button", "button", "button", "button", "button", "button")
+         equal(#connections, 1, "connections")
+         assert_shown("Posting: NEK")
+      end)
+   end,
+
+   ["a score sent with the old letters doesn't bring them back"] = function()
+      Network.with(function(connections)
+         start()
+         end_run(1200)
+         Title.enter()
+         press("down")
+         change_letters()
+         accept(connections[1])
+         equal(request(connections[1]):match('"letters":"(%u+)"'), "NEK", "letters of the score")
+         reply(connections[1], WITH_OWN)
+         equal(table.concat(types(connections[1]), " "), "post letters", "requests")
+         equal(request(connections[1]):match('"letters":"(%u+)"'), "OEK", "letters in the end")
+      end)
+   end,
+
+   ["refused letters are sent once, and the other requests go on"] = function()
+      Network.with(function(connections)
+         open_high_scores()
+         answer_list(connections[1])
+         change_letters()
+         accept(connections[2])
+         reply(connections[2], "refused\tletters")
+         equal(#connections[2].sent, 1, "requests")
+         equal(connections[2].status, "closing", "connection")
+         connections[2]:finish(true)
+         step(Title, 31)
+         accept(connections[3])
+         equal(table.concat(types(connections[3]), " "), "list", "requests of the next connection")
+      end)
+   end,
+
+   ["stopping removes the entry at once, and nothing about the player is sent afterwards"] = function()
+      Network.with(function(connections)
+         open_high_scores()
+         answer_list(connections[1])
+         assert_shown("NEK 1200")
+         stop_posting()
+         assert_shown("Posting: off")
+         accept(connections[2])
+         equal(table.concat(types(connections[2]), " "), "remove", "requests")
+         assert(request(connections[2]):find('"player":"'..ID..'"', 1, true), "no player")
+         assert(not request(connections[2]):find("letters"), "letters in the removal")
+         reply(connections[2], OTHERS)
+         assert(not find_text("NEK 1200"), "the entry still shows")
+         connections[2]:finish(true)
+         step(Title, 31)
+         accept(connections[3])
+         equal(request(connections[3]), '{"rules":2,"type":"list"}', "request for the list")
+         connections[3]:finish(true)
+         end_run(5000)
+         step(GameOver, 60)
+         restart()
+         step(Title, 60)
+         equal(#connections, 3, "connections after a run and a restart")
+      end)
+   end,
+
+   ["a removal without a server goes out at the next start, and the player's rank is gone meanwhile"] = function()
+      Network.with(function(connections)
+         open_high_scores()
+         accept(connections[1])
+         reply(connections[1], OTHERS.."\nown\t37\t1200")
+         connections[1]:finish(true)
+         step(Title, 0)
+         assert_shown("Your rank: 37")
+         stop_posting()
+         connections[2]:fail()
+         step(Title, 1)
+         assert(not find_text("Your rank"), "the rank still shows")
+         restart()
+         step(Title, 0)
+         accept(connections[3])
+         equal(table.concat(types(connections[3]), " "), "remove", "requests")
+      end)
+   end,
+
+   ["stopping takes back a score that hasn't gone out"] = function()
+      for name, prepare in pairs({
+         connecting = function() end,
+         asking = function(connection) accept(connection) end,
+      }) do
+         Network.with(function(connections)
+            start()
+            end_run(1200)
+            Title.enter()
+            press("down")
+            prepare(connections[1])
+            stop_posting()
+            if name == "connecting" then accept(connections[1]) else reply(connections[1], WITH_OWN) end
+            local sent = table.concat(types(connections[1]), " ")
+            equal(sent, name == "connecting" and "remove" or "post remove", "requests while "..name)
+            reply(connections[1], OTHERS)
+            equal(#connections[1].sent, name == "connecting" and 1 or 2, "requests in the end while "..name)
+            equal(connections[1].status, "closing", "connection while "..name)
+         end)
+      end
+   end,
+
+   ["stopping while a connection closes sends the removal over the next one"] = function()
+      Network.with(function(connections)
+         open_high_scores()
+         accept(connections[1])
+         reply(connections[1], WITH_OWN)
+         equal(connections[1].status, "closing", "connection")
+         stop_posting()
+         connections[1]:finish(true)
+         step(Title, 0)
+         accept(connections[2])
+         equal(table.concat(types(connections[2]), " "), "remove", "requests")
+      end)
+   end,
+
+   ["posting again makes a new entry with the next score"] = function()
+      Network.with(function(connections)
+         open_high_scores()
+         answer_list(connections[1])
+         stop_posting()
+         accept(connections[2])
+         reply(connections[2], OTHERS)
+         connections[2]:finish(true)
+         step(Title, 0)
+         start_posting()
+         assert_shown("Posting: NEK")
+         step(Title, 1)
+         equal(#connections, 2, "connections before the next score")
+         end_run(300)
+         step(GameOver, 0)
+         accept(connections[3])
+         equal(table.concat(types(connections[3]), " "), "post", "requests")
+         assert(request(connections[3]):find('"score":300', 1, true), request(connections[3]))
+      end)
+   end,
+
+   ["posting again before the removal went out sends the removal first, then the new score"] = function()
+      Network.with(function(connections)
+         open_high_scores()
+         answer_list(connections[1])
+         stop_posting()
+         connections[2]:fail()
+         step(Title, 0)
+         start_posting()
+         change_letters()
+         connections[3]:fail()
+         step(Title, 0)
+         restart()
+         end_run(300)
+         accept(connections[4])
+         equal(table.concat(types(connections[4]), " "), "remove", "requests before the removal's answer")
+         reply(connections[4], OTHERS)
+         equal(table.concat(types(connections[4]), " "), "remove post", "requests")
+         assert(request(connections[4]):find('"letters":"OEK"', 1, true), request(connections[4]))
+         reply(connections[4], OTHERS.."\nown\t2\t300")
+         equal(#connections[4].sent, 2, "requests in the end")
+         equal(State.online.posted.rank, 2, "rank")
+         restart()
+         equal(State.identity.waiting, nil, "waiting change")
+      end)
+   end,
+
+   ["a score isn't sent while the removal before it is refused, cut off or unanswered"] = function()
+      for name, fate in pairs({
+         refused = function(connection) reply(connection, "refused\ttoo-often") end,
+         ["cut off"] = function(connection) connection:fail() end,
+         unanswered = function() step(GameOver, 16) end,
+      }) do
+         Network.with(function(connections)
+            start({posting = true, letters = "NEK", id = ID, waiting = "remove"})
+            end_run(300)
+            accept(connections[1])
+            fate(connections[1])
+            step(GameOver, 0)
+            equal(table.concat(types(connections[1]), " "), "remove", "requests when "..name)
+            if connections[1].status == "closing" then connections[1]:finish(true) end
+            step(GameOver, 60)
+            equal(#connections, 1, "connections on the game over screen when "..name)
+            Title.enter()
+            step(Title, 0)
+            accept(connections[2])
+            equal(table.concat(types(connections[2]), " "), "remove", "requests afterwards when "..name)
+         end)
+      end
+   end,
+
+   ["posting again while the removal waits for its answer keeps the next score"] = function()
+      Network.with(function(connections)
+         open_high_scores()
+         answer_list(connections[1])
+         stop_posting()
+         accept(connections[2])
+         start_posting()
+         end_run(300)
+         equal(table.concat(types(connections[2]), " "), "remove", "requests")
+         reply(connections[2], OTHERS)
+         equal(table.concat(types(connections[2]), " "), "remove post", "requests after the answer")
+      end)
+   end,
+
+   ["picking other letters while a removal waits keeps the score that waits behind it"] = function()
+      Network.with(function(connections)
+         start({posting = true, letters = "NEK", id = ID, waiting = "remove"})
+         end_run(300)
+         Title.enter()
+         press("down")
+         change_letters()
+         accept(connections[1])
+         reply(connections[1], OTHERS)
+         equal(table.concat(types(connections[1]), " "), "remove post", "requests")
+      end)
+   end,
+
+   ["stopping after other letters removes the entry whichever answer comes first"] = function()
+      Network.with(function(connections)
+         open_high_scores()
+         answer_list(connections[1])
+         change_letters()
+         accept(connections[2])
+         stop_posting()
+         reply(connections[2], WITH_OWN)
+         equal(table.concat(types(connections[2]), " "), "letters remove", "requests")
+         equal(Identity.load().waiting, "remove", "waiting change")
+         reply(connections[2], OTHERS)
+         equal(Identity.load().waiting, nil, "waiting change in the end")
+      end)
+   end,
+
+   ["a player who once said no can start posting here, and picks letters"] = function()
+      Network.with(function(connections)
+         open_high_scores({posting = false})
+         connections[1]:fail()
+         assert_shown("Posting: off")
+         press("button")
+         assert_shown("Post your scores online?")
+         press("left", "button")
+         assert_shown("Sign with three letters")
+         press("button", "button", "button", "button")
+         assert_shown("Posting: AAA")
+         equal(#Identity.load().id, 32, "saved id")
+         equal(#connections, 1, "connections")
+      end)
+   end,
+
+   ["answering no, or going back, changes nothing"] = function()
+      Network.with(function(connections)
+         open_high_scores()
+         connections[1]:fail()
+         press("button", "right", "button", "right", "button")
+         assert_shown("Posting: NEK")
+         press("button", "right", "right", "button")
+         assert_shown("Posting: NEK")
+         open_high_scores({posting = false})
+         connections[2]:fail()
+         press("button", "right", "button")
+         assert_shown("Posting: off")
+         equal(#connections, 2, "connections")
+      end)
+   end,
+
+   ["taps alone open the high scores, change the letters, stop and start again"] = function()
+      Network.with(function(connections)
+         start()
+         tap("High scores")
+         connections[1]:fail()
+         tap_at(160, 170)
+         assert_shown("Posting: NEK")
+         tap("Posting: NEK")
+         tap("Letters")
+         tap_at(90, 149)
+         tap("OK")
+         assert_shown("Posting: OEK")
+         tap("Posting: OEK")
+         tap("Stop posting")
+         tap("Yes")
+         assert_shown("Posting: off")
+         tap("Posting: off")
+         tap("Yes")
+         assert_shown("Posting: OEK")
+         tap("Posting: OEK")
+         tap("Back")
+         tap("Play: ")
+         tap("Play: ")
+         equal(State.next_scene, "game_play", "scene")
+      end)
+   end,
+
+   ["the arrows stay in the panel while it is open"] = function()
+      Network.with(function()
+         open_high_scores()
+         State.records.max_wave = 5
+         press("button", "right", "up", "down")
+         equal(State.selected_wave, 1, "wave")
+         assert_shown("Stop posting")
+      end)
+   end,
+
+   ["a waiting change that can't be right is forgotten"] = function()
+      for i, case in ipairs({
+         {posting = true, letters = "NEK", id = ID, waiting = "text"},
+         {posting = true, letters = "NEK", id = ID, waiting = {}},
+         {posting = true, id = ID, waiting = "letters"},
+         {posting = false, waiting = "remove"},
+         {posting = false, letters = "NEK", id = "short", waiting = "remove"},
+      }) do
+         neko.save({identity = case})
+         equal(Identity.load().waiting, nil, "waiting change in save "..i)
+      end
+      neko.save({identity = {posting = "yes", id = ID, waiting = "remove"}})
+      equal(Identity.load().waiting, "remove", "removal beside a damaged answer")
+   end,
+}

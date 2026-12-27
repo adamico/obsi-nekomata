@@ -53,6 +53,7 @@ end
 ---@field online Online
 ---@field identity Identity
 ---@field menu integer? the selected line of the title screen
+---@field posting_panel PostingPanel? while it is open over the high scores
 ---@field game Game? the run being played, or the last one
 ---@field end_screen EndScreen? of the game over screen
 

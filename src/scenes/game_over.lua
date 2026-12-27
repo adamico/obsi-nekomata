@@ -14,9 +14,6 @@ local GameOver = {}
 
 local BUTTON_DELAY = 0.75
 local TITLE_AREA = {x = 0, y = 206, w = 160, h = 34}
-local POSTING_QUESTION = {
-   "Post your scores online?", "Everyone can see your best score", "and the three letters you pick.",
-}
 
 ---@class EndScreen the game over screen
 ---@field state "start"|"asking"|"picking"|"results"
@@ -26,7 +23,7 @@ local POSTING_QUESTION = {
 ---@field picker LetterPicker? while picking
 
 local machine = Fsm.new("ask:start>asking,pick:start|asking>picking,show:start|asking|picking>results", {
-   asking = function(screen) screen.question = Question.new(POSTING_QUESTION) end,
+   asking = function(screen) screen.question = Question.about_posting() end,
    picking = function(screen) screen.picker = LetterPicker.new(State.identity.letters) end,
    results = function(screen)
       local game, identity = State.game, State.identity
