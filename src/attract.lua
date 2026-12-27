@@ -20,6 +20,7 @@ local TURNS = {"tutorial", "demo"}
 ---@type table<string, Act> a turn without an act is skipped
 Attract.ACTS = {
    tutorial = require("src.scenes.tutorial"),
+   demo = require("src.scenes.demo"),
 }
 
 ---@class AttractMode the loop that plays while nobody presses anything
@@ -28,6 +29,7 @@ Attract.ACTS = {
 ---@field turn integer the place in TURNS of the act that comes next. A press starts again from the first
 ---@field tutorial TutorialProgress? while the Tutorial shows
 ---@field list_settled boolean whether the online list was fresh or asked for since the last press
+---@field demo DemoMemory? of the last Demo, from the first one on
 
 ---@return AttractMode
 function Attract.new()

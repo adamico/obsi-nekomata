@@ -89,6 +89,12 @@ Config.TUTORIAL = {
    },
 }
 
+---@class DemoConfig
+---@field duration number seconds from the first Enemy that flies in, at most
+---@field wave integer
+---@field powerups string[] what the ship can start with
+Config.DEMO = {duration = 25, wave = 5, powerups = {"rapid_fire", "piercing", "shield"}}
+
 Config.SCREEN = {width = 480, height = 270}
 
 -- The playfield. Everything but src/view.lua works in its coordinates, from

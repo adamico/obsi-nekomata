@@ -90,6 +90,11 @@ How the code, the art, the music, the sounds and the saves are laid out. Read it
   the targets, which are real Enemies, wait forever. Their `drop_chance` is 0. The ship's places follow
   from the presses, so after a change to them or to the balance, run its tests and look at it again:
   each target should be in the way of a shot
+- `src/scenes/demo.lua`: the act that shows a fight. It sets the fight up from `Config.DEMO`, steps it with
+  the bot's button and says when it is over. What it keeps from one Demo to the next is in
+  `State.attract.demo`
+- `src/bot.lua`: presses the button in the Demo. `Bot.is_button_down` looks at the game and answers for one
+  step; it changes nothing but its own memory, a `Bot`, which is new for each Demo
 - `tools/bake_sheets.py`: regenerates the recolored sheets from `sprites.png`
 - `tools/build_sound_test.py`, `tools/.sound_test/`: the sound test page
 - `tests/helper.lua`: steps the game, and `record_draws` lists what a scene draws. A

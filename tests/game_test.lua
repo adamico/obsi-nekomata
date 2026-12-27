@@ -6,21 +6,6 @@ local equal = H.equal
 ---@type GameKind[]
 local NOT_RUNS = {"tutorial", "demo"}
 
----@param value any
----@return string text the same for equal data
-local function describe(value)
-   if type(value) ~= "table" then return tostring(value) end
-   local parts = {}
-   for key, field in pairs(value) do parts[#parts + 1] = tostring(key).."="..describe(field) end
-   table.sort(parts)
-   return "{"..table.concat(parts, " ").."}"
-end
-
----@return string text the records, the Unsent Score, what is still to be sent or saved, and the save
-local function what_lasts()
-   return describe({State.records, State.online, State.identity, State.save, State.selected_wave, neko.load()})
-end
-
 ---@param kind GameKind
 ---@param wave integer
 ---@return Game
@@ -76,17 +61,17 @@ return {
    ["a game that isn't a Run changes no records, Unsent Score or save, even with a new best score"] = function()
       for _, kind in ipairs(NOT_RUNS) do
          local game = start_with_records(kind)
-         local before = what_lasts()
+         local before = H.what_lasts()
          game.score = 99999
          clear_wave(game)
          equal(game.state, "transition", kind.."'s state")
-         equal(what_lasts(), before, kind.." after a cleared Wave")
+         equal(H.what_lasts(), before, kind.." after a cleared Wave")
          H.fly_until(function() return game.player.state == "moving" end)
          game.player.health = 1
          Bullet.spawn(game.player.x, game.player.y, "normal", "enemy")
          H.fly_until(function() return game.over end)
          H.fly(10)
-         equal(what_lasts(), before, kind.." after the ship's destruction")
+         equal(H.what_lasts(), before, kind.." after the ship's destruction")
          equal(game.rank, nil, kind.."'s rank")
          equal(State.next_scene, nil, kind.."'s next scene")
       end
