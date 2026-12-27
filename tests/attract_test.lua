@@ -311,6 +311,26 @@ return {
          .."demo, demo left, tutorial, tutorial left, tutorial, tutorial left, tutorial")
    end,
 
+   ["the real Tutorial and the real Demo take turns before the High Scores, round after round"] = function()
+      with_game(function()
+         for round = 1, 2 do
+            for _, act in ipairs({{name = "tutorial", text = "Tap"}, {name = "demo", text = "Demo"}}) do
+               local what = "of the "..act.name.." in round "..round
+               assert_title("before the start "..what)
+               play(20.1)
+               equal(State.scene, "attract", "scene at the start "..what)
+               equal(State.attract.state, act.name, "state at the start "..what)
+               equal(State.game.kind, act.name, "game "..what)
+               assert(Game.shows(act.text), "no text "..what)
+               Game.play_until(function() return State.attract.state ~= act.name end, 30)
+               assert_high_scores("at the end "..what)
+               play(8)
+            end
+         end
+         assert_title("after two rounds")
+      end)
+   end,
+
    ["a turn without an act is skipped"] = function()
       local log = {}
       with_acts({demo = fake_act("demo", log, 5)}, function()
