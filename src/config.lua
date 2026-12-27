@@ -113,11 +113,12 @@ Config.DEMO = {
 ---@field safety_margin number pixels that it wants between the ship and what flies past
 ---@field tap_heat number the most Heat with which it still Taps at an Enemy
 ---@field patience number seconds that it waits for an Enemy to come in line, rather than start a Hold
+---@field aim_interval number seconds between the moments within `patience` that it looks at
 ---@field longest_hold number seconds
 Config.BOT = {
    reaction_time = 12 / 60, tap_duration = 5 / 60,
    foresight = 1.6, alarm_time = 0.65, urgent_time = 0.25, calm_time = {tap = 0.8, hold = 1.35}, safety_margin = 2,
-   tap_heat = 55, patience = 0.4, longest_hold = 1.9,
+   tap_heat = 55, patience = 0.4, aim_interval = 5 / 60, longest_hold = 1.9,
 }
 
 Config.SCREEN = {width = 480, height = 270}

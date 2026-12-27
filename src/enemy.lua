@@ -19,6 +19,8 @@ local Enemy = {}
 local FIELD, FORMATION, SHARED = Config.FIELD, Config.FORMATION, Config.ENEMY
 local TRAIL = SHARED.trail
 local TRAIL_DURATION = TRAIL.copies * TRAIL.delay + 2 * Clock.STEP
+---@type number the height at which a Diver turns back
+Enemy.TURN_BACK_Y = FIELD.bottom - SHARED.return_margin
 local FLYING = {diving = true, returning = true}
 local ROUNDING = 1e-9
 
@@ -279,7 +281,7 @@ local STATES = {
          e.x = util.clamp(x, e.size, FIELD.right - e.size)
       end
       e.y += Difficulty.current("dive_speed") * dt
-      if e.y > FIELD.bottom - SHARED.return_margin then machine:send(e, "turn_back") end
+      if e.y > Enemy.TURN_BACK_Y then machine:send(e, "turn_back") end
    end,
    returning = function(e, game, dt)
       if fly_to(e, e.home_x + game.sway_x, e.home_y, SHARED.return_speed * dt) then machine:send(e, "rejoin") end

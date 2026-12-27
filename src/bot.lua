@@ -1,17 +1,17 @@
 local Clock = require("src.clock")
 local Config = require("src.config")
+local Enemy = require("src.enemy")
 local Fsm = require("src.fsm")
+local Player = require("src.player")
 local Timers = require("src.timers")
 
 local Bot = {}
 
 local CONFIG = Config.BOT
-local PLAYER, SPEEDS, FIELD = Config.PLAYER, Config.SPEEDS, Config.FIELD
+local PLAYER, SPEEDS = Config.PLAYER, Config.SPEEDS
 local STEP = Clock.STEP
-local BRAKING = (SPEEDS.normal.speed - SPEEDS.charging.speed) / SPEEDS.charging.accel
-local SPEEDING_UP = (SPEEDS.normal.speed - SPEEDS.charging.speed) / SPEEDS.normal.accel
-local TURN_BACK_Y = FIELD.bottom - Config.ENEMY.return_margin
-local AIM_INTERVAL = 5 * STEP
+local BRAKING = -Player.acceleration(SPEEDS.normal.speed, "charging")
+local SPEEDING_UP = Player.acceleration(SPEEDS.charging.speed, "normal")
 local NEVER = math.huge
 
 ---@class SeenThing a shot or an Enemy
@@ -71,7 +71,7 @@ end
 ---@return SeenThing
 local function see_enemy(e)
    local seen = see_thing(e)
-   if seen.vy > 0 then seen.turn_back_time = (TURN_BACK_Y - e.y) / seen.vy end
+   if seen.vy > 0 then seen.turn_back_time = (Enemy.TURN_BACK_Y - e.y) / seen.vy end
    return seen
 end
 
@@ -136,8 +136,7 @@ local function predict(ship, plan)
       else
          speed = approach(speed, SPEEDS.normal.speed, SPEEDING_UP * STEP)
       end
-      x += speed * dir * STEP
-      if x > FIELD.right - PLAYER.size then dir = -1 elseif x < PLAYER.size then dir = 1 end
+      x, dir = Player.bounce(x + speed * dir * STEP, dir)
       course[step] = x
    end
    return course
@@ -160,7 +159,7 @@ end
 ---@return number y
 local function height_at(thing, time)
    local turned = time - (thing.turn_back_time or NEVER)
-   if turned > 0 then return TURN_BACK_Y - Config.ENEMY.return_speed * turned end
+   if turned > 0 then return Enemy.TURN_BACK_Y - Config.ENEMY.return_speed * turned end
    return thing.y + thing.vy * time
 end
 
@@ -209,7 +208,7 @@ end
 ---@param course Course without a turn
 ---@return boolean
 local function will_hit_soon(sight, course)
-   for delay = 0, CONFIG.patience, AIM_INTERVAL do
+   for delay = 0, CONFIG.patience, CONFIG.aim_interval do
       if will_hit(sight, course, delay, "normal") then return true end
    end
    return false
