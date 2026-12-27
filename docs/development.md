@@ -285,6 +285,5 @@ rules version, or with values that can't be right, they count as missing.
 `src/leaderboard.lua` keeps the five best scores and the furthest wave reached,
 with a `version`. When a rule change makes old scores unfair, raise
 `Config.RULES_VERSION`: older saves then keep their unlocked waves and start an empty
-score table. Values that can't be right are
-left out. So does one without a version. `Config.GAME_ID` decides where the save lives; changing it loses
+score table. So does a save without a version. Values that can't be right are left out. `Config.GAME_ID` decides where the save lives; changing it loses
 everyone's progress.

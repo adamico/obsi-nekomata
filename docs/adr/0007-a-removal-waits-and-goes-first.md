@@ -17,5 +17,5 @@ Letters go after a score, because the server ignores the letters of a score that
 - A lost answer means that the change is sent twice. The server accepts that.
 - A removal that the server refuses holds back every score until it is accepted. The title tries again after each pause.
 - Stopping also forgets the unsent score, so that starting again posts nothing from before.
-- A score that got no answer can still be on its way when the player stops. If it reaches the server after the removal, over the older connection, it makes the entry again. The server can't tell it from a new score: the game would have to number its messages, and the server to keep a trace of players who left. The game waits 15 seconds for an answer before it opens another connection, so this is rare. Starting and stopping again removes the entry.
+- A score that got no answer can still be on its way when the player stops. If it reaches the server after the removal, over the older connection, it makes the entry again. The server can't tell it from a new score: the game would have to number its messages, and the server to keep a trace of players who left. The game opens another connection only once the older one failed or gave no answer for 15 seconds, so this is rare. Starting and stopping again removes the entry.
 - The title connects by itself while a change waits. A run never does.
