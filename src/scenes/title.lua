@@ -1,6 +1,9 @@
 local Audio = require("src.audio")
 local Config = require("src.config")
+local Input = require("src.input")
 local Leaderboard = require("src.leaderboard")
+local Online = require("src.online")
+local PostingPanel = require("src.posting_panel")
 local Stars = require("src.stars")
 local View = require("src.view")
 local Waves = require("src.waves")
@@ -8,26 +11,47 @@ local Waves = require("src.waves")
 local Title = {}
 
 local PLAY, SCORES = 1, 2
+local SCORES_Y = 148
+local MENU_AREAS = {{x = 0, y = 74, w = 320, h = 19}, {x = 0, y = 93, w = 320, h = 24}}
+local LOCAL_X, ONLINE_X = 8, 112
 
 function Title.enter()
    State.menu = PLAY
+   State.posting_panel = nil
    Audio.play_song("title", "intro")
+end
+
+---@param pressed PressedInputs
+local function update_menu(pressed)
+   local line, wave = State.menu, State.selected_wave
+   local tapped_line
+   for i, area in ipairs(MENU_AREAS) do
+      if Input.tapped(pressed, area) and i ~= line then tapped_line = i end
+   end
+   if tapped_line then State.menu = tapped_line end
+   if pressed.up then State.menu = PLAY end
+   if pressed.down then State.menu = SCORES end
+   if pressed.left then State.selected_wave = math.max(State.selected_wave - 1, 1) end
+   if pressed.right then State.selected_wave = math.min(State.selected_wave + 1, State.records.max_wave) end
+   if State.menu ~= line or State.selected_wave ~= wave then Audio.play("menu_move") end
+   if pressed.button and State.menu == PLAY and not tapped_line then
+      Audio.play("menu_confirm")
+      State.next_scene = "game_play"
+   end
+   if line == SCORES and State.menu == SCORES then State.posting_panel = PostingPanel.open(pressed) end
 end
 
 ---@param dt number
 function Title.update(dt)
    Stars.update(State.sky, dt)
    local pressed = State.input.pressed
-   local line, wave = State.menu, State.selected_wave
-   if pressed.up then State.menu = PLAY end
-   if pressed.down then State.menu = SCORES end
-   if pressed.left then State.selected_wave = math.max(State.selected_wave - 1, 1) end
-   if pressed.right then State.selected_wave = math.min(State.selected_wave + 1, State.records.max_wave) end
-   if State.menu ~= line or State.selected_wave ~= wave then Audio.play("menu_move") end
-   if pressed.button and State.menu == PLAY then
-      Audio.play("menu_confirm")
-      State.next_scene = "game_play"
+   if not State.posting_panel then
+      update_menu(pressed)
+   elseif not PostingPanel.update(State.posting_panel, pressed) then
+      State.posting_panel = nil
    end
+   Online.retry_change(State.online)
+   if State.menu == SCORES then Online.want_list(State.online, State.identity) end
 end
 
 local function draw_menu()
@@ -52,6 +76,21 @@ local function draw_help()
    if View.blink(1) then View.text_center("Press the button to start", 212, gfx.COLOR_RED) end
 end
 
+local function draw_scores()
+   if State.posting_panel then
+      PostingPanel.draw(State.posting_panel)
+      return
+   end
+   PostingPanel.draw_button()
+   local list = State.online.list
+   if list then
+      Leaderboard.draw_column(State.records, LOCAL_X, SCORES_Y)
+      Online.draw(list, ONLINE_X, SCORES_Y)
+   else
+      Leaderboard.draw(State.records, SCORES_Y)
+   end
+end
+
 function Title.draw()
    Stars.draw_sky(State.sky)
    View.image_center("logo", 16)
@@ -59,7 +98,7 @@ function Title.draw()
    View.sprite("p", 0, Config.FIELD.center_x + 76, 40)
    draw_menu()
    View.rect_fill(0, 118, Config.FIELD.width, 2, gfx.COLOR_RED)
-   if State.menu == PLAY then draw_help() else Leaderboard.draw(State.records, 148) end
+   if State.menu == PLAY then draw_help() else draw_scores() end
 end
 
 return Title

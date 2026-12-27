@@ -5,6 +5,7 @@ local Config = require("src.config")
 local GamePlay = require("src.scenes.game_play")
 local Enemy = require("src.enemy")
 local Input = require("src.input")
+local Online = require("src.online")
 local Powerup = require("src.powerup")
 local Sprites = require("src.sprites")
 local Stars = require("src.stars")
@@ -21,6 +22,9 @@ function Helper.new_game(wave)
       sky = Stars.new(),
       records = {scores = {0, 0, 0, 0, 0}, max_wave = 1},
       selected_wave = wave or 1,
+      save = {readable = true, unsaved = {}},
+      online = Online.new(),
+      identity = {posting = false},
    }
    GamePlay.enter()
    local game = State.game
@@ -379,6 +383,23 @@ function Helper.record_draws(draw)
       draw()
    end)
    return calls
+end
+
+---@param scene table
+---@return string texts that the scene draws, one a line
+function Helper.texts(scene)
+   local texts = {}
+   for _, call in ipairs(Helper.record_draws(scene.draw)) do texts[#texts + 1] = call.text end
+   return table.concat(texts, "\n")
+end
+
+---@param scene table
+---@param text string
+---@return DrawCall? call the first one that holds the text
+function Helper.find_text(scene, text)
+   for _, call in ipairs(Helper.record_draws(scene.draw)) do
+      if call.text and call.text:find(text, 1, true) then return call end
+   end
 end
 
 ---@generic T

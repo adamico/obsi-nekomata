@@ -19,6 +19,7 @@ screen or gamepad A.
 | Hold                   | slow down and charge; hold for too long and you burn out |
 | Release a full charge  | fire a Charged Shot, which hits everything around it     |
 | Arrows, WASD or d-pad  | choose the wave to start from, or see the high scores    |
+| Tap a line of the menu | see the high scores without arrows                       |
 
 - A burned-out ship can't fire for a second, but it can still be hit.
 - Nine waves lead to a boss. Beat it, and a harder cycle begins.
@@ -27,9 +28,22 @@ screen or gamepad A.
 - Some enemies send your shots back, and some swallow them and spit them out.
 - Powerups drift down to you: rapid fire, piercing shots, a shield and health.
 
+## Online scores
+
+After your first run with points, the game asks whether to post your scores online. If you
+agree, you pick three letters, and everyone can see them with your best score. The game also
+sends the waves you started from and reached, how long the run took, and a random number that
+stands for you. It sends no score if you say no.
+
+The button under the high scores changes your letters or stops posting. Stopping removes your entry
+from the online list. You can start again there too.
+
+Without a network, the high scores show the last online list the game received, with its date.
+Your best score that couldn't be sent goes out the next time the game connects.
+
 ## Run it from source
 
-It needs Nekomata 4.0.0 or a later 4.x, which
+It needs Nekomata 4.1.0 or a later 4.x, which
 [installs with one command](https://github.com/nekomata-engine/nekomata#readme).
 
 ```bash
@@ -40,7 +54,7 @@ nekomata export .     # desktop, web and Android builds in export/
 ```
 
 `.nekomata-version` holds the oldest engine version the game runs on. Older ones
-don't have the `nekomata check` that its tests use.
+can't open the connection that the online scores need.
 
 [docs/development.md](docs/development.md) explains the code, the sprite sheet, the
 music, the sounds and the saved data. [GLOSSARY.md](GLOSSARY.md) defines the game's words.

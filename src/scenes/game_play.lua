@@ -32,6 +32,8 @@ local PANEL_COLOR = gfx.COLOR_BLACK
 ---@class Game a run, from the first wave to the ship's destruction
 ---@field state string of the wave machine, src/wave_fsm.lua
 ---@field timers table<string, number> next_wave, game_over, treasure, firework and combo
+---@field start_wave integer the wave the run started from
+---@field seconds number how long the run has lasted, until the ship is destroyed
 ---@field wave integer counted from 1 through all Cycles
 ---@field wave_time number seconds of fighting in this wave
 ---@field wave_bonus integer? what clearing the last wave paid
@@ -68,6 +70,8 @@ local function new_game(first_wave)
    local game = {
       state = "run_start",
       timers = {next_wave = Config.TRANSITION_DURATION},
+      start_wave = first_wave,
+      seconds = 0,
       wave = first_wave - 1,
       wave_time = 0,
       spawn_queue = {},
@@ -112,6 +116,9 @@ end
 function GamePlay.update(dt)
    local game = State.game
    Stars.update(State.sky, dt)
+   if not Player.is_destroyed(game.player) then
+      game.seconds += dt
+   end
    remember_places(game)
    SlowMotion.update(game, dt)
    Player.update(game.player, State.input.samples, game.time_scale.ship)

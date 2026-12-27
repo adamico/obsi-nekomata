@@ -23,6 +23,23 @@ How the code, the art, the music, the sounds and the saves are laid out. Read it
   the music stops so that `ship_explosion` sounds alone. `game.rank` tells the game over screen
   about a new best score
 - `src/score.lua`, `leaderboard.lua`: points and combos, and what is saved
+- `src/online.lua`: the online top 10. The only module that opens a connection. A screen that
+  shows the list calls `Online.want_list` in every step. `Online.post` sends a score at once.
+  Both only note a message in `online.wanted`: each connection sends what is wanted, one message
+  at a time, in the order of `REQUEST_ORDER`. What the server doesn't know yet, the change in
+  `State.identity.waiting` and the unsent score, goes out on every connection until the server takes
+  it or refuses it for good ([ADR 0007](adr/0007-a-removal-waits-and-goes-first.md),
+  [ADR 0008](adr/0008-only-some-refusals-keep-what-was-sent.md))
+- `src/offline.lua`: what `src/online.lua` saves for when there is no network: the last list with
+  its date, and the unsent score
+- `src/identity.lua`: who the player is online: the answer about posting, the letters and whether the
+  server refused them, the id, and the change that waits for the server
+- `src/posting_panel.lua`: what the button on the High scores screen opens, in place of the scores:
+  other letters, stop posting or start again
+- `src/question.lua`, `letter_picker.lua`: a yes or no question and the three letters, for any
+  screen with a free lower half. The screen keeps their state and asks `update` for the answer
+- `src/save.lua`: the only module that reads or writes the save. A failure never stops the game
+  ([ADR 0009](adr/0009-an-unreadable-save-is-left-alone.md))
 - `src/fsm.lua`: state machines from a string DSL
 - `src/view.lua`: drawing; only it knows where the field sits on the screen. Its shapes,
   sprites and texts take an optional alpha. `View.glow` draws every glow. Draw glows before
@@ -41,6 +58,9 @@ How the code, the art, the music, the sounds and the saves are laid out. Read it
 - `src/wreck.lua`: the beaten Boss, in `game.wreck` until its final burst. It's no longer an
   Enemy, and the wave machine waits in `boss_exploding` until the burst calls
   `WaveFsm.end_explosion`
+- `src/input.lua`: what went down since the last step. `pressed.button` is the one button, a tap
+  included, and `pressed.tap` the place of a tap or click. A phone has no arrows, so whatever
+  they do in a menu needs an area to tap too (`Input.tapped`)
 - `src/hud.lua`: the side panels and the wave messages
 - `src/sprites.lua`: where each sprite is on `sprites.png`
 - `src/stars.lua`: the sky, which every scene steps and draws over the whole screen. Star
@@ -52,11 +72,14 @@ How the code, the art, the music, the sounds and the saves are laid out. Read it
 - `tools/build_sound_test.py`, `tools/.sound_test/`: the sound test page
 - `tests/helper.lua`: steps the game, and `record_draws` lists what a scene draws. A
   `gfx` function that no scene used before needs a line in its `DRAWING`
+- `tests/scripted_network.lua`: stands in for `net.connect`, so that a test plays the server. It also
+  steps a scene with its connection, and taps on texts, which have no width in the tests
 - `tests.lua`: runs one suite a frame, because `nekomata check` stops any callback that
   takes 10 seconds
 
 Everything mutable lives in the global `State`, as plain data, so live reload
-keeps a run going. State names and timers are stored; functions are not.
+keeps a run going. State names and timers are stored; functions are not. The one
+exception is the open connection in `State.online` ([ADR 0005](adr/0005-online-list-apart.md)).
 Compound assignment (`x += 1`) only works on a line of its own.
 
 ## Screen and field
@@ -222,11 +245,46 @@ itself. The first build downloads the engine's web template.
 - A sound with a scale goes up a step with each press, until "stop".
 - The instruments that start with `song_` have no button: a Song's sections play them.
 
+## Online scores
+
+The title's High scores screen gets its online list from a
+[leaderboard server](https://github.com/nekomata-engine/leaderboard), whose README describes the
+messages. The address is `Config.ONLINE.server`. To
+try changes without touching the real list, follow that README to start the server on your own
+machine and fill it with made-up scores, set the address to `ws://localhost:8787` and run the
+game. Without the server, the screen shows the last list it received with its
+date, or only the local scores.
+
+After the first run with points, the game over screen asks whether to post scores, then for
+three letters. From then on every run with points is posted, and the server keeps the best one.
+When the server refuses the letters, the game over screen asks for others and sends the score with
+them. If the player has left, the next game over with points asks, and the button under the high
+scores says so and lets them pick others. A score refused because the player sends too often goes out
+later, and so does one that got an answer the game can't read. One refused for any other reason is dropped.
+To be asked again, remove `identity` from the save.
+
+The button under the high scores changes the letters, or stops and starts posting. Stopping removes
+the player's entry and forgets the unsent score. Without the server, or when it says that the player
+sends too often, the change is saved and the title tries again after each pause, also after a restart.
+
+`Config.RULES_VERSION` tells the server which scores to list. Before raising it, raise `rules`
+in the server's `src/games.js`: the server refuses a version that it doesn't know.
+
 ## Saved data
 
-`src/leaderboard.lua` saves the five best scores and the furthest wave reached,
+Each part of the game keeps its own fields in the save and writes them with `Save.write`,
+which leaves the others alone. A damaged save counts as empty and is replaced. One that can't be
+read for another reason is left alone.
+
+`src/identity.lua` keeps the field `identity`. An answer or letters that can't be right are
+asked for again.
+
+`src/offline.lua` keeps two fields, each with the rules version it was made under: `online_list`,
+and `unsent_run`, which is empty when no score waits for the server. Under another
+rules version, or with values that can't be right, they count as missing.
+
+`src/leaderboard.lua` keeps the five best scores and the furthest wave reached,
 with a `version`. When a rule change makes old scores unfair, raise
-`SAVE_VERSION`: older saves then keep their unlocked waves and start an empty
-score table. A save that can't be read counts as empty, and values that can't be right are
-left out. So does one without a version. `game_id` in `main.lua` decides where the save lives; changing it loses
+`Config.RULES_VERSION`: older saves then keep their unlocked waves and start an empty
+score table. So does a save without a version. Values that can't be right are left out. `Config.GAME_ID` decides where the save lives; changing it loses
 everyone's progress.

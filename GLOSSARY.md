@@ -92,11 +92,43 @@ The grid of places that a **Wave**'s **Enemies** fly into.
 **Entry Style**:
 The side an **Enemy** flies in from before it reaches its place in the **Formation**.
 
+**Run**:
+One game from the chosen starting **Wave** until the ship is destroyed. It gives one score.
+_Avoid_: Session, attempt
+
 ## Scoring
 
 **Combo**:
 A streak of player shots that hit without a miss. Never short for **Magic Combo**.
 _Avoid_: Chain
+
+**High Scores**:
+The five best scores made on this machine.
+
+**Online Top 10**:
+The ten best scores of all players, kept by a server. Each has a rank, three letters and a score.
+_Avoid_: Global scores, world ranking
+
+**Entry**:
+A player's row in the online leaderboard: their best score, with their **Letters**. Each player has at most one.
+
+**Online Rank**:
+The place of a player's best score among those of all players.
+
+**Letters**:
+The three letters, from A to Z, that a player signs online scores with. Two players can have the same ones. The leaderboard refuses some.
+_Avoid_: Name, initials
+
+**Posting**:
+Sending the score of each run to the online leaderboard. It is off until the player agrees. Turning it off removes their entry from the leaderboard and forgets the **Unsent Score**.
+_Avoid_: Uploading, sharing
+
+**Unsent Score**:
+The best score that the online leaderboard has neither taken nor refused for good. At most one is kept, with the run it comes from.
+_Avoid_: Pending score, queue
+
+**Rules Version**:
+A number that goes up when a change to the rules makes older scores unfair to compare.
 
 ## Sound
 

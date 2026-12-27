@@ -6,14 +6,14 @@ local SUITES = {
    "clock", "view", "fsm", "field", "waves", "difficulty", "player", "ship_shape", "ship_motion", "ship_entry",
    "enemy", "boss", "boss_music", "combat", "powerup", "treasure", "slow_motion", "progression", "vfx", "stars",
    "breakup", "wreck", "ship_destruction", "sound_effect", "danger_sound", "reward_sound", "menu_sound", "song",
-   "jingle", "sound_test_page",
+   "jingle", "sound_test_page", "save", "online", "posting", "offline", "leaving",
 }
 
 function _config()
    return {
       name = "OBSI tests", game_id = "com.kc00l.obsi.tests",
       game_width = Config.SCREEN.width, game_height = Config.SCREEN.height,
-      sprite_size = 16,
+      sprite_size = 16, network = true,
    }
 end
 

@@ -18,7 +18,7 @@ Rules for writing and reviewing the game's code. Formatting is defined in
 - Keep balance numbers in `src/config.lua`, and read them from there in game logic.
 - Treat config as read-only at runtime. Copy a value onto the entity before changing it.
 - Resetting an entity restores every runtime field from config.
-- Keep everything in `State` as plain data, never functions, so live reload keeps a run going.
+- Keep everything in `State` as plain data, never functions, so live reload keeps a run going. The one exception is the open connection in `State.online` ([ADR 0005](docs/adr/0005-online-list-apart.md)).
 
 ## Timers
 

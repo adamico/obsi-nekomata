@@ -1,18 +1,14 @@
 -- The five best scores and the furthest wave reached, kept in the save file.
 local Config = require("src.config")
+local Save = require("src.save")
 local View = require("src.view")
 
 local Leaderboard = {}
 
--- Goes up when scores stop being comparable. Saves of the 128x128 version have
--- no version, and their scores were made under other rules.
-local SAVE_VERSION = 2
-
 local SIZE = 5
-local ROW_HEIGHT = 16
 
 local function save(records)
-   neko.save({version = SAVE_VERSION, scores = records.scores, max_wave = records.max_wave})
+   Save.write({version = Config.RULES_VERSION, scores = records.scores, max_wave = records.max_wave})
 end
 
 local function valid_max_wave(value)
@@ -36,11 +32,11 @@ end
 
 -- An older save keeps its unlocked waves and starts an empty score table. A save
 -- that was damaged or edited by hand must not stop the game from starting.
-function Leaderboard.load()
-   local readable, saved = pcall(neko.load) -- raises when the file isn't JSON
-   if not readable or type(saved) ~= "table" then saved = {} end
+---@param saved table<string, any> the save's fields
+---@return {scores: integer[], max_wave: integer} records
+function Leaderboard.load(saved)
    return {
-      scores = valid_scores(saved.version == SAVE_VERSION and saved.scores),
+      scores = valid_scores(saved.version == Config.RULES_VERSION and saved.scores),
       max_wave = valid_max_wave(saved.max_wave),
    }
 end
@@ -64,11 +60,32 @@ function Leaderboard.unlock_wave(records, wave)
    save(records)
 end
 
+---@param rank integer
+---@param score integer
+---@return string
+local function row_text(rank, score)
+   return rank..". "..(score > 0 and score or "---")
+end
+
+---@param records {scores: integer[], max_wave: integer}
+---@param y number the first row's top
+---@param highlighted_rank integer?
 function Leaderboard.draw(records, y, highlighted_rank)
-   View.text_center("High scores", y - ROW_HEIGHT, gfx.COLOR_RED)
+   View.text_center("High scores", y - View.ROW_HEIGHT, gfx.COLOR_RED)
    for i, score in ipairs(records.scores) do
       local color = i == highlighted_rank and gfx.COLOR_YELLOW or gfx.COLOR_WHITE
-      View.text_center(i..". "..(score > 0 and score or "---"), y + (i - 1) * ROW_HEIGHT, color)
+      View.text_center(row_text(i, score), y + (i - 1) * View.ROW_HEIGHT, color)
+   end
+end
+
+---Draws the scores in a column, to go beside the online ones.
+---@param records {scores: integer[], max_wave: integer}
+---@param x number the column's left side
+---@param y number the first row's top
+function Leaderboard.draw_column(records, x, y)
+   View.text("Your top "..SIZE, x, y - View.ROW_HEIGHT, gfx.COLOR_RED)
+   for i, score in ipairs(records.scores) do
+      View.text(row_text(i, score), x, y + (i - 1) * View.ROW_HEIGHT, gfx.COLOR_WHITE)
    end
 end
 
