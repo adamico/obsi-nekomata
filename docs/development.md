@@ -93,8 +93,11 @@ How the code, the art, the music, the sounds and the saves are laid out. Read it
 - `src/scenes/demo.lua`: the act that shows a fight. It sets the fight up from `Config.DEMO`, steps it with
   the bot's button and says when it is over. What it keeps from one Demo to the next is in
   `State.attract.demo`
-- `src/bot.lua`: presses the button in the Demo. `Bot.is_button_down` looks at the game and answers for one
-  step; it changes nothing but its own memory, a `Bot`, which is new for each Demo
+- `src/bot.lua`: presses the button in the Demo, in any Wave. `Bot.is_button_down` looks at the game and
+  answers for one step; it changes nothing but its own memory, a `Bot`, which is new for each Demo. It
+  acts on what was on the field `Config.BOT.reaction_time` ago: it predicts where the ship will be if it
+  carries on, turns or holds, and where the shots and Divers will be. After a change to its numbers or to
+  the balance, play many Demos of each fight with different seeds, and count the hits and the lost ships
 - `tools/bake_sheets.py`: regenerates the recolored sheets from `sprites.png`
 - `tools/build_sound_test.py`, `tools/.sound_test/`: the sound test page
 - `tests/helper.lua`: steps the game, and `record_draws` lists what a scene draws. A

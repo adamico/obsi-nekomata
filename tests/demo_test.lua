@@ -4,6 +4,7 @@ local Config = require("src.config")
 local Game = require("tests.whole_game")
 local H = require("tests.helper")
 local Network = require("tests.scripted_network")
+local Player = require("src.player")
 local View = require("src.view")
 local equal, play, press = H.equal, Game.play, Game.press
 
@@ -47,7 +48,7 @@ end
 
 local function hit_last_health()
    local ship = State.game.player
-   Game.play_until(function() return ship.state == "moving" end, 5)
+   Game.play_until(function() return Player.is_in_play(ship) end, 5)
    ship.health, ship.timers.invincible = 1, 0
    State.game.shield = nil
    Bullet.spawn(ship.x, ship.y, "normal", "enemy")
