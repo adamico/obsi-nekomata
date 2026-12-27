@@ -82,14 +82,24 @@ function Helper.fly(frames, held)
    end
 end
 
+---@param step fun(frames: integer)
+---@param done fun(): any
+---@param limit integer?
+---@return integer steps
+local function wait_until(step, done, limit)
+   limit = limit or 600
+   for steps = 0, limit do
+      if done() then return steps end
+      step(1)
+   end
+   error("still waiting after "..limit.." steps", 0)
+end
+
 ---@param done fun(): any
 ---@param limit integer? the most steps to wait, 600 by default
+---@return integer steps
 function Helper.fly_until(done, limit)
-   for _ = 1, limit or 600 do
-      if done() then return end
-      Helper.fly(1)
-   end
-   error("still waiting after "..(limit or 600).." steps", 2)
+   return wait_until(Helper.fly, done, limit)
 end
 
 ---Steps the game until `done` holds.
@@ -97,12 +107,7 @@ end
 ---@param limit integer? the most steps to wait, 600 by default
 ---@return integer steps
 function Helper.step_until(done, limit)
-   limit = limit or 600
-   for steps = 0, limit do
-      if done() then return steps end
-      Helper.step(1)
-   end
-   error("still waiting after "..limit.." steps", 2)
+   return wait_until(Helper.step, done, limit)
 end
 
 -- An enemy in this state, in place at x, y or in the top row's middle. In the state
@@ -131,19 +136,32 @@ function Helper.hit_ship(game, held)
    Helper.step(1, held)
 end
 
+---Puts an enemy shot on the ship that destroys it in the next step.
+---@param game Game
+function Helper.doom_ship(game)
+   local ship = game.player
+   ship.health, ship.timers.invincible, game.shield = 1, 0, nil
+   Bullet.spawn(ship.x, ship.y, "normal", "enemy")
+end
+
 ---Destroys the ship with an enemy shot.
 ---@param game Game
 ---@param held boolean? whether the button is down
 function Helper.lose_ship(game, held)
-   game.player.health = 1
-   Helper.hit_ship(game, held)
+   Helper.doom_ship(game)
+   Helper.step(1, held)
 end
 
----Takes every enemy away, those still to come included, which ends the wave.
+---Takes every enemy away, those still to come included, so that the next step ends the wave.
 ---@param game Game
-function Helper.kill_everything(game)
+function Helper.empty_wave(game)
    for _, e in ipairs(game.enemies) do e.dead = true end
    game.spawn_queue = {}
+end
+
+---@param game Game
+function Helper.kill_everything(game)
+   Helper.empty_wave(game)
    Helper.step(1)
 end
 
@@ -233,6 +251,29 @@ local song_clock = {}
 ---@param step integer|nil counting from 0
 function Helper.set_song_clock(row, step)
    song_clock.row, song_clock.step = row, step or 0
+end
+
+---@param name string of a module
+---@param ... string modules it uses that are loaded again too
+---@return table module as a live reload would make it, while the tests keep the one they have
+function Helper.reloaded(name, ...)
+   local names, loaded = {name, ...}, {}
+   for _, module in ipairs(names) do loaded[module], package.loaded[module] = package.loaded[module], nil end
+   local fresh = require(name)
+   for _, module in ipairs(names) do package.loaded[module] = loaded[module] end
+   return fresh
+end
+
+---@param value any
+---@return any copy what a live reload would keep of it
+function Helper.copy_plain_data(value)
+   local kind = type(value)
+   assert(kind ~= "function" and kind ~= "userdata" and kind ~= "thread", "not plain data: "..kind)
+   if kind ~= "table" then return value end
+   assert(not getmetatable(value), "not plain data: a metatable")
+   local copy = {}
+   for key, item in pairs(value) do copy[key] = Helper.copy_plain_data(item) end
+   return copy
 end
 
 function Helper.reload_audio()
@@ -419,6 +460,17 @@ function Helper.record_draws(draw)
       draw()
    end)
    return calls
+end
+
+---@param draw function a scene's `draw`, or any part of it
+---@param label string in a side panel
+---@return string value the text under it
+function Helper.panel_value(draw, label)
+   local calls = Helper.record_draws(draw)
+   for i, call in ipairs(calls) do
+      if call.text == label then return calls[i + 1].text end
+   end
+   error("no "..label, 2)
 end
 
 ---@param scene table

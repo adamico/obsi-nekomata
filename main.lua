@@ -59,7 +59,7 @@ end
 ---@field menu integer? the selected line of the title screen
 ---@field attract AttractMode
 ---@field posting_panel PostingPanel? while it is open over the high scores
----@field game Game? the run being played, or the last one
+---@field game Game? the Run, Tutorial or Demo being played, or the last one unless it was a Demo
 ---@field end_screen EndScreen? of the game over screen
 
 function _init()

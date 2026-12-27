@@ -40,17 +40,15 @@ local function fight(game)
       Bullet.spawn(e.x, e.y, "charged", "player")
    end
    H.fly(1)
-   for _, e in ipairs(game.enemies) do e.dead = true end
-   game.spawn_queue = {}
+   H.empty_wave(game)
    H.fly(300)
 end
 
 ---@param game Game
 local function lose_ship(game)
    H.fly_until(function() return game.player.state == "moving" end, 1200)
-   game.player.health, game.player.timers.invincible, game.shield = 1, 0, nil
-   Bullet.spawn(game.player.x, game.player.y, "normal", "enemy")
-   H.fly_until(function() return game.over end)
+   H.doom_ship(game)
+   H.fly_until(function() return game.state == "over" end)
 end
 
 ---@return string sounds of the start of a Run in Wave 1, with a Charged Shot
@@ -68,7 +66,7 @@ local function sounds_of_run()
 end
 
 return {
-   ["with the sound cut down, only the title Song plays through fights, a cleared Wave and both destructions"] = function()
+   ["with the sound cut down, only the title Song plays through a cleared Wave and both destructions"] = function()
       for _, wave in ipairs({5, 9, 10}) do
          local game = start_demo(wave)
          equal(describe(H.record_sounds(function()

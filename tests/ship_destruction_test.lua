@@ -130,7 +130,7 @@ return {
       step(SHIP_BREAKUP_STEPS)
       equal(#game.enemies, 0, "enemies")
       equal(game.wave, 1)
-      equal(game.state, "ship_destroyed")
+      equal(game.state, "over")
    end,
 
    ["the formation keeps swaying"] = function()

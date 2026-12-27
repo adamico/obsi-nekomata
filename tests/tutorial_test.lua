@@ -89,7 +89,7 @@ return {
             assert(is_on(), "no Tutorial in round "..round)
             local seconds = watch(function() end) / 60
             assert(seconds > 12 and seconds < 18, "it takes "..seconds.." seconds")
-            assert(Game.shows("> High scores <"), "no High Scores in round "..round)
+            assert(Game.shows(Game.HIGH_SCORES_TEXT), "no High Scores in round "..round)
             play(8)
             equal(State.scene, "title", "scene after the High Scores")
             play(20)
@@ -229,7 +229,7 @@ return {
             play(i * 2)
             press(pressed)
             equal(State.scene, "title", "scene after press "..i)
-            assert(Game.shows("> Play: "), "Play isn't selected after press "..i)
+            assert(Game.shows(Game.TITLE_TEXT), "Play isn't selected after press "..i)
             play(20)
             assert(is_on(), "no Tutorial after press "..i)
             equal(caption(), TAP, "caption after press "..i)
@@ -261,14 +261,23 @@ return {
    ["it goes on after a live reload"] = function()
       with_tutorial(function()
          play(6)
-         local act = Attract.ACTS.tutorial
-         package.loaded["src.scenes.tutorial"] = nil
-         local reloaded = require("src.scenes.tutorial")
-         package.loaded["src.scenes.tutorial"] = act
-         Attract.ACTS.tutorial = reloaded
+         Attract.ACTS.tutorial = H.reloaded("src.scenes.tutorial")
          equal(caption(), HOLD, "caption after the reload")
          watch(function() end)
-         assert(Game.shows("> High scores <"), "no High Scores")
+         assert(Game.shows(Game.HIGH_SCORES_TEXT), "no High Scores")
+      end)
+   end,
+
+   ["it goes on to its end when a live reload shortens or takes away the steps to come"] = function()
+      with_tutorial(function()
+         play(10)
+         equal(caption(), BURNOUT, "caption before the reload")
+         local steps = Config.TUTORIAL.steps
+         H.with_patched(Config.TUTORIAL, {steps = {steps[1], steps[2]}}, function()
+            equal(caption(), HOLD, "caption after the reload")
+            watch(function() end)
+            assert(Game.shows(Game.HIGH_SCORES_TEXT), "no High Scores")
+         end)
       end)
    end,
 }

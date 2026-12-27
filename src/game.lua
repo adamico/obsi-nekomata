@@ -29,10 +29,20 @@ local PANEL_COLOR = gfx.COLOR_BLACK
 
 ---@alias GameKind "run"|"tutorial"|"demo"
 
+---@alias GameState of the wave machine, src/wave_fsm.lua
+---| "run_start" before the first Wave
+---| "no_waves" for good, in a game without Waves
+---| "combat"
+---| "transition" from a cleared Wave to the next one
+---| "boss_exploding"
+---| "boss_defeated"
+---| "ship_destroyed" while the ship's destruction plays
+---| "over" for good, once it has played to its end
+
 ---@class Game a Run, a Tutorial or a Demo
 ---@field kind GameKind only a Run leaves something behind (src/run.lua)
----@field over boolean whether the ship's destruction has played to its end
----@field state string of the wave machine, src/wave_fsm.lua
+---@field state GameState
+---@field waves_held_open boolean? whether a Wave goes on when no Enemy is left
 ---@field timers table<string, number> next_wave, game_over, treasure, firework and combo
 ---@field start_wave integer the wave it started from
 ---@field seconds number how long it has lasted, until the ship is destroyed
@@ -72,7 +82,6 @@ local PANEL_COLOR = gfx.COLOR_BLACK
 function Game.new(kind, first_wave)
    local game = {
       kind = kind,
-      over = false,
       state = "run_start",
       timers = {next_wave = Config.TRANSITION_DURATION},
       start_wave = first_wave,

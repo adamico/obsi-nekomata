@@ -1,4 +1,3 @@
-local Bullet = require("src.bullet")
 local Game = require("src.game")
 local H = require("tests.helper")
 local equal = H.equal
@@ -28,20 +27,9 @@ local function start_with_records(kind)
 end
 
 ---@param game Game
-local function clear_wave(game)
-   for _, e in ipairs(game.enemies) do e.dead = true end
-   game.spawn_queue = {}
-   H.fly(1)
-end
-
----@param game Game
 ---@return string best the text under "Best" in the side panel
 local function shown_best(game)
-   local calls = H.record_draws(function() Game.draw_panels(game) end)
-   for i, call in ipairs(calls) do
-      if call.text == "Best" then return calls[i + 1].text end
-   end
-   error("no best score")
+   return H.panel_value(function() Game.draw_panels(game) end, "Best")
 end
 
 return {
@@ -63,14 +51,15 @@ return {
          local game = start_with_records(kind)
          local before = H.what_lasts()
          game.score = 99999
-         clear_wave(game)
+         H.empty_wave(game)
+         H.fly(1)
          equal(game.state, "transition", kind.."'s state")
          equal(H.what_lasts(), before, kind.." after a cleared Wave")
          H.fly_until(function() return game.player.state == "moving" end)
-         game.player.health = 1
-         Bullet.spawn(game.player.x, game.player.y, "normal", "enemy")
-         H.fly_until(function() return game.over end)
+         H.doom_ship(game)
+         H.fly_until(function() return game.state == "over" end)
          H.fly(10)
+         equal(game.state, "over", kind.."'s state after the ship's destruction")
          equal(H.what_lasts(), before, kind.." after the ship's destruction")
          equal(game.rank, nil, kind.."'s rank")
          equal(State.next_scene, nil, kind.."'s next scene")

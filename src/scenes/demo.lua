@@ -1,11 +1,13 @@
 local Bot = require("src.bot")
 local Clock = require("src.clock")
 local Config = require("src.config")
+local Fsm = require("src.fsm")
 local Game = require("src.game")
 local Hud = require("src.hud")
 local Powerup = require("src.powerup")
 local Timers = require("src.timers")
 local View = require("src.view")
+local WaveFsm = require("src.wave_fsm")
 local Waves = require("src.waves")
 
 local CONFIG = Config.DEMO
@@ -15,10 +17,16 @@ local LABEL_Y, PROMPT_Y = 8, 172
 local Demo = {}
 
 ---@class DemoMemory
+---@field state "fighting"|"boss_exploding"|"ship_destroyed"|"over"
 ---@field bot Bot
----@field timers {fight: number} the time left of this Demo
+---@field timers {fight: number} the time left of the fight
 ---@field fight integer its place in the configuration's fights
 ---@field powerup string what the ship started with
+
+local machine = Fsm.new(
+   "destroy_boss:fighting>boss_exploding,destroy_ship:fighting|boss_exploding>ship_destroyed,"
+      .."time_up:fighting>over,finish:fighting|boss_exploding|ship_destroyed>over"
+)
 
 ---@param last string? what the ship started with last time
 ---@return string
@@ -41,6 +49,7 @@ end
 local function start_fight(fight, powerup)
    local game = Game.new("demo", fight.wave)
    State.game = game
+   if Waves.is_boss(fight.wave) then WaveFsm.hold_waves_open(game) end
    Powerup.apply(game, powerup)
    game.timers.next_wave = Clock.STEP
    repeat Game.step(game, {false}, Clock.STEP) until game.enemies[1]
@@ -56,16 +65,8 @@ function Demo.enter()
    local powerup = pick_powerup(last and last.powerup)
    start_fight(CONFIG.fights[fight], powerup)
    State.attract.demo = {
-      bot = Bot.new(), timers = {fight = CONFIG.duration}, fight = fight, powerup = powerup,
+      state = "fighting", bot = Bot.new(), timers = {fight = CONFIG.duration}, fight = fight, powerup = powerup,
    }
-end
-
----Keeps the Boss's Wave from being cleared.
----@param game Game
-local function hold_boss_wave_open(game)
-   if Waves.is_boss(game.wave) and game.formation_ready and not game.spawn_queue[1] then
-      game.spawn_queue[1] = {timers = {delay = math.huge}}
-   end
 end
 
 ---@param game Game
@@ -78,24 +79,29 @@ local function is_boss_exploding(game)
    return false
 end
 
----@param demo DemoMemory
----@param game Game
----@return boolean
-local function goes_on(demo, game)
-   if is_boss_exploding(game) then return true end
-   if game.state == "ship_destroyed" then return not game.over end
-   return game.state == "combat" and Timers.active(demo, "fight")
-end
+---@type table<string, fun(game: Game): string?> the event that the last step brings in each state
+local EVENTS = {
+   fighting = function(game)
+      if game.wreck then return "destroy_boss" end
+      if game.state == "ship_destroyed" then return "destroy_ship" end
+      return game.state ~= "combat" and "finish" or nil
+   end,
+   boss_exploding = function(game)
+      if is_boss_exploding(game) then return nil end
+      return game.state == "ship_destroyed" and "destroy_ship" or "finish"
+   end,
+   ship_destroyed = function(game) return game.state == "over" and "finish" or nil end,
+}
 
 ---@param dt number
 ---@return boolean
 function Demo.update(dt)
    local demo, game = State.attract.demo, State.game
    Game.step(game, {Bot.is_button_down(demo.bot, game)}, dt)
-   hold_boss_wave_open(game)
-   Timers.update(demo, dt)
-   if game.wreck then demo.timers.fight = 0 end
-   return goes_on(demo, game)
+   local event = EVENTS[demo.state](game)
+   if event then machine:send(demo, event) end
+   Timers.update(demo, dt, function() machine:send(demo, "time_up") end)
+   return demo.state ~= "over"
 end
 
 function Demo.draw()

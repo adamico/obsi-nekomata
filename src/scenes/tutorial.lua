@@ -1,11 +1,13 @@
 local Config = require("src.config")
 local Enemy = require("src.enemy")
+local Fsm = require("src.fsm")
 local Game = require("src.game")
 local Hud = require("src.hud")
 local Player = require("src.player")
 local Stars = require("src.stars")
 local Timers = require("src.timers")
 local View = require("src.view")
+local WaveFsm = require("src.wave_fsm")
 
 local Tutorial = {}
 
@@ -15,9 +17,12 @@ local BUTTON = {x = Config.FIELD.center_x, y = 72, base_radius = 14, cap_radius 
 local ROUNDING = 1e-6
 
 ---@class TutorialProgress
+---@field state "playing"|"over"
 ---@field step integer the place in Config.TUTORIAL.steps
 ---@field timers {step: number} seconds left of this step
 ---@field held boolean whether the button is down
+
+local machine = Fsm.new("finish:playing>over")
 
 ---@param target TargetConfig
 local function place_target(target)
@@ -35,6 +40,21 @@ local function start_step(progress, step)
    for _, target in ipairs(CONFIG.steps[step].targets) do place_target(target) end
 end
 
+---@param progress TutorialProgress
+---@return TutorialStep step the last one when a live reload has taken away the one that played
+local function current_step(progress)
+   return CONFIG.steps[math.min(progress.step, #CONFIG.steps)]
+end
+
+---@param progress TutorialProgress
+local function end_step(progress)
+   if progress.step < #CONFIG.steps then
+      start_step(progress, progress.step + 1)
+   else
+      machine:send(progress, "finish")
+   end
+end
+
 ---@param press PressConfig
 ---@param time number seconds since the step began
 ---@return boolean
@@ -47,9 +67,9 @@ end
 
 function Tutorial.enter()
    State.game = Game.new("tutorial", 1)
-   State.game.timers = {}
+   WaveFsm.leave_out_waves(State.game)
    Player.launch(State.game.player, CONFIG.start_x, CONFIG.start_dir)
-   State.attract.tutorial = {step = 0, timers = {}, held = false}
+   State.attract.tutorial = {state = "playing", step = 0, timers = {}, held = false}
    start_step(State.attract.tutorial, 1)
 end
 
@@ -57,14 +77,11 @@ end
 ---@return boolean
 function Tutorial.update(dt)
    local progress = State.attract.tutorial
-   local step = CONFIG.steps[progress.step]
+   local step = current_step(progress)
    progress.held = is_held(step.press, step.duration - progress.timers.step)
    Game.step(State.game, {progress.held}, dt)
-   Timers.update(progress, dt)
-   if Timers.active(progress, "step") then return true end
-   if progress.step == #CONFIG.steps then return false end
-   start_step(progress, progress.step + 1)
-   return true
+   Timers.update(progress, dt, end_step)
+   return progress.state ~= "over"
 end
 
 ---@param held boolean
@@ -80,7 +97,7 @@ end
 
 function Tutorial.draw()
    local progress = State.attract.tutorial
-   local step = CONFIG.steps[progress.step]
+   local step = current_step(progress)
    Game.draw_field(State.game)
    Stars.draw_border(State.sky)
    View.text_center(step.caption, CAPTION_Y, gfx.COLOR_YELLOW, 2)

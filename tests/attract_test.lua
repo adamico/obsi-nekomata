@@ -7,7 +7,7 @@ local Network = require("tests.scripted_network")
 local Stars = require("src.stars")
 local equal, play, press = H.equal, Game.play, Game.press
 
-local TITLE_TEXT, SCORES_TEXT = "> Play: ", "> High scores <"
+local TITLE_TEXT, SCORES_TEXT = Game.TITLE_TEXT, Game.HIGH_SCORES_TEXT
 local LIST = "list\nentry\t1\tNEK\t48000"
 
 ---@type table<string, PressedInputs>
@@ -265,9 +265,7 @@ return {
          for name, value in pairs(State.attract) do
             assert(type(value) ~= "function" and type(value) ~= "userdata", name.." isn't plain data")
          end
-         package.loaded["src.attract"] = nil
-         local reloaded = require("src.attract")
-         package.loaded["src.attract"] = Attract
+         local reloaded = H.reloaded("src.attract")
          reloaded.ACTS = {}
          H.with_patched(Attract, reloaded, function()
             assert_high_scores("after the reload")

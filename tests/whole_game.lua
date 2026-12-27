@@ -1,7 +1,10 @@
 local Clock = require("src.clock")
 local H = require("tests.helper")
 
-local WholeGame = {}
+local WholeGame = {
+   TITLE_TEXT = "> Play: ",
+   HIGH_SCORES_TEXT = "> High scores <",
+}
 
 local CALLBACKS = {"_config", "_init", "_update", "_draw"}
 
@@ -33,11 +36,13 @@ end
 
 ---@param done fun(): any
 ---@param limit number the most seconds to wait
+---@param interval number? seconds between two calls of `done`, one step by default
 ---@return number seconds
-function WholeGame.play_until(done, limit)
-   for steps = 0, limit * 60 do
-      if done() then return steps / 60 end
-      WholeGame.play(0)
+function WholeGame.play_until(done, limit, interval)
+   interval = interval or Clock.STEP
+   for calls = 0, limit / interval do
+      if done() then return calls * interval end
+      WholeGame.play(interval)
    end
    error("still waiting after "..limit.." seconds", 2)
 end
