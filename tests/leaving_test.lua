@@ -58,7 +58,7 @@ local function restart()
    local saved = neko.load()
    H.new_game()
    neko.save(saved)
-   State.online = Online.new()
+   State.online = Online.load()
    State.identity = Identity.load()
    Title.enter()
 end
@@ -213,8 +213,8 @@ return {
          end_run(1200)
          Title.enter()
          press("down")
-         change_letters()
          accept(connections[1])
+         change_letters()
          equal(request(connections[1]):match('"letters":"(%u+)"'), "NEK", "letters of the score")
          reply(connections[1], WITH_OWN)
          equal(table.concat(types(connections[1]), " "), "post letters", "requests")
@@ -301,6 +301,44 @@ return {
             reply(connections[1], OTHERS)
             equal(#connections[1].sent, name == "connecting" and 1 or 2, "requests in the end while "..name)
             equal(connections[1].status, "closing", "connection while "..name)
+         end)
+      end
+   end,
+
+   ["stopping forgets the unsent score, and starting again posts nothing old"] = function()
+      for name, lose in pairs({
+         ["never sent"] = function(connection) connection:fail() end,
+         queued = function() end,
+         ["on its way"] = function(connection)
+            accept(connection)
+            equal(table.concat(types(connection), " "), "post", "requests")
+         end,
+      }) do
+         Network.with(function(connections)
+            start()
+            end_run(1200)
+            lose(connections[1])
+            step(GameOver, 0)
+            Title.enter()
+            press("down")
+            stop_posting()
+            start_posting()
+            for _ = 1, 2 do
+               for _, connection in ipairs(connections) do
+                  if connection.status ~= "closed" then connection:fail() end
+               end
+               step(Title, 31)
+            end
+            restart()
+            press("down")
+            local connection = connections[#connections]
+            accept(connection)
+            for _ = 1, 4 do reply(connection, OTHERS) end
+            equal(table.concat(types(connection), " "), "remove", "requests in the end when "..name)
+            equal(State.online.unsent, nil, "unsent score when "..name)
+            for i = 2, #connections do
+               assert(not table.concat(types(connections[i]), " "):find("post"), "an old score went out when "..name)
+            end
          end)
       end
    end,

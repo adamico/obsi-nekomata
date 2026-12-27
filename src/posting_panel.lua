@@ -85,10 +85,7 @@ local UPDATES = {
    stopping = function(panel, pressed)
       local answer = Question.update(panel.question, pressed)
       if answer == nil then return end
-      if answer then
-         Identity.answer(State.identity, false)
-         Online.send_change(State.online)
-      end
+      if answer then Online.stop_posting(State.online) end
       machine:send(panel, "close")
    end,
    picking = function(panel, pressed)

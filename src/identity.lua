@@ -45,6 +45,12 @@ local function new_id()
    return (random_bytes():gsub(".", function(byte) return string.format("%02x", byte:byte()) end))
 end
 
+---@param identity Identity
+---@return boolean whether a score can go out under the player's name
+function Identity.can_post(identity)
+   return identity.posting == true and identity.letters ~= nil
+end
+
 ---Keeps the player's answer about posting scores. A no makes the removal of their entry wait for the server,
 ---and a later yes doesn't call that off.
 ---@param identity Identity

@@ -65,7 +65,7 @@ function _init()
       time = 0, -- seconds of game steps since the start
       records = Leaderboard.load(),
       selected_wave = 1,
-      online = Online.new(),
+      online = Online.load(),
       identity = Identity.load(),
       input = Input.new(),
       sky = Stars.new(),

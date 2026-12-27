@@ -71,7 +71,7 @@ end
 local function end_run(saved, score)
    neko.save(saved)
    H.new_game()
-   State.online = Online.new()
+   State.online = Online.load()
    State.identity = Identity.load()
    State.game.score = score
    GameOver.enter()
@@ -274,7 +274,7 @@ return {
       end)
    end,
 
-   ["a score that is refused, cut off or can't be sent changes nothing and isn't sent again"] = function()
+   ["a score that is refused, cut off or can't be sent changes nothing, and game over doesn't try again"] = function()
       for _, fate in ipairs({
          function(connection) connection:fail() end,
          function(connection) answer(connection, "refused\tletters") end,
@@ -321,6 +321,7 @@ return {
             Title.enter()
             step(Title, 0, {down = true})
             prepare(connections[1])
+            State.identity = identity
             Online.post(State.online, identity, run)
             if name == "connecting" then connections[1]:accept() end
             if name == "asking" then connections[1]:answer(LISTED) end

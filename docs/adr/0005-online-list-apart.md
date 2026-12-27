@@ -14,5 +14,6 @@ So `src/online.lua` does everything online, and no code of a run calls it. It co
 
 ## Consequences
 
-- After each connection, a good one or a failed one, the game waits `Config.ONLINE.pause_duration` before the next. An open High scores screen refreshes at that pace, and a stopped server isn't asked every frame. A score doesn't wait: it goes out at once, and only once.
-- A failure shows nothing. The screen keeps the last list, or shows only the local scores when there is none.
+- After each connection, a good one or a failed one, the game waits `Config.ONLINE.pause_duration` before the next. An open High scores screen refreshes at that pace, and a stopped server isn't asked every frame. A score doesn't wait: it goes out at once.
+- A failure shows no message. The screen keeps the last list and adds its date, or shows only the local scores when there is none.
+- The best score that the server hasn't answered for is saved before it's sent. It goes out with the next run's score or the next request for the list, so an open High scores screen sends it when the network is back. If the answer gets lost, the score is sent twice, which changes nothing: the server keeps each player's best.

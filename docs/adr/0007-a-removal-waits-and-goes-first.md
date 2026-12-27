@@ -4,7 +4,7 @@ A player can stop posting while the server can't be reached. Their entry must st
 
 So `identity.waiting` in the save holds the one change that the server doesn't know yet: `letters` or `remove`. It is cleared only when the server accepts it. Every connection sends a waiting removal first, and sends nothing else until it is accepted. Starting to post again doesn't call the removal off: the entry goes away, and the next score makes a new one, as it would have with a network.
 
-Letters go after a score, because the score may have been signed before they changed.
+Letters go after a score, because the server ignores the letters of a score that isn't the player's best.
 
 ## Considered Options
 
@@ -16,4 +16,5 @@ Letters go after a score, because the score may have been signed before they cha
 
 - A lost answer means that the change is sent twice. The server accepts that.
 - A removal that the server refuses holds back every score until it is accepted. The title tries again after each pause. Refused letters are not sent again by themselves.
+- Stopping also forgets the unsent score, so that starting again posts nothing from before.
 - The title connects by itself while a change waits. A run never does.
