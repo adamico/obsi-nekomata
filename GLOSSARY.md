@@ -116,6 +116,10 @@ _Avoid_: Name, initials
 Sending the score of each run to the online leaderboard. It is off until the player agrees.
 _Avoid_: Uploading, sharing
 
+**Unsent Score**:
+The best score that the online leaderboard hasn't answered for yet. At most one is kept, with the run it comes from.
+_Avoid_: Pending score, queue
+
 **Rules Version**:
 A number that goes up when a change to the rules makes older scores unfair to compare.
 

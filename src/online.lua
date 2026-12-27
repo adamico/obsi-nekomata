@@ -1,5 +1,6 @@
 local Config = require("src.config")
 local Fsm = require("src.fsm")
+local Offline = require("src.offline")
 local Timers = require("src.timers")
 local View = require("src.view")
 
@@ -21,12 +22,14 @@ local REQUEST_ORDER = {"post", "list"}
 ---@class OnlineList
 ---@field entries OnlineEntry[] best first
 ---@field own OnlineStanding? nil for a player without an entry, or who doesn't post
+---@field date integer when it arrived, in seconds since 1970
+---@field fresh boolean false once the game tried to renew it and couldn't, and after a restart
 
 ---@class Run what is sent about a run
 ---@field score integer
 ---@field start_wave integer
 ---@field wave integer the wave reached
----@field seconds number
+---@field seconds integer
 
 ---@class Online what the game knows of the online leaderboard, and its link to the server
 ---@field state "idle"|"connecting"|"asking"|"closing"
@@ -34,12 +37,22 @@ local REQUEST_ORDER = {"post", "list"}
 ---@field connection Nekomata.Connection? nil while idle
 ---@field wanted table<string, table> the requests still to send, by type. Each holds the message's fields
 ---@field asked string? the type of the request that waits for its answer
+---@field unsent Run? the best run that the server hasn't answered for
+---@field sent_score integer? the score in the last post sent
 ---@field list OnlineList? the last list received, nil before the first one
+---@field renewed boolean? whether the last connection brought a list
 ---@field posted OnlineStanding? the player's place once the last score posted has arrived
 
 ---@return Online
 function Online.new()
    return {state = "idle", timers = {}, wanted = {}}
+end
+
+---@return Online online with what the save keeps for when there is no network
+function Online.load()
+   local online = Online.new()
+   online.list, online.unsent = Offline.load_list(), Offline.load_unsent()
+   return online
 end
 
 local machine
@@ -52,6 +65,7 @@ local function ask_next(online)
       if message then
          online.wanted[type] = nil
          online.asked = type
+         if type == "post" then online.sent_score = message.score end
          online.timers = {answer = ONLINE.answer_duration}
          message.type, message.rules = type, Config.RULES_VERSION
          online.connection:send(neko.to_json(message))
@@ -66,6 +80,7 @@ machine = Fsm.new(
    {
       connecting = function(online)
          online.timers = {answer = ONLINE.answer_duration}
+         online.renewed = false
          online.connection = net.connect(ONLINE.server.."/"..Config.GAME_ID)
       end,
       asking = ask_next,
@@ -76,6 +91,7 @@ machine = Fsm.new(
       idle = function(online, from)
          online.connection, online.asked = nil, nil
          online.timers = {pause = ONLINE.pause_duration}
+         if online.list then online.list.fresh = online.renewed end
          if from ~= "closing" then online.wanted = {} end
          if next(online.wanted) then machine:send(online, "connect") end
       end,
@@ -120,13 +136,23 @@ local function read_answer(text)
    return answer
 end
 
+---Forgets the unsent run once the server has answered for it, unless a better one came after it.
+---@param online Online
+local function settle_unsent(online)
+   if not online.unsent or online.unsent.score > online.sent_score then return end
+   online.unsent = nil
+   Offline.save_unsent(nil)
+end
+
 ---@param online Online
 ---@param text string
 local function receive(online, text)
    if online.state ~= "asking" then return end
+   if online.asked == "post" then settle_unsent(online) end
    local answer = read_answer(text)
    if answer then
-      online.list = answer
+      online.list, online.renewed = answer, true
+      Offline.keep_list(answer)
       if online.asked == "post" then online.posted = answer.own end
    end
    ask_next(online)
@@ -140,26 +166,41 @@ local function want(online, type, message)
    machine:send(online, "connect")
 end
 
----Asks the server for the list, unless it was asked a moment ago. Call it in every step that shows the list.
+---Sends the unsent run, if there is one and the player posts scores, unless it's on its way.
+---@param online Online
+---@param identity Identity
+local function want_unsent(online, identity)
+   local run = online.unsent
+   if not (run and identity.posting and identity.letters) then return end
+   if online.asked == "post" and online.sent_score >= run.score then return end
+   want(online, "post", {
+      player = identity.id, letters = identity.letters, score = run.score,
+      start_wave = run.start_wave, wave = run.wave, seconds = run.seconds,
+   })
+end
+
+---Asks the server for the list, unless it was asked a moment ago, and sends what couldn't be sent before.
+---Call it in every step that shows the list.
 ---@param online Online
 ---@param identity Identity
 function Online.want_list(online, identity)
    if online.state ~= "idle" or Timers.active(online, "pause") then return end
+   want_unsent(online, identity)
    want(online, "list", {player = identity.posting and identity.id or nil})
 end
 
----Sends a run's score at once. Only for a player who agreed to post and has letters.
+---Sends a run's score at once, or the unsent one when that is better. It's kept until the server answers.
+---Only for a player who agreed to post and has letters.
 ---@param online Online
 ---@param identity Identity
 ---@param run Run
 function Online.post(online, identity, run)
    online.posted = nil
-   local waiting = online.wanted.post
-   if waiting and waiting.score > run.score then return end
-   want(online, "post", {
-      player = identity.id, letters = identity.letters, score = run.score,
-      start_wave = run.start_wave, wave = run.wave, seconds = math.floor(run.seconds),
-   })
+   if not online.unsent or run.score > online.unsent.score then
+      online.unsent = run
+      Offline.save_unsent(run)
+   end
+   want_unsent(online, identity)
 end
 
 ---@param online Online
@@ -186,7 +227,9 @@ end
 ---@param x number the first column's left side
 ---@param y number the first row's top
 function Online.draw(list, x, y)
-   View.text("Online top "..ONLINE.entries, x, y - View.ROW_HEIGHT, gfx.COLOR_RED)
+   local title = "Online top "..ONLINE.entries
+   if not list.fresh then title = title..", as of "..Offline.date_text(list.date) end
+   View.text(title, x, y - View.ROW_HEIGHT, gfx.COLOR_RED)
    local own = list.own
    for i = 1, ONLINE.entries do
       local entry = list.entries[i]

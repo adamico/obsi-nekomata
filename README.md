@@ -35,6 +35,9 @@ agree, you pick three letters, and everyone can see them with your best score. T
 sends the waves you started from and reached, how long the run took, and a random number that
 stands for you. It sends no score if you say no.
 
+Without a network, the high scores show the last online list the game received, with its date.
+Your best score that couldn't be sent goes out the next time the game connects.
+
 ## Run it from source
 
 It needs Nekomata 4.1.0 or a later 4.x, which

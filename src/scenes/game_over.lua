@@ -33,7 +33,8 @@ local machine = Fsm.new("ask:start>asking,pick:start|asking>picking,show:start|a
       screen.delay:reset()
       if game.score > 0 and identity.posting then
          Online.post(State.online, identity, {
-            score = game.score, start_wave = game.start_wave, wave = game.wave, seconds = game.seconds,
+            score = game.score, start_wave = game.start_wave, wave = game.wave,
+            seconds = math.floor(game.seconds),
          })
       end
    end,
