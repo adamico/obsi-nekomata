@@ -29,7 +29,7 @@ screen or gamepad A.
 
 ## Run it from source
 
-It needs Nekomata 4.0.0 or a later 4.x, which
+It needs Nekomata 4.1.0 or a later 4.x, which
 [installs with one command](https://github.com/nekomata-engine/nekomata#readme).
 
 ```bash
@@ -40,7 +40,7 @@ nekomata export .     # desktop, web and Android builds in export/
 ```
 
 `.nekomata-version` holds the oldest engine version the game runs on. Older ones
-don't have the `nekomata check` that its tests use.
+can't open the connection that the online scores need.
 
 [docs/development.md](docs/development.md) explains the code, the sprite sheet, the
 music, the sounds and the saved data. [GLOSSARY.md](GLOSSARY.md) defines the game's words.
