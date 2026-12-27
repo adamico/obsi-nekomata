@@ -8,6 +8,12 @@ How the code, the art, the music, the sounds and the saves are laid out. Read it
 - `src/clock.lua`: how many fixed 60 Hz steps each rendered frame runs. What moves is
   drawn between its last two places: draw it at `View.position(thing)`, not at its x and y
 - `src/config.lua`: screen, field and all balance numbers, in field pixels and seconds
+- `src/game.lua`: a Run, a Tutorial or a Demo, as `game.kind` says. All three have the same step,
+  `Game.step`, which takes the button's samples from its caller. `Game.draw_field` and
+  `Game.draw_panels` are apart, for a scene without side panels. A game has to be in `State.game`
+  while it is stepped or drawn. `game.over` tells its scene that the ship's destruction has ended
+- `src/run.lua`: what only a Run leaves behind or shows: its place in the High Scores, an unlocked
+  Wave, and a current score that counts as the best one
 - `src/player.lua`, `enemy.lua`, `bullet.lua`, `powerup.lua`: the things on screen
 - `src/difficulty.lua`: how often and how fast enemies attack in each wave
 - `src/ship_shape.lua`: the ship's shape for its powerups, and the morphs between
@@ -21,7 +27,8 @@ How the code, the art, the music, the sounds and the saves are laid out. Read it
   leads to `ship_destroyed`: what is on the field moves on in slow motion but nothing hits,
   attacks or scores, then the game over screen follows. The score is saved as it starts, and
   the music stops so that `ship_explosion` sounds alone. `game.rank` tells the game over screen
-  about a new best score
+  about a new best score. The machine sets `game.over`, and only the game play scene of a Run
+  goes on to the game over screen
 - `src/score.lua`, `leaderboard.lua`: points and combos, and what is saved
 - `src/online.lua`: the online top 10. The only module that opens a connection. A screen that
   shows the list calls `Online.want_list` in every step. `Online.post` sends a score at once.
@@ -47,7 +54,9 @@ How the code, the art, the music, the sounds and the saves are laid out. Read it
   long before `Bullet.draw`. There are two exceptions: the glow on the Boss's core goes over its
   sprite, and that of a powerup over the ship
 - `src/audio.lua`: the only module that calls the engine's sound functions. It keeps the names of
-  the Song and Jingle that play in `State`, and starts them again after a live reload
+  the Song and Jingle that play in `State`, and starts them again after a live reload.
+  `Audio.cut_to_title` leaves out everything but the title Song until `Audio.restore`, also after a
+  live reload. No other module needs to check for it, and `Audio.play_jingle` still returns the length
 - `src/random.lua`: random numbers around zero
 - `src/vfx.lua`: particles, smoke, bursts of light, hit texts and the shake, which moves the field only.
   Don't use `effect.screen_shake`: it moves the panels too

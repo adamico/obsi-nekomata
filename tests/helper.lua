@@ -2,6 +2,7 @@ local Audio = require("src.audio")
 local Bullet = require("src.bullet")
 local Combat = require("src.combat")
 local Config = require("src.config")
+local Game = require("src.game")
 local GamePlay = require("src.scenes.game_play")
 local Enemy = require("src.enemy")
 local Input = require("src.input")
@@ -54,6 +55,39 @@ function Helper.step(frames, held)
       Audio.update(1 / 60)
       GamePlay.update(1 / 60)
    end
+end
+
+---Starts a game of this kind, in which the wave starts with the next step.
+---@param kind GameKind
+---@param wave integer
+---@return Game
+function Helper.start_game(kind, wave)
+   Helper.new_game(wave)
+   State.game = Game.new(kind, wave)
+   State.game.timers.next_wave = 1 / 60
+   return State.game
+end
+
+---Steps the game outside its scene, while the player's own button does the opposite.
+---@param frames integer
+---@param held boolean? whether the button is down for the ship
+function Helper.fly(frames, held)
+   for _ = 1, frames do
+      State.input.samples, State.input.pressed = {not held}, {button = not held}
+      State.time = State.time + 1 / 60
+      Audio.update(1 / 60)
+      Game.step(State.game, {held or false}, 1 / 60)
+   end
+end
+
+---@param done fun(): any
+---@param limit integer? the most steps to wait, 600 by default
+function Helper.fly_until(done, limit)
+   for _ = 1, limit or 600 do
+      if done() then return end
+      Helper.fly(1)
+   end
+   error("still waiting after "..(limit or 600).." steps", 2)
 end
 
 ---Steps the game until `done` holds.

@@ -3,9 +3,9 @@ local Audio = require("src.audio")
 local Combat = require("src.combat")
 local Enemy = require("src.enemy")
 local Fsm = require("src.fsm")
-local Leaderboard = require("src.leaderboard")
 local Player = require("src.player")
 local Powerup = require("src.powerup")
+local Run = require("src.run")
 local Score = require("src.score")
 local SlowMotion = require("src.slow_motion")
 local Stars = require("src.stars")
@@ -82,7 +82,7 @@ local machine = Fsm.new(
          Audio.play("ship_explosion", game.player.x)
          SlowMotion.replace(game, "ship_destroyed")
          Score.end_run(game)
-         game.rank = Leaderboard.add(State.records, game.score)
+         Run.record_score(game)
       end,
    }
 )
@@ -130,7 +130,7 @@ end
 local TIMER_CALLBACKS = {
    combo = Score.break_combo,
    next_wave = function(game) machine:send(game, "start_wave") end,
-   game_over = function() State.next_scene = "game_over" end,
+   game_over = function(game) game.over = true end,
    treasure = function()
       local treasure = Enemy.spawn("treasure", 0, 1, "center")
       Audio.play("treasure", treasure.x)
@@ -161,7 +161,7 @@ local function end_wave(game)
       machine:send(game, "boss_killed")
       if not game.wreck then machine:send(game, "boss_defeated") end
    else
-      Leaderboard.unlock_wave(State.records, game.wave + 1)
+      Run.unlock_next_wave(game)
       machine:send(game, "wave_clear")
    end
 end

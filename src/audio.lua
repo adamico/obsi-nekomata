@@ -7,6 +7,7 @@ local SOUND, FIELD = Config.SOUND, Config.FIELD
 
 local BEAT = {track = 1, steps = 4}
 local PHRASE_ROWS = 8
+local TITLE_SONG = "title"
 
 ---@alias SectionName "quiet"|"waves_1"|"waves_4"|"waves_7"|"steady"|"frantic"|"intro"|"loop"
 
@@ -35,6 +36,7 @@ local PHRASE_ROWS = 8
 ---@field jingle JingleState|nil the Jingle that plays
 ---@field charge_sound integer|nil the voice of the charge or burnout sound
 ---@field recent_sounds RecentSounds|nil the sounds that are too recent to start again
+---@field title_only boolean|nil whether everything but the title Song is left out
 
 ---@class SongSection
 ---@field name string the first chain of its first row
@@ -80,8 +82,9 @@ end
 ---@param name string an instrument's file name
 ---@param x number|nil where on the field the sound comes from, nil for the middle
 ---@param step integer|nil of the sound's scale, counting from 1; past its end the last pitch stays
----@return integer|nil voice nil when the same sound started too recently, by Config.SOUND
+---@return integer|nil voice nil when it's left out, or started too recently, by Config.SOUND
 function Audio.play(name, x, step)
+   if State.title_only then return nil end
    local recent = recent_sounds()
    if Timers.active(recent, name) then return nil end
    recent.timers[name] = SOUND.repeat_delays[name] or SOUND.repeat_delay
@@ -99,6 +102,7 @@ end
 ---@param x number where on the field the ship is
 function Audio.play_charge(name, x)
    Audio.stop_charge()
+   if State.title_only then return end
    State.charge_sound = start(name, x)
 end
 
@@ -196,6 +200,13 @@ local function count_beats(data)
    return total
 end
 
+---@param data table a Jingle's file
+---@param bpm number
+---@return number
+local function jingle_seconds(data, bpm)
+   return count_beats(data) * 60 / bpm
+end
+
 ---@param name string
 ---@param next_song SongStart|nil what plays after it
 local function start_jingle(name, next_song)
@@ -203,7 +214,7 @@ local function start_jingle(name, next_song)
    local bpm = State.song and require("songs."..State.song.name).bpm or data.bpm
    jingle_handle = song.compile(setmetatable({bpm = bpm}, {__index = data}))
    song.play(jingle_handle)
-   State.jingle = {name = name, timers = {left = count_beats(data) * 60 / bpm}, next = next_song}
+   State.jingle = {name = name, timers = {left = jingle_seconds(data, bpm)}, next = next_song}
 end
 
 local function stop_jingle()
@@ -214,6 +225,7 @@ end
 ---@param name string starts in place of all other music, unless it plays already
 ---@param section SectionName where a Song that plays already goes when the bar ends
 function Audio.play_song(name, section)
+   if State.title_only and name ~= TITLE_SONG then return end
    local playing = State.song
    if playing and playing.name == name and song_handle then
       if playing.section == section then return end
@@ -234,8 +246,12 @@ end
 
 ---@param name string starts at once, in place of all other music
 ---@param next_song SongStart|nil the Song that starts when the Jingle is over
----@return number seconds until it is over
+---@return number seconds until it is over, or would be if it's left out
 function Audio.play_jingle(name, next_song)
+   if State.title_only then
+      local data = require("songs."..name)
+      return jingle_seconds(data, data.bpm)
+   end
    Audio.stop_music()
    start_jingle(name, next_song)
    return State.jingle.timers.left
@@ -244,6 +260,7 @@ end
 ---@param name string starts on the Song's next beat, in its tempo, or at once when no Song plays
 ---@param section SectionName where the Song starts again on that beat
 function Audio.play_on_beat(name, section)
+   if State.title_only then return end
    local playing = State.song
    if not playing then
       Audio.play_jingle(name)
@@ -253,9 +270,24 @@ function Audio.play_on_beat(name, section)
    playing.waiting = {name = name, section = section, beat = current_beat()}
 end
 
+---Stops the Song and the Jingle, except a title Song that plays alone.
 function Audio.stop_music()
+   if State.title_only then return end
    stop_song()
    stop_jingle()
+end
+
+---Leaves out every sound, Song and Jingle but the title Song, until `Audio.restore`.
+function Audio.cut_to_title()
+   Audio.stop_charge()
+   if State.song and State.song.name ~= TITLE_SONG then stop_song() end
+   stop_jingle()
+   State.title_only = true
+end
+
+---Lets everything sound again. What was left out doesn't start.
+function Audio.restore()
+   State.title_only = nil
 end
 
 ---@param playing SongState
