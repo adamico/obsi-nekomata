@@ -23,6 +23,8 @@ How the code, the art, the music, the sounds and the saves are laid out. Read it
   the music stops so that `ship_explosion` sounds alone. `game.rank` tells the game over screen
   about a new best score
 - `src/score.lua`, `leaderboard.lua`: points and combos, and what is saved
+- `src/online.lua`: the online top 10. The only module that opens a connection. A screen that
+  shows the list calls `Online.want_list` in every step
 - `src/fsm.lua`: state machines from a string DSL
 - `src/view.lua`: drawing; only it knows where the field sits on the screen. Its shapes,
   sprites and texts take an optional alpha. `View.glow` draws every glow. Draw glows before
@@ -52,6 +54,7 @@ How the code, the art, the music, the sounds and the saves are laid out. Read it
 - `tools/build_sound_test.py`, `tools/.sound_test/`: the sound test page
 - `tests/helper.lua`: steps the game, and `record_draws` lists what a scene draws. A
   `gfx` function that no scene used before needs a line in its `DRAWING`
+- `tests/scripted_network.lua`: stands in for `net.connect`, so that a test plays the server
 - `tests.lua`: runs one suite a frame, because `nekomata check` stops any callback that
   takes 10 seconds
 
@@ -222,11 +225,22 @@ itself. The first build downloads the engine's web template.
 - A sound with a scale goes up a step with each press, until "stop".
 - The instruments that start with `song_` have no button: a Song's sections play them.
 
+## Online scores
+
+The title's High scores screen gets its online list from a
+[leaderboard server](https://github.com/nekomata-engine/leaderboard), whose README describes the
+messages. The address is `Config.ONLINE.server`, and for now it is a server on your own
+machine. To see the list, follow that README to start the server and fill it with made-up
+scores, then run the game. Without the server, the screen shows only the local scores.
+
+`Config.RULES_VERSION` tells the server which scores to list. Before raising it, raise `rules`
+in the server's `src/games.js`: the server refuses a version that it doesn't know.
+
 ## Saved data
 
 `src/leaderboard.lua` saves the five best scores and the furthest wave reached,
 with a `version`. When a rule change makes old scores unfair, raise
-`SAVE_VERSION`: older saves then keep their unlocked waves and start an empty
+`Config.RULES_VERSION`: older saves then keep their unlocked waves and start an empty
 score table. A save that can't be read counts as empty, and values that can't be right are
-left out. So does one without a version. `game_id` in `main.lua` decides where the save lives; changing it loses
+left out. So does one without a version. `Config.GAME_ID` decides where the save lives; changing it loses
 everyone's progress.

@@ -3,6 +3,23 @@
 -- x and y are the hitbox's centre.
 local Config = {}
 
+Config.GAME_ID = "com.kc00l.obsi"
+Config.RULES_VERSION = 2
+
+---@class OnlineConfig
+---@field server string the leaderboard server's address, without the game id
+---@field entries integer
+---@field answer_duration number seconds the server has to connect and answer
+---@field pause_duration number seconds between two connections
+---@field column_width integer
+Config.ONLINE = {
+   server = "ws://localhost:8787",
+   entries = 10,
+   answer_duration = 15,
+   pause_duration = 30,
+   column_width = 104,
+}
+
 Config.SCREEN = {width = 480, height = 270}
 
 -- The playfield. Everything but src/view.lua works in its coordinates, from

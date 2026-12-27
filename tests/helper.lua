@@ -5,6 +5,7 @@ local Config = require("src.config")
 local GamePlay = require("src.scenes.game_play")
 local Enemy = require("src.enemy")
 local Input = require("src.input")
+local Online = require("src.online")
 local Powerup = require("src.powerup")
 local Sprites = require("src.sprites")
 local Stars = require("src.stars")
@@ -21,6 +22,7 @@ function Helper.new_game(wave)
       sky = Stars.new(),
       records = {scores = {0, 0, 0, 0, 0}, max_wave = 1},
       selected_wave = wave or 1,
+      online = Online.new(),
    }
    GamePlay.enter()
    local game = State.game

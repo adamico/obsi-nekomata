@@ -8,6 +8,7 @@ local Clock = require("src.clock")
 local Config = require("src.config")
 local Input = require("src.input")
 local Leaderboard = require("src.leaderboard")
+local Online = require("src.online")
 local Sprites = require("src.sprites")
 local Stars = require("src.stars")
 local View = require("src.view")
@@ -22,10 +23,11 @@ function _config()
    ---@type Nekomata.Config
    return {
       name = "OBSI",
-      game_id = "com.kc00l.obsi",
+      game_id = Config.GAME_ID,
       game_width = Config.SCREEN.width,
       game_height = Config.SCREEN.height,
       max_fps = 240, -- to draw on every refresh of the display; the game itself runs at 60 (src/clock.lua)
+      network = true,
       sprite_size = Sprites.CELL,
       icon = Sprites.icon(),
    }
@@ -47,6 +49,7 @@ end
 ---@field selected_wave integer
 ---@field input {samples: boolean[], pressed: table<string, boolean>}
 ---@field sky Sky
+---@field online Online
 ---@field menu integer? the selected line of the title screen
 ---@field game Game? the run being played, or the last one
 ---@field end_screen {rank: integer?, delay: table}? of the game over screen
@@ -59,6 +62,7 @@ function _init()
       time = 0, -- seconds of game steps since the start
       records = Leaderboard.load(),
       selected_wave = 1,
+      online = Online.new(),
       input = Input.new(),
       sky = Stars.new(),
    }
@@ -75,6 +79,7 @@ end
 function _update(dt)
    Audio.update(dt)
    Input.poll(State.input)
+   Online.update(State.online, dt)
 
    local steps
    steps, State.accumulator = Clock.advance(State.accumulator, dt)

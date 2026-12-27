@@ -98,6 +98,16 @@ The side an **Enemy** flies in from before it reaches its place in the **Formati
 A streak of player shots that hit without a miss. Never short for **Magic Combo**.
 _Avoid_: Chain
 
+**High Scores**:
+The five best scores made on this machine.
+
+**Online Top 10**:
+The ten best scores of all players, kept by a server. Each has a rank, three letters and a score.
+_Avoid_: Global scores, world ranking
+
+**Rules Version**:
+A number that goes up when a change to the rules makes older scores unfair to compare.
+
 ## Sound
 
 **Song**:

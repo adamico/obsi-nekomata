@@ -9,6 +9,7 @@ local View = {}
 local SCREEN, FIELD, GLOW = Config.SCREEN, Config.FIELD, Config.GLOW
 local LEFT, TOP = (SCREEN.width - FIELD.width) // 2, (SCREEN.height - FIELD.height) // 2
 local LINE_HEIGHT = 16
+View.ROW_HEIGHT = LINE_HEIGHT
 local FONT_HEIGHT = 12
 local BLOCK_GAP = 8 -- extra space between two blocks of lines
 local FRAME_WIDTH = 2 -- just outside the field
