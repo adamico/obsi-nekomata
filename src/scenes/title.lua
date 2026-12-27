@@ -1,3 +1,4 @@
+local Attract = require("src.attract")
 local Audio = require("src.audio")
 local Config = require("src.config")
 local Input = require("src.input")
@@ -18,6 +19,7 @@ local LOCAL_X, ONLINE_X = 8, 112
 function Title.enter()
    State.menu = PLAY
    State.posting_panel = nil
+   Attract.count_down(State.attract)
    Audio.play_song("title", "intro")
 end
 
@@ -50,13 +52,15 @@ function Title.update(dt)
    elseif not PostingPanel.update(State.posting_panel, pressed) then
       State.posting_panel = nil
    end
+   Attract.wait(State.attract, dt, State.posting_panel ~= nil)
    Online.retry_change(State.online)
    if State.menu == SCORES then Online.want_list(State.online, State.identity) end
 end
 
-local function draw_menu()
+---@param line integer the selected one
+local function draw_menu(line)
    for i, label in ipairs({"Play: "..Waves.name(State.selected_wave), "High scores"}) do
-      local selected = i == State.menu
+      local selected = i == line
       View.text_center(
          selected and "> "..label.." <" or label, 60 + i * 18, selected and gfx.COLOR_RED or gfx.COLOR_WHITE
       )
@@ -77,11 +81,6 @@ local function draw_help()
 end
 
 local function draw_scores()
-   if State.posting_panel then
-      PostingPanel.draw(State.posting_panel)
-      return
-   end
-   PostingPanel.draw_button()
    local list = State.online.list
    if list then
       Leaderboard.draw_column(State.records, LOCAL_X, SCORES_Y)
@@ -91,14 +90,32 @@ local function draw_scores()
    end
 end
 
-function Title.draw()
+---@param line integer the selected one
+local function draw_top(line)
    Stars.draw_sky(State.sky)
    View.image_center("logo", 16)
    View.sprite("p", 0, Config.FIELD.center_x - 76, 40)
    View.sprite("p", 0, Config.FIELD.center_x + 76, 40)
-   draw_menu()
+   draw_menu(line)
    View.rect_fill(0, 118, Config.FIELD.width, 2, gfx.COLOR_RED)
-   if State.menu == PLAY then draw_help() else draw_scores() end
+end
+
+function Title.draw()
+   draw_top(State.menu)
+   if State.menu == PLAY then
+      draw_help()
+   elseif State.posting_panel then
+      PostingPanel.draw(State.posting_panel)
+   else
+      PostingPanel.draw_button()
+      draw_scores()
+   end
+end
+
+---Draws the title with "High scores" selected, and nothing to press.
+function Title.draw_high_scores()
+   draw_top(SCORES)
+   draw_scores()
 end
 
 return Title

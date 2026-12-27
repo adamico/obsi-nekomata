@@ -46,10 +46,18 @@ local MOVING_STATES = INPUT_STATES
 -- Burnout is missing: nothing fires until it ends.
 local ARMED_STATES = {moving = true, charging = true, charged = true}
 
+---@param speed number pixels per second
+---@param name string of the new speed, a key of Config.SPEEDS
+---@return number rate pixels per second squared, negative to slow down
+function Player.acceleration(speed, name)
+   local target = SPEEDS[name]
+   return (target.speed - speed) / target.accel
+end
+
 local function start_acceleration(p, name)
    local target = SPEEDS[name]
    p.target_vx = target.speed * p.dir
-   p.accel_rate = (target.speed - math.abs(p.vx)) / target.accel
+   p.accel_rate = Player.acceleration(math.abs(p.vx), name)
    p.timers.accel = target.accel
 end
 
@@ -171,7 +179,7 @@ local function start_fight_music(wave)
 end
 
 local machine = Fsm.new(
-   "start_entry:pre_entry>pacifist,start_firing:pacifist>moving,hold:moving>charging,"
+   "launch:pre_entry>moving,start_entry:pre_entry>pacifist,start_firing:pacifist>moving,hold:moving>charging,"
    -- letting go of a hold that burned out does nothing
    .."release:charging|charged>moving,charge_complete:charging>charged,"
    .."burn:charged>burnout,overheat:moving>burnout,cool:burnout>moving,"
@@ -235,6 +243,16 @@ end
 
 function Player.enter(p)
    p.timers.entry = CONFIG.entry_duration
+end
+
+---Puts a new ship under control at once, without an entry.
+---@param p Ship
+---@param x number
+---@param dir integer -1 for left, 1 for right
+function Player.launch(p, x, dir)
+   p.x, p.dir = x, dir
+   p.vx = SPEEDS.normal.speed * dir
+   machine:send(p, "launch")
 end
 
 function Player.exit(p)
@@ -326,14 +344,25 @@ local function move(p, dt)
    p.x += p.vx * dt
 end
 
-local function bounce(p)
-   local lo, hi = p.size, Config.FIELD.right - p.size
-   if (p.x > hi and p.vx > 0) or (p.x < lo and p.vx < 0) then
-      turn(p, -p.dir)
-      p.vx = math.abs(p.vx) * p.dir
-      p.target_vx = -p.target_vx
-   end
-   p.x = util.clamp(p.x, lo, hi)
+---@param x number of a ship
+---@param dir integer -1 for left, 1 for right
+---@return number x the nearest one on the field
+---@return integer dir away from an edge that the ship has passed
+function Player.bounce(x, dir)
+   local lo, hi = CONFIG.size, Config.FIELD.right - CONFIG.size
+   if x > hi then return hi, -1 end
+   if x < lo then return lo, 1 end
+   return x, dir
+end
+
+---@param p Ship
+local function stay_on_field(p)
+   local x, dir = Player.bounce(p.x, p.dir)
+   p.x = x
+   if dir == p.dir then return end
+   turn(p, dir)
+   p.vx = math.abs(p.vx) * dir
+   p.target_vx = -p.target_vx
 end
 
 local function update_timers(p, dt)
@@ -358,7 +387,7 @@ function Player.update(p, button_samples, dt)
    update_timers(p, dt)
    update_charge_sound(p)
    move(p, dt)
-   bounce(p)
+   stay_on_field(p)
 end
 
 ---@param p table

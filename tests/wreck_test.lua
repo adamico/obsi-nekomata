@@ -135,7 +135,7 @@ return {
          equal(State.next_scene, nil, "scene during the destruction")
          step(1)
       end
-      equal(game.state, "ship_destroyed")
+      equal(game.state, "over")
       equal(State.next_scene, "game_over")
    end,
 

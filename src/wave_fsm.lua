@@ -3,9 +3,9 @@ local Audio = require("src.audio")
 local Combat = require("src.combat")
 local Enemy = require("src.enemy")
 local Fsm = require("src.fsm")
-local Leaderboard = require("src.leaderboard")
 local Player = require("src.player")
 local Powerup = require("src.powerup")
+local Run = require("src.run")
 local Score = require("src.score")
 local SlowMotion = require("src.slow_motion")
 local Stars = require("src.stars")
@@ -39,9 +39,12 @@ local function pay_wave_bonus(game)
 end
 
 local machine = Fsm.new(
-   "wave_clear:combat>transition,boss_killed:combat>boss_exploding,boss_defeated:boss_exploding>boss_defeated,"
-   .."start_wave:run_start|transition|boss_defeated>combat,destroy_ship:*>ship_destroyed",
+   "leave_out_waves:run_start>no_waves,start_wave:run_start|transition|boss_defeated>combat,"
+   .."wave_clear:combat>transition,boss_killed:combat>boss_exploding,boss_defeated:boss_exploding>boss_defeated,"
+   .."destroy_ship:run_start|no_waves|combat|transition|boss_exploding|boss_defeated>ship_destroyed,"
+   .."end_game:ship_destroyed>over",
    {
+      no_waves = function(game) game.timers = {} end,
       transition = function(game)
          pay_wave_bonus(game)
          clear_field(game)
@@ -82,7 +85,7 @@ local machine = Fsm.new(
          Audio.play("ship_explosion", game.player.x)
          SlowMotion.replace(game, "ship_destroyed")
          Score.end_run(game)
-         game.rank = Leaderboard.add(State.records, game.score)
+         Run.record_score(game)
       end,
    }
 )
@@ -91,6 +94,18 @@ local machine = Fsm.new(
 local function resume_combat_song(game)
    local last_wave = game.wave - 1
    Audio.play_song(Waves.song(last_wave), Waves.song_section(last_wave))
+end
+
+---Makes a new game one in which no Wave ever begins.
+---@param game Game
+function WaveFsm.leave_out_waves(game)
+   machine:send(game, "leave_out_waves")
+end
+
+---Keeps every Wave of the game going when no Enemy is left.
+---@param game Game
+function WaveFsm.hold_waves_open(game)
+   game.waves_held_open = true
 end
 
 ---@param game table once the Boss has burst, with or without Enemies left
@@ -130,7 +145,7 @@ end
 local TIMER_CALLBACKS = {
    combo = Score.break_combo,
    next_wave = function(game) machine:send(game, "start_wave") end,
-   game_over = function() State.next_scene = "game_over" end,
+   game_over = function(game) machine:send(game, "end_game") end,
    treasure = function()
       local treasure = Enemy.spawn("treasure", 0, 1, "center")
       Audio.play("treasure", treasure.x)
@@ -161,7 +176,7 @@ local function end_wave(game)
       machine:send(game, "boss_killed")
       if not game.wreck then machine:send(game, "boss_defeated") end
    else
-      Leaderboard.unlock_wave(State.records, game.wave + 1)
+      Run.unlock_next_wave(game)
       machine:send(game, "wave_clear")
    end
 end
@@ -171,7 +186,7 @@ local function update_combat(game, dt)
    local alive, entering = count_enemies(game)
    local all_spawned = #game.spawn_queue == 0
    if all_spawned and entering == 0 and not game.formation_ready then start_fight(game) end
-   if all_spawned and alive == 0 then
+   if all_spawned and alive == 0 and not game.waves_held_open then
       end_wave(game)
       return
    end

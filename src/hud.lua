@@ -1,5 +1,6 @@
 local Config = require("src.config")
 local Powerup = require("src.powerup")
+local Run = require("src.run")
 local View = require("src.view")
 local Waves = require("src.waves")
 
@@ -42,7 +43,7 @@ local function draw_run(game)
    local wave = game.state == "run_start" and game.wave + 1 or game.wave
    local entries = {
       {"Score", game.score},
-      {"Best", math.max(State.records.scores[1], game.score)},
+      {"Best", Run.best_score(game)},
       {"Wave", wave},
       {"Cycle", Waves.cycle(wave)},
       {"Time", format_time(game.wave_time)},
@@ -135,6 +136,12 @@ function Hud.draw(game)
    draw_combo(game)
    local draw_message = MESSAGES[game.state]
    if draw_message then draw_message(game) end
+end
+
+---Blinks over the field what starts a Run.
+---@param y integer
+function Hud.draw_press_prompt(y)
+   if View.blink(1) then View.text_center("Press the button", y, gfx.COLOR_RED) end
 end
 
 return Hud

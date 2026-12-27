@@ -8,6 +8,12 @@ How the code, the art, the music, the sounds and the saves are laid out. Read it
 - `src/clock.lua`: how many fixed 60 Hz steps each rendered frame runs. What moves is
   drawn between its last two places: draw it at `View.position(thing)`, not at its x and y
 - `src/config.lua`: screen, field and all balance numbers, in field pixels and seconds
+- `src/game.lua`: a Run, a Tutorial or a Demo, as `game.kind` says. All three have the same step,
+  `Game.step`, which takes the button's samples from its caller. `Game.draw_field` and
+  `Game.draw_panels` are apart, for a scene without side panels. A game has to be in `State.game`
+  while it is stepped or drawn. `game.state` is that of the wave machine
+- `src/run.lua`: what only a Run leaves behind or shows: its place in the High Scores, an unlocked
+  Wave, and a current score that counts as the best one
 - `src/player.lua`, `enemy.lua`, `bullet.lua`, `powerup.lua`: the things on screen
 - `src/difficulty.lua`: how often and how fast enemies attack in each wave
 - `src/ship_shape.lua`: the ship's shape for its powerups, and the morphs between
@@ -21,7 +27,10 @@ How the code, the art, the music, the sounds and the saves are laid out. Read it
   leads to `ship_destroyed`: what is on the field moves on in slow motion but nothing hits,
   attacks or scores, then the game over screen follows. The score is saved as it starts, and
   the music stops so that `ship_explosion` sounds alone. `game.rank` tells the game over screen
-  about a new best score
+  about a new best score. Once the destruction has played to its end, the
+  machine stays in `over`, and only the game play scene of a Run goes on to the game over screen.
+  `WaveFsm.leave_out_waves` makes a new game one in which no Wave begins, and
+  `WaveFsm.hold_waves_open` keeps a Wave going when no Enemy is left
 - `src/score.lua`, `leaderboard.lua`: points and combos, and what is saved
 - `src/online.lua`: the online top 10. The only module that opens a connection. A screen that
   shows the list calls `Online.want_list` in every step. `Online.post` sends a score at once.
@@ -47,7 +56,9 @@ How the code, the art, the music, the sounds and the saves are laid out. Read it
   long before `Bullet.draw`. There are two exceptions: the glow on the Boss's core goes over its
   sprite, and that of a powerup over the ship
 - `src/audio.lua`: the only module that calls the engine's sound functions. It keeps the names of
-  the Song and Jingle that play in `State`, and starts them again after a live reload
+  the Song and Jingle that play in `State`, and starts them again after a live reload.
+  `Audio.cut_to_title` leaves out everything but the title Song until `Audio.restore`, also after a
+  live reload. No other module needs to check for it, and `Audio.play_jingle` still returns the length
 - `src/random.lua`: random numbers around zero
 - `src/vfx.lua`: particles, smoke, bursts of light, hit texts and the shake, which moves the field only.
   Don't use `effect.screen_shake`: it moves the panels too
@@ -67,15 +78,41 @@ How the code, the art, the music, the sounds and the saves are laid out. Read it
   positions follow from the distance in `State.sky`, so it carries on between scenes.
   Entering a scene or a state of the wave machine sets its speed (`Stars.rush`,
   `Stars.calm`) and the Cycle's color (`Stars.show_cycle`), which the field's border shares
-- `src/scenes/`: title, game play, game over
+- `src/attract.lua`: the loop of the Attract Mode, and its data in `State.attract`. The title calls
+  `Attract.wait` in every step, which counts down to the start. Each round shows one act, a scene in
+  `Attract.ACTS`, then the High Scores. The acts take turns in the order of `TURNS`, and a turn without
+  an act is skipped. The loop itself handles presses, calms the sky and cuts the sound to the title Song
+  from its start until the title comes back, so an act only plays and says when it is over.
+  A press starts the turns again, but not what an act keeps for itself in a field of its own in
+  `State.attract`. The durations are in `Config.ATTRACT`
+- `src/scenes/`: title, game play, game over, and `attract`, which draws the loop
+- `src/scenes/tutorial.lua`: the act that shows a Tap, a Charged Release and a Burnout. It plays
+  `Config.TUTORIAL`: steps with a caption, evenly spaced presses and targets. The ship and the drawn
+  button get the same presses. The game leaves out its Waves, so the targets, which are real Enemies,
+  wait forever. A live reload can change the steps, their number too, while it plays. Their `drop_chance` is 0. The ship's places follow
+  from the presses, so after a change to them or to the balance, run its tests and look at it again:
+  each target should be in the way of a shot
+- `src/scenes/demo.lua`: the act that shows a fight. It sets the fight up from `Config.DEMO`, steps it with
+  the bot's button and says when it is over. The fights take turns, and a press doesn't start their order
+  again: what it keeps from one Demo to the next is in `State.attract.demo`. The Boss's Wave is held open
+  here, so the game stays in `combat` until the Boss's last pieces are gone and "Boss defeated!" never shows
+- `src/bot.lua`: presses the button in the Demo, in any Wave. `Bot.is_button_down` looks at the game and
+  answers for one step; it changes nothing but its own memory, a `Bot`, which is new for each Demo. It
+  acts on what was on the field `Config.BOT.reaction_time` ago: it predicts where the ship will be if it
+  carries on, turns or holds, and where the shots and Divers will be. The rules for that which are the
+  game's own come from `Player.acceleration`, `Player.bounce` and `Enemy.TURN_BACK_Y`. After a change to its numbers or to
+  the balance, play many Demos of each fight with different seeds, and count the hits and the lost ships
 - `tools/bake_sheets.py`: regenerates the recolored sheets from `sprites.png`
 - `tools/build_sound_test.py`, `tools/.sound_test/`: the sound test page
 - `tests/helper.lua`: steps the game, and `record_draws` lists what a scene draws. A
   `gfx` function that no scene used before needs a line in its `DRAWING`
+- `tests/whole_game.lua`: plays the real `main.lua` with every scene, for tests of what leads from one
+  scene to the next. Start it inside `ScriptedNetwork.with`, so that nothing connects
+- `tests/demo_scene.lua`: starts the whole game with the Demo about to play, for any of its fights
 - `tests/scripted_network.lua`: stands in for `net.connect`, so that a test plays the server. It also
   steps a scene with its connection, and taps on texts, which have no width in the tests
 - `tests.lua`: runs one suite a frame, because `nekomata check` stops any callback that
-  takes 10 seconds
+  takes 10 seconds. Keep each suite under 4 seconds
 
 Everything mutable lives in the global `State`, as plain data, so live reload
 keeps a run going. State names and timers are stored; functions are not. The one
