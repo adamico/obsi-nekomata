@@ -7,7 +7,7 @@ local SUITES = {
    "enemy", "boss", "boss_music", "combat", "powerup", "treasure", "slow_motion", "progression", "vfx", "stars",
    "breakup", "wreck", "ship_destruction", "sound_effect", "danger_sound", "reward_sound", "menu_sound", "song",
    "jingle", "sound_test_page", "save", "online", "posting", "offline", "leaving", "attract", "tutorial", "demo",
-   "game", "title_only",
+   "bot", "game", "title_only",
 }
 
 function _config()

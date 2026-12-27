@@ -95,6 +95,23 @@ Config.TUTORIAL = {
 ---@field powerups string[] what the ship can start with
 Config.DEMO = {duration = 25, wave = 5, powerups = {"rapid_fire", "piercing", "shield"}}
 
+---@class BotConfig how the bot of the Demo plays
+---@field reaction_time number seconds from what it sees to what it does about it
+---@field tap_duration number seconds that it presses for a Tap
+---@field foresight number seconds that it thinks ahead, from what it sees
+---@field alarm_time number seconds before a hit when it looks for a safe moment to turn away
+---@field urgent_time number seconds before a hit when it does whatever gives it more time
+---@field calm_time {tap: number, hold: number} seconds without a hit that it wants after a Tap or in a Hold
+---@field safety_margin number pixels that it wants between the ship and what flies past
+---@field tap_heat number the most Heat with which it still Taps at an Enemy
+---@field patience number seconds that it waits for an Enemy to come in line, rather than start a Hold
+---@field longest_hold number seconds
+Config.BOT = {
+   reaction_time = 12 / 60, tap_duration = 5 / 60,
+   foresight = 1.6, alarm_time = 0.65, urgent_time = 0.25, calm_time = {tap = 0.8, hold = 1.35}, safety_margin = 2,
+   tap_heat = 55, patience = 0.4, longest_hold = 1.9,
+}
+
 Config.SCREEN = {width = 480, height = 270}
 
 -- The playfield. Everything but src/view.lua works in its coordinates, from
