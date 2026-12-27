@@ -138,4 +138,10 @@ function Hud.draw(game)
    if draw_message then draw_message(game) end
 end
 
+---Blinks over the field what starts a Run.
+---@param y integer
+function Hud.draw_press_prompt(y)
+   if View.blink(1) then View.text_center("Press the button", y, gfx.COLOR_RED) end
+end
+
 return Hud

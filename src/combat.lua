@@ -107,7 +107,7 @@ function Combat.kill_enemy(game, e, sound)
       return
    end
    if config.shards then shatter(e, config.shards) end
-   e.drop = Powerup.maybe_drop(e.x, e.y, config.drop)
+   e.drop = Powerup.maybe_drop(e.x, e.y, e.drop_chance)
 end
 
 ---@param e table

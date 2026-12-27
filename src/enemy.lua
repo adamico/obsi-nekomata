@@ -52,6 +52,7 @@ local ENTRIES = {
 ---@field home_y number
 ---@field health number
 ---@field max_health number
+---@field drop_chance number of a powerup when it is killed
 ---@field step integer of its behavior
 ---@field step_time number seconds since that step began
 ---@field settled_time number seconds since it reached its place
@@ -86,6 +87,7 @@ function Enemy.spawn(kind, row, col, entry)
       vx = 0, vy = 0,
       size = config.size,
       health = health, max_health = health,
+      drop_chance = config.drop or 0,
       state = "entering",
       step = 1,
       step_time = 0,
