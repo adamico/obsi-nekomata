@@ -55,6 +55,12 @@ function Input.tapped(pressed, area)
    return tap ~= nil and util.point_in_rect(tap, area)
 end
 
+---@param pressed PressedInputs
+---@return boolean whether the button or any menu key went down
+function Input.any(pressed)
+   return next(pressed) ~= nil
+end
+
 function Input.end_step(state)
    state.samples, state.pressed = {}, {}
 end

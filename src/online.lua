@@ -220,9 +220,17 @@ end
 ---Call it in every step that shows the list.
 ---@param online Online
 ---@param identity Identity
+---@return boolean asked false when it was asked a moment ago
 function Online.want_list(online, identity)
-   if online.state ~= "idle" or Timers.active(online, "pause") then return end
+   if online.state ~= "idle" or Timers.active(online, "pause") then return false end
    want(online, "list", {player = identity.posting and identity.id or nil})
+   return true
+end
+
+---@param online Online
+---@return boolean
+function Online.has_fresh_list(online)
+   return online.list ~= nil and online.list.fresh
 end
 
 ---Sends a run's score at once, or the unsent one when that is better. It's kept until the server takes it, or

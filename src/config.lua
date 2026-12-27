@@ -22,6 +22,11 @@ Config.ONLINE = {
    letters_pattern = "^[A-Z][A-Z][A-Z]$",
 }
 
+---@class AttractConfig
+---@field title_duration number seconds without a press until the title gives way
+---@field high_scores_duration number
+Config.ATTRACT = {title_duration = 20, high_scores_duration = 8}
+
 Config.SCREEN = {width = 480, height = 270}
 
 -- The playfield. Everything but src/view.lua works in its coordinates, from

@@ -6,7 +6,7 @@ local SUITES = {
    "clock", "view", "fsm", "field", "waves", "difficulty", "player", "ship_shape", "ship_motion", "ship_entry",
    "enemy", "boss", "boss_music", "combat", "powerup", "treasure", "slow_motion", "progression", "vfx", "stars",
    "breakup", "wreck", "ship_destruction", "sound_effect", "danger_sound", "reward_sound", "menu_sound", "song",
-   "jingle", "sound_test_page", "save", "online", "posting", "offline", "leaving",
+   "jingle", "sound_test_page", "save", "online", "posting", "offline", "leaving", "attract",
 }
 
 function _config()

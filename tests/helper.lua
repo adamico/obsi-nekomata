@@ -1,3 +1,4 @@
+local Attract = require("src.attract")
 local Audio = require("src.audio")
 local Bullet = require("src.bullet")
 local Combat = require("src.combat")
@@ -25,6 +26,7 @@ function Helper.new_game(wave)
       save = {readable = true, unsaved = {}},
       online = Online.new(),
       identity = {posting = false},
+      attract = Attract.new(),
    }
    GamePlay.enter()
    local game = State.game
