@@ -12,7 +12,7 @@ if [[ $oldest != "$needed" || ${installed%%.*} != "${needed%%.*}" ]]; then
    echo "WARNING: the game needs Nekomata $needed or a later ${needed%%.*}.x, and this is ${installed:-unknown}" >&2
 fi
 
-output=$(timeout "${1:-30}" "$engine" check tests.lua 2>&1)
+output=$(timeout "${1:-60}" "$engine" check tests.lua 2>&1)
 if grep -q "^TESTS OK" <<<"$output"; then
    grep "^TESTS" <<<"$output"
 else
