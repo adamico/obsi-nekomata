@@ -22,6 +22,7 @@ function Helper.new_game(wave)
       sky = Stars.new(),
       records = {scores = {0, 0, 0, 0, 0}, max_wave = 1},
       selected_wave = wave or 1,
+      save = {readable = true, unsaved = {}},
       online = Online.new(),
       identity = {posting = false},
    }

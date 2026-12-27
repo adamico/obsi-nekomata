@@ -10,6 +10,7 @@ local Identity = require("src.identity")
 local Input = require("src.input")
 local Leaderboard = require("src.leaderboard")
 local Online = require("src.online")
+local Save = require("src.save")
 local Sprites = require("src.sprites")
 local Stars = require("src.stars")
 local View = require("src.view")
@@ -48,6 +49,7 @@ end
 ---@field next_scene string? the scene to enter after this step
 ---@field records {scores: integer[], max_wave: integer}
 ---@field selected_wave integer
+---@field save SaveLink
 ---@field input {samples: boolean[], pressed: PressedInputs}
 ---@field sky Sky
 ---@field online Online
@@ -58,15 +60,17 @@ end
 ---@field end_screen EndScreen? of the game over screen
 
 function _init()
+   local saved, link = Save.open()
    ---@type State
    State = {
       accumulator = 0,
       step_progress = 0,
       time = 0, -- seconds of game steps since the start
-      records = Leaderboard.load(),
+      records = Leaderboard.load(saved),
       selected_wave = 1,
-      online = Online.load(),
-      identity = Identity.load(),
+      save = link,
+      online = Online.load(saved),
+      identity = Identity.load(saved),
       input = Input.new(),
       sky = Stars.new(),
    }

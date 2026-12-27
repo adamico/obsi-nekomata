@@ -32,8 +32,9 @@ end
 
 -- An older save keeps its unlocked waves and starts an empty score table. A save
 -- that was damaged or edited by hand must not stop the game from starting.
-function Leaderboard.load()
-   local saved = Save.read()
+---@param saved table<string, any> the save's fields
+---@return {scores: integer[], max_wave: integer} records
+function Leaderboard.load(saved)
    return {
       scores = valid_scores(saved.version == Config.RULES_VERSION and saved.scores),
       max_wave = valid_max_wave(saved.max_wave),

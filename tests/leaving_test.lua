@@ -3,6 +3,7 @@ local H = require("tests.helper")
 local Identity = require("src.identity")
 local Network = require("tests.scripted_network")
 local Online = require("src.online")
+local Save = require("src.save")
 local Title = require("src.scenes.title")
 local equal, step = H.equal, Network.step
 
@@ -25,8 +26,8 @@ local function restart()
    local saved = neko.load()
    H.new_game()
    neko.save(saved)
-   State.online = Online.load()
-   State.identity = Identity.load()
+   State.online = Online.load(Save.read())
+   State.identity = Identity.load(Save.read())
    Title.enter()
 end
 
@@ -100,7 +101,7 @@ return {
          equal(table.concat(types(connections[2]), " "), "letters", "requests")
          reply(connections[2], (WITH_OWN:gsub("NEK", "OEK")))
          assert_shown("2. OEK 1200")
-         equal(Identity.load().letters, "OEK", "saved letters")
+         equal(Identity.load(Save.read()).letters, "OEK", "saved letters")
          equal(connections[2].status, "closing", "connection")
       end)
    end,
@@ -151,7 +152,7 @@ return {
          reply(connections[2], WITH_OWN)
          equal(connections[2]:last_request():match('"letters":"(%u+)"'), "PEK", "letters")
          reply(connections[2], WITH_OWN)
-         equal(Identity.load().waiting, nil, "waiting change")
+         equal(Identity.load(Save.read()).waiting, nil, "waiting change")
       end)
    end,
 
@@ -370,7 +371,7 @@ return {
          accept(connections[2])
          equal(table.concat(types(connections[2]), " "), "remove", "requests")
          reply(connections[2], OTHERS)
-         equal(Identity.load().waiting, nil, "waiting change")
+         equal(Identity.load(Save.read()).waiting, nil, "waiting change")
       end)
    end,
 
@@ -495,9 +496,9 @@ return {
          stop_posting()
          reply(connections[2], WITH_OWN)
          equal(table.concat(types(connections[2]), " "), "letters remove", "requests")
-         equal(Identity.load().waiting, "remove", "waiting change")
+         equal(Identity.load(Save.read()).waiting, "remove", "waiting change")
          reply(connections[2], OTHERS)
-         equal(Identity.load().waiting, nil, "waiting change in the end")
+         equal(Identity.load(Save.read()).waiting, nil, "waiting change in the end")
       end)
    end,
 
@@ -512,7 +513,7 @@ return {
          assert_shown("Sign with three letters")
          press("button", "button", "button", "button")
          assert_shown("Posting: AAA")
-         equal(#Identity.load().id, 32, "saved id")
+         equal(#Identity.load(Save.read()).id, 32, "saved id")
          equal(#connections, 1, "connections")
       end)
    end,
@@ -579,9 +580,9 @@ return {
          {posting = false, letters = "NEK", id = "short", waiting = "remove"},
       }) do
          neko.save({identity = case})
-         equal(Identity.load().waiting, nil, "waiting change in save "..i)
+         equal(Identity.load(Save.read()).waiting, nil, "waiting change in save "..i)
       end
       neko.save({identity = {posting = "yes", id = ID, waiting = "remove"}})
-      equal(Identity.load().waiting, "remove", "removal beside a damaged answer")
+      equal(Identity.load(Save.read()).waiting, "remove", "removal beside a damaged answer")
    end,
 }

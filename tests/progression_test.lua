@@ -8,12 +8,13 @@ local Powerup = require("src.powerup")
 local Score = require("src.score")
 local Title = require("src.scenes.title")
 local H = require("tests.helper")
+local Save = require("src.save")
 local equal, step = H.equal, H.step
 
 -- Loads the records while the engine's load does what `engine_load` does.
 local function load_save(engine_load)
    local records
-   H.with_patched(neko, {load = engine_load}, function() records = Leaderboard.load() end)
+   H.with_patched(neko, {load = engine_load}, function() records = Leaderboard.load(Save.read()) end)
    return records
 end
 
@@ -280,7 +281,7 @@ return {
       equal(Leaderboard.add(records, 350), 3)
       equal(Leaderboard.add(records, 50), nil)
       equal(table.concat(records.scores, ","), "500,400,350,300,200")
-      local loaded = Leaderboard.load()
+      local loaded = Leaderboard.load(Save.read())
       equal(loaded.scores[3], 350)
       equal(loaded.max_wave, 4)
    end,
@@ -288,22 +289,22 @@ return {
    ["a save from the 128x128 version keeps its waves but not its scores"] = function()
       neko.save({scores = {9000, 8000, 700, 60, 5}, max_wave = 4})
       H.new_game()
-      State.records = Leaderboard.load()
+      State.records = Leaderboard.load(Save.read())
       equal(table.concat(State.records.scores, ","), "0,0,0,0,0")
       State.input.pressed = {right = true}
       for _ = 1, 20 do Title.update(1 / 60) end
       equal(State.selected_wave, 4, "last wave to choose")
 
       Leaderboard.add(State.records, 120)
-      local loaded = Leaderboard.load()
+      local loaded = Leaderboard.load(Save.read())
       equal(table.concat(loaded.scores, ","), "120,0,0,0,0", "scores after the first new run")
       equal(loaded.max_wave, 4, "waves after the first new run")
    end,
 
    ["unlocking a wave in an old save doesn't bring its scores back"] = function()
       neko.save({scores = {9000, 8000, 700, 60, 5}, max_wave = 4})
-      Leaderboard.unlock_wave(Leaderboard.load(), 5)
-      local loaded = Leaderboard.load()
+      Leaderboard.unlock_wave(Leaderboard.load(Save.read()), 5)
+      local loaded = Leaderboard.load(Save.read())
       equal(loaded.scores[1], 0)
       equal(loaded.max_wave, 5)
    end,

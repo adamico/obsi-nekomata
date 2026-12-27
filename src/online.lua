@@ -50,10 +50,11 @@ function Online.new()
    return {state = "idle", timers = {}, wanted = {}}
 end
 
+---@param fields table<string, any> of the save
 ---@return Online online with what the save keeps for when there is no network
-function Online.load()
+function Online.load(fields)
    local online = Online.new()
-   online.list, online.unsent = Offline.load_list(), Offline.load_unsent()
+   online.list, online.unsent = Offline.load_list(fields), Offline.load_unsent(fields)
    return online
 end
 

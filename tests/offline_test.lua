@@ -6,6 +6,7 @@ local Identity = require("src.identity")
 local Leaderboard = require("src.leaderboard")
 local Network = require("tests.scripted_network")
 local Online = require("src.online")
+local Save = require("src.save")
 local Title = require("src.scenes.title")
 local equal, step, answer = H.equal, Network.step, Network.answer
 
@@ -16,9 +17,9 @@ local DATE = os.time({year = 2026, month = 12, day = 27, hour = 12})
 ---Closes the game and starts it again with what it saved.
 local function restart()
    H.new_game()
-   State.records = Leaderboard.load()
-   State.online = Online.load()
-   State.identity = Identity.load()
+   State.records = Leaderboard.load(Save.read())
+   State.online = Online.load(Save.read())
+   State.identity = Identity.load(Save.read())
 end
 
 ---@param saved table what the save holds when the game starts
@@ -293,7 +294,7 @@ return {
          answer(connections[4], Title, LISTED.."\nown\t37\t900")
          equal(posted_scores(connections), "900 900", "posts in the end")
          assert(connections[4].sent[1]:find('"OEK"', 1, true), connections[4].sent[1])
-         equal(Online.load().unsent, nil, "unsent score in the end")
+         equal(Online.load(Save.read()).unsent, nil, "unsent score in the end")
       end)
    end,
 
@@ -315,8 +316,8 @@ return {
          assert(connections[5].sent[2]:find('"letters"', 1, true), "the change of letters")
          connections[5]:answer(LISTED.."\nown\t37\t900")
          step(Title, 0)
-         equal(Identity.load().waiting, nil, "waiting change")
-         equal(Online.load().unsent, nil, "unsent score")
+         equal(Identity.load(Save.read()).waiting, nil, "waiting change")
+         equal(Online.load(Save.read()).unsent, nil, "unsent score")
       end)
    end,
 
@@ -430,7 +431,7 @@ return {
             equal(posted_scores(connections), "", "posts for damaged run "..i)
          end
          end_run(50)
-         equal(Online.load().unsent.score, 50, "the unsent score after the next run")
+         equal(Online.load(Save.read()).unsent.score, 50, "the unsent score after the next run")
       end)
    end,
 

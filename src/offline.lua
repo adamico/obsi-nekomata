@@ -26,16 +26,17 @@ local function calendar(time)
    return readable and date or nil
 end
 
----@param name string a field of the save
+---@param value any a field of the save
 ---@return table fields empty when it was saved under another rules version
-local function saved_under_these_rules(name)
-   local saved = fields_of(Save.read()[name])
+local function saved_under_these_rules(value)
+   local saved = fields_of(value)
    return saved.rules == Config.RULES_VERSION and saved or {}
 end
 
+---@param fields table<string, any> of the save
 ---@return OnlineList? list nil when none was saved or it can't be read
-function Offline.load_list()
-   local saved = saved_under_these_rules("online_list")
+function Offline.load_list(fields)
+   local saved = saved_under_these_rules(fields.online_list)
    local date = whole(saved.date, 0)
    if not date or not calendar(date) or type(saved.entries) ~= "table" then return nil end
    local list = {entries = {}, date = date, fresh = false}
@@ -62,9 +63,10 @@ function Offline.keep_list(list)
    })
 end
 
+---@param fields table<string, any> of the save
 ---@return Run? unsent the best run that the server hasn't answered for, nil when there is none or it can't be read
-function Offline.load_unsent()
-   local saved = saved_under_these_rules("unsent_run")
+function Offline.load_unsent(fields)
+   local saved = saved_under_these_rules(fields.unsent_run)
    local run = {
       score = whole(saved.score, 1), start_wave = whole(saved.start_wave, 1), wave = whole(saved.wave, 1),
       seconds = whole(saved.seconds, 0),

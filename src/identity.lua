@@ -11,9 +11,10 @@ local ID_BYTES = 16
 ---@field refused string? the last letters that the server refused
 ---@field waiting "letters"|"remove"|nil what the server doesn't know yet: other letters, or that the entry must go
 
+---@param fields table<string, any> of the save
 ---@return Identity
-function Identity.load()
-   local saved = Save.read().identity
+function Identity.load(fields)
+   local saved = fields.identity
    if type(saved) ~= "table" then return {} end
    local function text(value, pattern)
       return type(value) == "string" and value:match(pattern) or nil

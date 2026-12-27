@@ -5,6 +5,7 @@ local Input = require("src.input")
 local Leaderboard = require("src.leaderboard")
 local Network = require("tests.scripted_network")
 local Online = require("src.online")
+local Save = require("src.save")
 local Title = require("src.scenes.title")
 local View = require("src.view")
 local equal, step, tap, tap_at = H.equal, Network.step, Network.tap, Network.tap_at
@@ -30,8 +31,8 @@ end
 local function end_run(saved, score)
    neko.save(saved)
    H.new_game()
-   State.online = Online.load()
-   State.identity = Identity.load()
+   State.online = Online.load(Save.read())
+   State.identity = Identity.load(Save.read())
    State.game.score = score
    GameOver.enter()
 end
@@ -268,7 +269,7 @@ return {
          local sent = connections[2].sent[1]:gsub("%s", "")
          assert(sent:find('"letters":"LKK"', 1, true) and sent:find('"score":1200', 1, true), sent)
          assert(shows(GameOver, "Online rank: 37"), "no rank")
-         equal(Identity.load().letters, "LKK", "saved letters")
+         equal(Identity.load(Save.read()).letters, "LKK", "saved letters")
       end)
    end,
 
@@ -312,7 +313,7 @@ return {
          State.next_scene = nil
          local online = State.online
          local game = H.new_game()
-         State.online, State.identity = online, Identity.load()
+         State.online, State.identity = online, Identity.load(Save.read())
          answer_online(connections[1], "refused\tletters")
          equal(State.next_scene, nil, "scene during the run")
          GameOver.enter()
@@ -391,7 +392,7 @@ return {
          end_run({scores = {9000, 8000, 700, 60, 5}, max_wave = 4}, 1200)
          step(GameOver, 1)
          press("left", "button")
-         local records = Leaderboard.load()
+         local records = Leaderboard.load(Save.read())
          equal(records.max_wave, 4, "waves")
          equal(records.scores[1], 0, "best score")
       end)
@@ -403,13 +404,13 @@ return {
          {posting = true, id = {ID}, letters = 5}, {posting = true, id = ID:upper()},
       }) do
          neko.save({identity = saved, max_wave = 3})
-         equal(Identity.load().posting, nil, "answer in save "..i)
-         equal(Leaderboard.load().max_wave, 3, "waves of save "..i)
+         equal(Identity.load(Save.read()).posting, nil, "answer in save "..i)
+         equal(Leaderboard.load(Save.read()).max_wave, 3, "waves of save "..i)
       end
       for _, letters in ipairs({"", "AB", "ABCD", "abc", "A\tB"}) do
          neko.save({identity = {posting = true, id = ID, letters = letters}})
-         equal(Identity.load().letters, nil, "letters saved as "..letters)
-         equal(Identity.load().posting, true, "answer beside letters saved as "..letters)
+         equal(Identity.load(Save.read()).letters, nil, "letters saved as "..letters)
+         equal(Identity.load(Save.read()).posting, true, "answer beside letters saved as "..letters)
       end
    end,
 
@@ -422,7 +423,7 @@ return {
       Identity.answer(first, false)
       Identity.answer(first, true)
       equal(first.id, id, "id")
-      equal(Identity.load().id, id, "saved id")
+      equal(Identity.load(Save.read()).id, id, "saved id")
       H.with_patched(io, {open = function() end}, function()
          local third, fourth = {}, {}
          Identity.answer(third, true)
