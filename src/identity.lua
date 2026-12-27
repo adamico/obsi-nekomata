@@ -8,6 +8,7 @@ local ID_BYTES = 16
 ---@field posting boolean? the answer about posting scores, nil until the player gives one
 ---@field letters string? the three letters the player signs with
 ---@field id string? 32 hexadecimal digits that work as a password, set once the player agrees to post
+---@field refused string? the last letters that the server refused
 ---@field waiting "letters"|"remove"|nil what the server doesn't know yet: other letters, or that the entry must go
 
 ---@return Identity
@@ -23,7 +24,8 @@ function Identity.load()
    local letters = text(saved.letters, "^[A-Z][A-Z][A-Z]$")
    local waiting = saved.waiting
    if not id or not (waiting == "remove" or waiting == "letters" and posting and letters) then waiting = nil end
-   return {posting = posting, letters = letters, id = id, waiting = waiting}
+   local refused = text(saved.refused, "^[A-Z][A-Z][A-Z]$")
+   return {posting = posting, letters = letters, id = id, refused = refused, waiting = waiting}
 end
 
 ---@param identity Identity
@@ -46,9 +48,24 @@ local function new_id()
 end
 
 ---@param identity Identity
----@return boolean whether a score can go out under the player's name
+---@return boolean whether the player's letters are ones that the server refuses
+function Identity.has_refused_letters(identity)
+   return identity.letters ~= nil and identity.letters == identity.refused
+end
+
+---@param identity Identity
+---@return boolean whether a score can go out: the player agreed, and has letters that aren't refused
 function Identity.can_post(identity)
-   return identity.posting == true and identity.letters ~= nil
+   return identity.posting == true and identity.letters ~= nil and not Identity.has_refused_letters(identity)
+end
+
+---Notes letters that the server refused, so that they aren't sent again.
+---@param identity Identity
+---@param letters string
+function Identity.refuse_letters(identity, letters)
+   identity.refused = letters
+   if identity.waiting == "letters" and identity.letters == letters then identity.waiting = nil end
+   save(identity)
 end
 
 ---Keeps the player's answer about posting scores. A no makes the removal of their entry wait for the server,

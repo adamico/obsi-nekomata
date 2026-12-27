@@ -13,12 +13,19 @@ local OK_AREA = {x = 204, y = LETTER_Y - 2, w = 48, h = 26}
 
 ---@class LetterPicker three letters and an OK button, in the lower half of the field
 ---@field letters integer[] as character codes
+---@field refused string? letters that the server refused, which the player can't confirm
 ---@field place integer what the arrows and the button work on: a letter from 1 to 3, or 4 for OK
 
----@param letters string? the letters to start with
+---@param identity Identity whose letters it starts with
 ---@return LetterPicker
-function LetterPicker.new(letters)
-   return {letters = {(letters or "AAA"):byte(1, COUNT)}, place = 1}
+function LetterPicker.new(identity)
+   return {letters = {(identity.letters or "AAA"):byte(1, COUNT)}, place = 1, refused = identity.refused}
+end
+
+---@param picker LetterPicker
+---@return string letters as they are now
+local function letters_of(picker)
+   return string.char(table.unpack(picker.letters))
 end
 
 ---@param place integer
@@ -66,18 +73,22 @@ end
 ---@param pressed PressedInputs
 ---@return string? letters once the player confirms them
 function LetterPicker.update(picker, pressed)
-   local place, letters = picker.place, string.char(table.unpack(picker.letters))
+   local place, letters = picker.place, letters_of(picker)
    if (pressed.tap and take_tap or take_keys)(picker, pressed) then
+      if letters == picker.refused then return nil end
       Audio.play("menu_confirm")
       return letters
    end
-   if picker.place ~= place or string.char(table.unpack(picker.letters)) ~= letters then Audio.play("menu_move") end
+   if picker.place ~= place or letters_of(picker) ~= letters then Audio.play("menu_move") end
 end
 
 ---@param picker LetterPicker
 ---@param ready boolean whether it takes the button yet
 function LetterPicker.draw(picker, ready)
-   View.text_center("Sign with three letters", TITLE_Y, gfx.COLOR_YELLOW)
+   local refused = letters_of(picker) == picker.refused
+   View.text_center(
+      refused and "Those letters are refused. Pick others" or "Sign with three letters", TITLE_Y, gfx.COLOR_YELLOW
+   )
    for place, letter in ipairs(picker.letters) do
       local color = place == picker.place and gfx.COLOR_RED or gfx.COLOR_WHITE
       View.triangle(area(place, UP_Y), "up", color)

@@ -27,12 +27,13 @@ How the code, the art, the music, the sounds and the saves are laid out. Read it
   shows the list calls `Online.want_list` in every step. `Online.post` sends a score at once.
   Both only note a message in `online.wanted`: each connection sends what is wanted, one message
   at a time, in the order of `REQUEST_ORDER`. What the server doesn't know yet, the change in
-  `State.identity.waiting` and the unsent score, goes out on every connection until it is answered
-  ([ADR 0007](adr/0007-a-removal-waits-and-goes-first.md))
+  `State.identity.waiting` and the unsent score, goes out on every connection until the server takes
+  it or refuses it for good ([ADR 0007](adr/0007-a-removal-waits-and-goes-first.md),
+  [ADR 0008](adr/0008-only-some-refusals-keep-what-was-sent.md))
 - `src/offline.lua`: what `src/online.lua` saves for when there is no network: the last list with
   its date, and the unsent score
-- `src/identity.lua`: who the player is online: the answer about posting, the letters, the id and the
-  change that waits for the server
+- `src/identity.lua`: who the player is online: the answer about posting, the letters and whether the
+  server refused them, the id, and the change that waits for the server
 - `src/posting_panel.lua`: what the button on the High scores screen opens, in place of the scores:
   other letters, stop posting or start again
 - `src/question.lua`, `letter_picker.lua`: a yes or no question and the three letters, for any
@@ -247,16 +248,20 @@ The title's High scores screen gets its online list from a
 [leaderboard server](https://github.com/nekomata-engine/leaderboard), whose README describes the
 messages. The address is `Config.ONLINE.server`, and for now it is a server on your own
 machine. To see the list, follow that README to start the server and fill it with made-up
-scores, then run the game. Without the server, the screen shows
-the last list it received with its date, or only the local scores.
+scores, then run the game. Without the server, the screen shows the last list it received with its
+date, or only the local scores.
 
 After the first run with points, the game over screen asks whether to post scores, then for
 three letters. From then on every run with points is posted, and the server keeps the best one.
+When the server refuses the letters, the game over screen asks for others and sends the score with
+them. If the player has left, the next game over with points asks, and the button under the high
+scores says so and lets them pick others. A score refused because the player sends too often goes out
+later. One refused for any other reason is dropped.
 To be asked again, remove `identity` from the save.
 
 The button under the high scores changes the letters, or stops and starts posting. Stopping removes
-the player's entry and forgets the unsent score. Without the server, the change is saved and the title tries again after each
-pause, also after a restart.
+the player's entry and forgets the unsent score. Without the server, or when it says that the player
+sends too often, the change is saved and the title tries again after each pause, also after a restart.
 
 `Config.RULES_VERSION` tells the server which scores to list. Before raising it, raise `rules`
 in the server's `src/games.js`: the server refuses a version that it doesn't know.
@@ -270,7 +275,7 @@ which leaves the others alone.
 asked for again.
 
 `src/offline.lua` keeps two fields, each with the rules version it was made under: `online_list`,
-and `unsent_run`, which is empty when the server has answered for every score. Under another
+and `unsent_run`, which is empty when no score waits for the server. Under another
 rules version, or with values that can't be right, they count as missing.
 
 `src/leaderboard.lua` keeps the five best scores and the furthest wave reached,

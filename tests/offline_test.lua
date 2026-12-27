@@ -273,6 +273,17 @@ return {
             end,
             kept = true,
          },
+         ["refused for sending too often"] = {
+            play = function(connection)
+               answer(connection, "refused\ttoo-often")
+               connection:finish(true)
+               step(GameOver, 120)
+            end,
+            kept = true,
+         },
+         ["refused for a block"] = {
+            play = function(connection) answer(connection, "refused\tblocked") end, kept = false,
+         },
          listed = {play = function(connection) answer(connection, LISTED.."\nown\t37\t900") end, kept = false},
          refused = {play = function(connection) answer(connection, "refused\tscore") end, kept = false},
       }) do
@@ -287,6 +298,56 @@ return {
             equal(posted_scores(connections), (before..(case.kept and " 900" or "")):gsub("^ ", ""), name)
          end)
       end
+   end,
+
+   ["a score refused for its letters stays until the player signs with others"] = function()
+      Network.with(function(connections)
+         start_with({identity = PLAYER})
+         end_run(900)
+         answer(connections[1], "refused\tletters")
+         connections[1]:finish(true)
+         restart()
+         open_high_scores()
+         answer(connections[2], LISTED)
+         connections[2]:finish(true)
+         step(Title, 31)
+         answer(connections[3], LISTED)
+         connections[3]:finish(true)
+         step(Title, 0)
+         equal(posted_scores(connections), "900", "posts with the refused letters")
+         assert_shown("NEK is refused", true, "refused letters")
+         for _, key in ipairs({"button", "button", "up", "button", "button", "button", "button"}) do
+            step(Title, 0, key)
+         end
+         assert_shown("Posting: OEK", true, "other letters")
+         answer(connections[4], LISTED.."\nown\t37\t900")
+         equal(posted_scores(connections), "900 900", "posts in the end")
+         assert(connections[4].sent[1]:find('"OEK"', 1, true), connections[4].sent[1])
+         equal(Online.load().unsent, nil, "unsent score in the end")
+      end)
+   end,
+
+   ["a server that always says too often is asked once in each pause"] = function()
+      Network.with(function(connections)
+         start_with({identity = {posting = true, letters = "NEK", id = PLAYER.id, waiting = "letters"}})
+         end_run(900)
+         open_high_scores()
+         for i = 1, 4 do
+            answer(connections[i], "refused\ttoo-often")
+            equal(#connections[i].sent, 1, "requests of connection "..i)
+            connections[i]:finish(true)
+            step(Title, 29)
+            equal(#connections, i, "connections before the pause ends")
+            step(Title, 2)
+         end
+         answer(connections[5], LISTED.."\nown\t37\t900")
+         equal(posted_scores({connections[5]}), "900", "the score")
+         assert(connections[5].sent[2]:find('"letters"', 1, true), "the change of letters")
+         connections[5]:answer(LISTED.."\nown\t37\t900")
+         step(Title, 0)
+         equal(Identity.load().waiting, nil, "waiting change")
+         equal(Online.load().unsent, nil, "unsent score")
+      end)
    end,
 
    ["an unsent score goes out from the open high scores once the server is back"] = function()

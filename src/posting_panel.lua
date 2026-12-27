@@ -40,7 +40,7 @@ local machine = Fsm.new(TRANSITIONS, {
          "as soon as the server can be reached.",
       })
    end,
-   picking = function(panel) panel.picker = LetterPicker.new(State.identity.letters) end,
+   picking = function(panel) panel.picker = LetterPicker.new(State.identity) end,
 })
 
 ---@param pressed PressedInputs
@@ -80,7 +80,7 @@ local UPDATES = {
       local answer = Question.update(panel.question, pressed)
       if answer == nil then return end
       if answer then Identity.answer(State.identity, true) end
-      machine:send(panel, answer and not State.identity.letters and "pick" or "close")
+      machine:send(panel, answer and not Identity.can_post(State.identity) and "pick" or "close")
    end,
    stopping = function(panel, pressed)
       local answer = Question.update(panel.question, pressed)
@@ -108,17 +108,23 @@ end
 ---Draws the button that opens the panel, under the high scores.
 function PostingPanel.draw_button()
    local identity = State.identity
-   View.button("Posting: "..(identity.posting and (identity.letters or "on") or "off"), OPEN_AREA, true)
+   local label = "Posting: "..(identity.posting and (identity.letters or "on") or "off")
+   if identity.posting and Identity.has_refused_letters(identity) then label = identity.letters.." is refused" end
+   View.button(label, OPEN_AREA, true)
+end
+
+---@param identity Identity
+---@return string
+local function menu_text(identity)
+   if Identity.can_post(identity) then return "Your scores are posted as "..identity.letters.."." end
+   if identity.letters then return "The server refuses "..identity.letters..". Pick other letters." end
+   return "Pick letters to post your scores."
 end
 
 ---@type table<string, fun(panel: PostingPanel)> by the panel's state
 local DRAWINGS = {
    menu = function(panel)
-      local letters = State.identity.letters
-      View.text_center(
-         letters and "Your scores are posted as "..letters.."." or "Pick letters to post your scores.",
-         MENU_Y, gfx.COLOR_WHITE
-      )
+      View.text_center(menu_text(State.identity), MENU_Y, gfx.COLOR_WHITE)
       for i, choice in ipairs(CHOICES) do View.button(choice.label, choice.area, i == panel.choice) end
       View.text_center("Left or right: choose   Button: confirm", HINT_Y, gfx.COLOR_WHITE)
    end,

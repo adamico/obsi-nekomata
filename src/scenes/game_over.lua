@@ -22,20 +22,33 @@ local TITLE_AREA = {x = 0, y = 206, w = 160, h = 34}
 ---@field question Question? while asking
 ---@field picker LetterPicker? while picking
 
-local machine = Fsm.new("ask:start>asking,pick:start|asking>picking,show:start|asking|picking>results", {
+---Posts the run's score, or keeps it until it can be posted.
+local function post_run()
+   local game, identity = State.game, State.identity
+   if game.score <= 0 or not identity.posting then return end
+   Online.post(State.online, identity, {
+      score = game.score, start_wave = game.start_wave, wave = game.wave, seconds = math.floor(game.seconds),
+   })
+end
+
+local machine = Fsm.new("ask:start>asking,pick:start|asking|results>picking,show:start|asking|picking>results", {
    asking = function(screen) screen.question = Question.about_posting() end,
-   picking = function(screen) screen.picker = LetterPicker.new(State.identity.letters) end,
+   picking = function(screen, from)
+      if from == "results" then screen.delay:reset() end
+      screen.picker = LetterPicker.new(State.identity)
+      post_run()
+   end,
    results = function(screen)
-      local game, identity = State.game, State.identity
       screen.delay:reset()
-      if game.score > 0 and identity.posting then
-         Online.post(State.online, identity, {
-            score = game.score, start_wave = game.start_wave, wave = game.wave,
-            seconds = math.floor(game.seconds),
-         })
-      end
+      post_run()
    end,
 })
+
+---@return boolean whether the score can't be posted before the player picks letters
+local function needs_letters()
+   local identity = State.identity
+   return State.game.score > 0 and identity.posting == true and not Identity.can_post(identity)
+end
 
 ---Goes on with what is still missing before the score can be posted.
 ---@param screen EndScreen
@@ -46,7 +59,7 @@ local function advance(screen)
    elseif identity.posting == nil then
       machine:send(screen, "ask")
    else
-      machine:send(screen, identity.letters and "show" or "pick")
+      machine:send(screen, needs_letters() and "pick" or "show")
    end
 end
 
@@ -68,14 +81,14 @@ local UPDATES = {
    asking = function(screen, pressed)
       local answer = Question.update(screen.question, pressed)
       if answer == nil then return end
-      Identity.answer(State.identity, answer)
+      if answer then Identity.answer(State.identity, true) else Online.stop_posting(State.online) end
       advance(screen)
    end,
    picking = function(screen, pressed)
       local letters = LetterPicker.update(screen.picker, pressed)
       if not letters then return end
       Identity.sign(State.identity, letters)
-      advance(screen)
+      machine:send(screen, "show")
    end,
    results = function(_, pressed)
       if pressed.up or Input.tapped(pressed, TITLE_AREA) then
@@ -92,6 +105,7 @@ function GameOver.update(dt)
    Stars.update(State.sky, dt)
    local screen, pressed = State.end_screen, State.input.pressed
    screen.delay:update(dt)
+   if screen.state == "results" and needs_letters() then machine:send(screen, "pick") end
    if screen.delay.left <= 0 then
       UPDATES[screen.state](screen, pressed)
    elseif pressed.button and screen.state ~= "results" then

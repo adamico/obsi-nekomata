@@ -222,6 +222,43 @@ return {
       end)
    end,
 
+   ["a player whose new letters are refused is told and can pick others"] = function()
+      Network.with(function(connections)
+         open_high_scores()
+         answer_list(connections[1])
+         change_letters()
+         accept(connections[2])
+         reply(connections[2], "refused\tletters")
+         connections[2]:finish(true)
+         restart()
+         press("down")
+         assert_shown("OEK is refused")
+         press("button")
+         assert_shown("The server refuses OEK. Pick other letters.")
+         press("button")
+         assert_shown("Those letters are refused")
+         press("button", "button", "button", "button")
+         assert_shown("Those letters are refused")
+         answer_list(connections[3])
+         press("left", "up", "button", "button")
+         assert_shown("Posting: OEL")
+         accept(connections[4])
+         equal(table.concat(types(connections[4]), " "), "letters", "requests")
+         equal(request(connections[4]):match('"letters":"(%u+)"'), "OEL", "letters")
+      end)
+   end,
+
+   ["letters refused with a score aren't sent again as a change"] = function()
+      Network.with(function(connections)
+         start({posting = true, letters = "KKK", id = ID, waiting = "letters"})
+         end_run(300)
+         accept(connections[1])
+         reply(connections[1], "refused\tletters")
+         equal(table.concat(types(connections[1]), " "), "post", "requests")
+         equal(connections[1].status, "closing", "connection")
+      end)
+   end,
+
    ["refused letters are sent once, and the other requests go on"] = function()
       Network.with(function(connections)
          open_high_scores()
@@ -341,6 +378,42 @@ return {
             end
          end)
       end
+   end,
+
+   ["a late answer to a score from before stopping doesn't count for the next score"] = function()
+      for _, late in ipairs({WITH_OWN, "refused\tblocked"}) do
+         Network.with(function(connections)
+            start()
+            end_run(1200)
+            Title.enter()
+            press("down")
+            accept(connections[1])
+            stop_posting()
+            start_posting()
+            end_run(300)
+            reply(connections[1], late)
+            reply(connections[1], OTHERS)
+            equal(table.concat(types(connections[1]), " "), "post remove post", "requests")
+            assert(request(connections[1]):find('"score":300', 1, true), request(connections[1]))
+         end)
+      end
+   end,
+
+   ["a blocked player's removal goes out like any other"] = function()
+      Network.with(function(connections)
+         start()
+         end_run(1200)
+         accept(connections[1])
+         reply(connections[1], "refused\tblocked")
+         connections[1]:finish(true)
+         Title.enter()
+         press("down")
+         stop_posting()
+         accept(connections[2])
+         equal(table.concat(types(connections[2]), " "), "remove", "requests")
+         reply(connections[2], OTHERS)
+         equal(Identity.load().waiting, nil, "waiting change")
+      end)
    end,
 
    ["stopping while a connection closes sends the removal over the next one"] = function()

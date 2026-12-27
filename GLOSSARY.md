@@ -109,7 +109,7 @@ _Avoid_: Global scores, world ranking
 The place of a player's best score among those of all players.
 
 **Letters**:
-The three letters, from A to Z, that a player signs online scores with. Two players can have the same ones.
+The three letters, from A to Z, that a player signs online scores with. Two players can have the same ones. The leaderboard refuses some.
 _Avoid_: Name, initials
 
 **Posting**:
@@ -117,7 +117,7 @@ Sending the score of each run to the online leaderboard. It is off until the pla
 _Avoid_: Uploading, sharing
 
 **Unsent Score**:
-The best score that the online leaderboard hasn't answered for yet. At most one is kept, with the run it comes from.
+The best score that the online leaderboard has neither taken nor refused for good. At most one is kept, with the run it comes from.
 _Avoid_: Pending score, queue
 
 **Rules Version**:

@@ -40,7 +40,7 @@ local CHANGES = {letters = true, remove = true}
 ---@field wanted table<string, table> the requests still to send, by type. Each holds the message's fields
 ---@field asked string? the type of the request that waits for its answer
 ---@field sent table<string, any>? the last message sent
----@field unsent Run? the best run that the server hasn't answered for
+---@field unsent Run? the best run that the server has neither taken nor refused for good
 ---@field list OnlineList? the last list received, nil before the first one
 ---@field renewed boolean? whether the last connection brought a list
 ---@field posted OnlineStanding? the player's place once the last score posted has arrived
@@ -69,11 +69,11 @@ local function post_of(identity, run)
    }
 end
 
----Puts what the server doesn't know yet among the requests, on every connection: the player's change and the unsent run.
+---Puts what the server doesn't know yet among the requests: the player's change and the unsent run.
 ---@param online Online
 local function offer_waiting(online)
    local identity, wanted = State.identity, online.wanted
-   if identity.waiting then wanted[identity.waiting] = Identity.change(identity) end
+   for type in pairs(CHANGES) do wanted[type] = identity.waiting == type and Identity.change(identity) or nil end
    wanted.post = online.unsent and Identity.can_post(identity) and post_of(identity, online.unsent) or nil
 end
 
@@ -143,11 +143,13 @@ local LINES = {
 
 ---@param text string an answer, as the server's README describes it
 ---@return OnlineList? answer nil for a refusal
+---@return string? reason of a refusal
 local function read_answer(text)
    local answer
    for line in text:gmatch("[^\n]+") do
       local fields = split(line)
       if not answer then
+         if fields[1] == "refused" then return nil, fields[2] end
          if fields[1] ~= "list" then return nil end
          answer = {entries = {}}
       elseif LINES[fields[1]] then
@@ -157,7 +159,7 @@ local function read_answer(text)
    return answer
 end
 
----Forgets the unsent run once the server has answered for it, unless a better one came after it.
+---Forgets the unsent run once the server has taken or refused it, unless a better one came after it.
 ---@param online Online
 local function settle_unsent(online)
    if not online.unsent or online.unsent.score > online.sent.score then return end
@@ -169,18 +171,22 @@ end
 ---@param text string
 local function receive(online, text)
    if online.state ~= "asking" then return end
-   if online.asked == "post" then settle_unsent(online) end
-   local answer = read_answer(text)
+   local asked, sent, identity = online.asked, online.sent, State.identity
+   local answer, reason = read_answer(text)
    if answer then
       online.list, online.renewed = answer, true
       Offline.keep_list(answer)
-      if online.asked == "post" then online.posted = answer.own end
-   end
-   if online.asked == "remove" and not answer then
+   elseif asked == "remove" or reason == "too-often" then
       machine:send(online, "finish")
       return
    end
-   if CHANGES[online.asked] then Identity.settle(State.identity, online.sent) end
+   if reason == "letters" and sent.letters then
+      Identity.refuse_letters(identity, sent.letters)
+   elseif asked == "post" and identity.waiting ~= "remove" then
+      online.posted = answer and answer.own
+      settle_unsent(online)
+   end
+   if CHANGES[asked] then Identity.settle(identity, sent) end
    ask_next(online)
 end
 
@@ -201,8 +207,8 @@ function Online.want_list(online, identity)
    want(online, "list", {player = identity.posting and identity.id or nil})
 end
 
----Sends a run's score at once, or the unsent one when that is better. It's kept until the server answers.
----Only for a player who agreed to post and has letters.
+---Sends a run's score at once, or the unsent one when that is better. It's kept until the server takes it, or
+---refuses it for good. Without letters that the server takes, it waits for them. Only for a player who agreed to post.
 ---@param online Online
 ---@param identity Identity
 ---@param run Run
