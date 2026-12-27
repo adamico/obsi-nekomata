@@ -100,6 +100,14 @@ _Avoid_: Session, attempt
 What the game shows by itself when nobody touches the title screen, until any press brings the title back. Nothing in it counts as a **Run**.
 _Avoid_: Attractive mode, idle mode, screensaver
 
+**Tutorial**:
+The scene of the **Attract Mode** that shows what the button does: a **Tap**, a **Charged Release** and a **Burnout**, always in the same way.
+_Avoid_: Lesson, help
+
+**Demo**:
+The scene of the **Attract Mode** that shows a fight in which the game itself presses the button. Its score never counts.
+_Avoid_: Replay, preview
+
 ## Scoring
 
 **Combo**:
