@@ -254,6 +254,33 @@ return {
             end,
             kept = true,
          },
+         ["answered with something else"] = {
+            play = function(connection)
+               answer(connection, GameOver, "<html>502")
+               equal(connection.status, "closing", "connection")
+               equal(#connection.sent, 1, "requests")
+               connection:finish(true)
+               step(GameOver, 0)
+            end,
+            kept = true,
+         },
+         ["refused without a reason"] = {
+            play = function(connection)
+               answer(connection, GameOver, "refused\t")
+               connection:finish(true)
+               step(GameOver, 0)
+            end,
+            kept = true,
+         },
+         ["closed by a server that slept"] = {
+            play = function(connection)
+               connection:accept()
+               step(GameOver, 0)
+               connection:finish(true)
+               step(GameOver, 60)
+            end,
+            kept = true,
+         },
          ["refused for a block"] = {
             play = function(connection) answer(connection, Title, "refused\tblocked") end, kept = false,
          },

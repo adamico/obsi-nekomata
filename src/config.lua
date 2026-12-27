@@ -12,12 +12,14 @@ Config.RULES_VERSION = 2
 ---@field answer_duration number seconds the server has to connect and answer
 ---@field pause_duration number seconds between two connections
 ---@field column_width integer
+---@field letters_pattern string what a player's letters match
 Config.ONLINE = {
    server = "ws://localhost:8787",
    entries = 10,
    answer_duration = 15,
    pause_duration = 30,
    column_width = 104,
+   letters_pattern = "^[A-Z][A-Z][A-Z]$",
 }
 
 Config.SCREEN = {width = 480, height = 270}

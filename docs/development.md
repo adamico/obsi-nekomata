@@ -38,7 +38,8 @@ How the code, the art, the music, the sounds and the saves are laid out. Read it
   other letters, stop posting or start again
 - `src/question.lua`, `letter_picker.lua`: a yes or no question and the three letters, for any
   screen with a free lower half. The screen keeps their state and asks `update` for the answer
-- `src/save.lua`: the only module that reads or writes the save
+- `src/save.lua`: the only module that reads or writes the save. A failure never stops the game
+  ([ADR 0009](adr/0009-an-unreadable-save-is-left-alone.md))
 - `src/fsm.lua`: state machines from a string DSL
 - `src/view.lua`: drawing; only it knows where the field sits on the screen. Its shapes,
   sprites and texts take an optional alpha. `View.glow` draws every glow. Draw glows before
@@ -71,12 +72,14 @@ How the code, the art, the music, the sounds and the saves are laid out. Read it
 - `tools/build_sound_test.py`, `tools/.sound_test/`: the sound test page
 - `tests/helper.lua`: steps the game, and `record_draws` lists what a scene draws. A
   `gfx` function that no scene used before needs a line in its `DRAWING`
-- `tests/scripted_network.lua`: stands in for `net.connect`, so that a test plays the server
+- `tests/scripted_network.lua`: stands in for `net.connect`, so that a test plays the server. It also
+  steps a scene with its connection, and taps on texts, which have no width in the tests
 - `tests.lua`: runs one suite a frame, because `nekomata check` stops any callback that
   takes 10 seconds
 
 Everything mutable lives in the global `State`, as plain data, so live reload
-keeps a run going. State names and timers are stored; functions are not.
+keeps a run going. State names and timers are stored; functions are not. The one
+exception is the open connection in `State.online` ([ADR 0005](adr/0005-online-list-apart.md)).
 Compound assignment (`x += 1`) only works on a line of its own.
 
 ## Screen and field
@@ -256,7 +259,7 @@ three letters. From then on every run with points is posted, and the server keep
 When the server refuses the letters, the game over screen asks for others and sends the score with
 them. If the player has left, the next game over with points asks, and the button under the high
 scores says so and lets them pick others. A score refused because the player sends too often goes out
-later. One refused for any other reason is dropped.
+later, and so does one that got an answer the game can't read. One refused for any other reason is dropped.
 To be asked again, remove `identity` from the save.
 
 The button under the high scores changes the letters, or stops and starts posting. Stopping removes
@@ -269,7 +272,8 @@ in the server's `src/games.js`: the server refuses a version that it doesn't kno
 ## Saved data
 
 Each part of the game keeps its own fields in the save and writes them with `Save.write`,
-which leaves the others alone.
+which leaves the others alone. A damaged save counts as empty and is replaced. One that can't be
+read for another reason is left alone.
 
 `src/identity.lua` keeps the field `identity`. An answer or letters that can't be right are
 asked for again.
@@ -281,6 +285,6 @@ rules version, or with values that can't be right, they count as missing.
 `src/leaderboard.lua` keeps the five best scores and the furthest wave reached,
 with a `version`. When a rule change makes old scores unfair, raise
 `Config.RULES_VERSION`: older saves then keep their unlocked waves and start an empty
-score table. A save that can't be read counts as empty, and values that can't be right are
+score table. Values that can't be right are
 left out. So does one without a version. `Config.GAME_ID` decides where the save lives; changing it loses
 everyone's progress.

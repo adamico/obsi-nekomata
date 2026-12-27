@@ -8,6 +8,8 @@ So the reason decides:
 - **`letters`** passes once the player picks others. The unsent score stays. The game keeps the refused letters in `identity.refused` and sends nothing signed with them. The picker doesn't take them again either. The game over screen asks for others when there is a score to post, and the High scores screen says that the letters are refused.
 - **Any other reason**, a block or one from a later server included, will not pass. The score or the letter change is forgotten.
 
+An answer that isn't in the server's protocol, such as an error page, says nothing about what was sent. It counts like `too-often`: the connection ends and everything stays for a later one. So does a connection that the server closes without an answer.
+
 A removal is never forgotten, whatever the reason ([ADR 0007](0007-a-removal-waits-and-goes-first.md)). The server only ever refuses one with `too-often`.
 
 ## Considered Options

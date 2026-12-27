@@ -1,3 +1,4 @@
+local Config = require("src.config")
 local Save = require("src.save")
 
 local Identity = {}
@@ -22,10 +23,10 @@ function Identity.load(fields)
    local id = text(saved.id, "^"..("[0-9a-f]"):rep(2 * ID_BYTES).."$")
    local posting = saved.posting
    if type(posting) ~= "boolean" or posting and not id then posting = nil end
-   local letters = text(saved.letters, "^[A-Z][A-Z][A-Z]$")
+   local letters = text(saved.letters, Config.ONLINE.letters_pattern)
    local waiting = saved.waiting
    if not id or not (waiting == "remove" or waiting == "letters" and posting and letters) then waiting = nil end
-   local refused = text(saved.refused, "^[A-Z][A-Z][A-Z]$")
+   local refused = text(saved.refused, Config.ONLINE.letters_pattern)
    return {posting = posting, letters = letters, id = id, refused = refused, waiting = waiting}
 end
 
@@ -60,7 +61,7 @@ function Identity.can_post(identity)
    return identity.posting == true and identity.letters ~= nil and not Identity.has_refused_letters(identity)
 end
 
----Notes letters that the server refused, so that they aren't sent again.
+---Notes letters that the server refused.
 ---@param identity Identity
 ---@param letters string
 function Identity.refuse_letters(identity, letters)

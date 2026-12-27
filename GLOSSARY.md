@@ -92,6 +92,10 @@ The grid of places that a **Wave**'s **Enemies** fly into.
 **Entry Style**:
 The side an **Enemy** flies in from before it reaches its place in the **Formation**.
 
+**Run**:
+One game from the chosen starting **Wave** until the ship is destroyed. It gives one score.
+_Avoid_: Session, attempt
+
 ## Scoring
 
 **Combo**:
@@ -104,6 +108,9 @@ The five best scores made on this machine.
 **Online Top 10**:
 The ten best scores of all players, kept by a server. Each has a rank, three letters and a score.
 _Avoid_: Global scores, world ranking
+
+**Entry**:
+A player's row in the online leaderboard: their best score, with their **Letters**. Each player has at most one.
 
 **Online Rank**:
 The place of a player's best score among those of all players.

@@ -103,7 +103,9 @@ return {
          H.with_patched(neko, {load = function() return damaged end}, function() Save.write({max_wave = 3}) end)
          equal(Save.read().max_wave, 3, "a save that is "..type(damaged))
       end
-      H.with_patched(neko, {load = function() error("load: parse: EOF while parsing a value", 0) end}, function() Save.write({max_wave = 5}) end)
+      H.with_patched(neko, {load = raise("load: parse: EOF while parsing a value")}, function()
+         Save.write({max_wave = 5})
+      end)
       equal(Save.read().max_wave, 5, "a save that isn't JSON")
    end,
 }

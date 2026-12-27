@@ -165,6 +165,19 @@ return {
       end)
    end,
 
+   ["a list that can't be saved doesn't stop the run"] = function()
+      Network.with(function(connections)
+         open_high_scores()
+         connections[1]:accept()
+         step(Title, 0)
+         connections[1]:answer(TEN_BEST)
+         H.with_patched(neko, {save = function() error("neko.save: write: No space left on device", 0) end}, function()
+            play_run(7, function() end)
+         end)
+         equal(#State.online.list.entries, 10, "entries")
+      end)
+   end,
+
    ["an answer still arrives after a live reload"] = function()
       Network.with(function(connections)
          open_high_scores()

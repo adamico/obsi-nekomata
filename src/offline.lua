@@ -43,7 +43,7 @@ function Offline.load_list(fields)
    for _, entry in ipairs(saved.entries) do
       entry = fields_of(entry)
       local rank, score = whole(entry.rank, 1), whole(entry.score, 1)
-      local signed = type(entry.letters) == "string" and entry.letters:match("^[A-Z][A-Z][A-Z]$")
+      local signed = type(entry.letters) == "string" and entry.letters:match(Config.ONLINE.letters_pattern)
       if rank and score and signed and #list.entries < Config.ONLINE.entries then
          list.entries[#list.entries + 1] = {rank = rank, letters = entry.letters, score = score}
       end

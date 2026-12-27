@@ -27,6 +27,7 @@ end
 -- Called once per rendered frame. A rendered frame can run no game step at all, so
 -- what it reads is kept until a step has seen it. The engine itself reads the
 -- button once per rendered frame: a press shorter than that never gets here.
+---@param state {samples: boolean[], pressed: PressedInputs}
 function Input.poll(state)
    local samples = state.samples
    if input.pressed(input.BTN1) or input.key_pressed(input.KEY_SPACE) or input.mouse_pressed(input.MOUSE_LEFT) then

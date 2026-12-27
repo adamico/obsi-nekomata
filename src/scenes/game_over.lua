@@ -7,6 +7,7 @@ local LetterPicker = require("src.letter_picker")
 local Online = require("src.online")
 local Question = require("src.question")
 local Stars = require("src.stars")
+local Timers = require("src.timers")
 local View = require("src.view")
 local Waves = require("src.waves")
 
@@ -18,7 +19,7 @@ local TITLE_AREA = {x = 0, y = 206, w = 160, h = 34}
 ---@class EndScreen the game over screen
 ---@field state "start"|"asking"|"picking"|"results"
 ---@field rank integer? the run's place in the high scores
----@field delay table the time until the screen takes the button
+---@field timers {delay: number?} delay runs until the screen takes the button
 ---@field question Question? while asking
 ---@field picker LetterPicker? while picking
 
@@ -34,12 +35,12 @@ end
 local machine = Fsm.new("ask:start>asking,pick:start|asking|results>picking,show:start|asking|picking>results", {
    asking = function(screen) screen.question = Question.about_posting() end,
    picking = function(screen, from)
-      if from == "results" then screen.delay:reset() end
+      if from == "results" then screen.timers.delay = BUTTON_DELAY end
       screen.picker = LetterPicker.new(State.identity)
       post_run()
    end,
    results = function(screen)
-      screen.delay:reset()
+      screen.timers.delay = BUTTON_DELAY
       post_run()
    end,
 })
@@ -72,7 +73,7 @@ function GameOver.enter()
    end
    Stars.calm(State.sky)
    State.online.posted = nil
-   State.end_screen = {state = "start", rank = State.game.rank, delay = util.timer(BUTTON_DELAY)}
+   State.end_screen = {state = "start", rank = State.game.rank, timers = {delay = BUTTON_DELAY}}
    advance(State.end_screen)
 end
 
@@ -104,12 +105,12 @@ local UPDATES = {
 function GameOver.update(dt)
    Stars.update(State.sky, dt)
    local screen, pressed = State.end_screen, State.input.pressed
-   screen.delay:update(dt)
+   Timers.update(screen, dt)
    if screen.state == "results" and needs_letters() then machine:send(screen, "pick") end
-   if screen.delay.left <= 0 then
+   if not Timers.active(screen, "delay") then
       UPDATES[screen.state](screen, pressed)
    elseif pressed.button and screen.state ~= "results" then
-      screen.delay:reset()
+      screen.timers.delay = BUTTON_DELAY
    end
 end
 
@@ -125,7 +126,7 @@ end
 
 function GameOver.draw()
    local game, screen = State.game, State.end_screen
-   local record, ready = screen.rank == 1, screen.delay.left <= 0
+   local record, ready = screen.rank == 1, not Timers.active(screen, "delay")
    Stars.draw_sky(State.sky)
    View.text_center("Game over", 14, gfx.COLOR_RED, 2)
    View.text_center("Score: "..game.score, 60, record and gfx.COLOR_YELLOW or gfx.COLOR_GREEN)

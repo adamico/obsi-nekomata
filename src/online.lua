@@ -128,33 +128,41 @@ local function split(line)
    return fields
 end
 
----@type table<string, fun(answer: OnlineList, fields: string[])> by a line's first field
+---@class Answer
+---@field list OnlineList? nil for a refusal
+---@field refused string? the reason of a refusal
+---@field removed boolean? true when it answers a removal
+
+---@type table<string, fun(answer: Answer, fields: string[])> by a line's first field
 local LINES = {
    entry = function(answer, fields)
+      local entries = answer.list.entries
       local rank, letters, score = math.tointeger(fields[2]), fields[3], math.tointeger(fields[4])
-      if rank and score and letters:match("^%u%u%u$") and #answer.entries < ONLINE.entries then
-         answer.entries[#answer.entries + 1] = {rank = rank, letters = letters, score = score}
+      if rank and score and letters:match(ONLINE.letters_pattern) and #entries < ONLINE.entries then
+         entries[#entries + 1] = {rank = rank, letters = letters, score = score}
       end
    end,
    own = function(answer, fields)
       local rank, score = math.tointeger(fields[2]), math.tointeger(fields[3])
-      if rank and score then answer.own = {rank = rank, score = score} end
+      if rank and score then answer.list.own = {rank = rank, score = score} end
    end,
+   removed = function(answer) answer.removed = true end,
 }
 
 ---@param text string an answer, as the server's README describes it
----@return OnlineList? answer nil for a refusal
----@return string? reason of a refusal
+---@return Answer? answer nil for a text that isn't one
 local function read_answer(text)
    local answer
    for line in text:gmatch("[^\n]+") do
       local fields = split(line)
-      if not answer then
-         if fields[1] == "refused" then return nil, fields[2] end
-         if fields[1] ~= "list" then return nil end
-         answer = {entries = {}}
-      elseif LINES[fields[1]] then
-         LINES[fields[1]](answer, fields)
+      if answer then
+         if LINES[fields[1]] then LINES[fields[1]](answer, fields) end
+      elseif fields[1] == "refused" and (fields[2] or "") ~= "" then
+         return {refused = fields[2]}
+      elseif fields[1] == "list" then
+         answer = {list = {entries = {}}}
+      else
+         return nil
       end
    end
    return answer
@@ -168,23 +176,32 @@ local function settle_unsent(online)
    Offline.save_unsent(nil)
 end
 
+---@param asked string the type of the request
+---@param answer Answer?
+---@return boolean settled false when the server must be asked again later
+local function settles(asked, answer)
+   if not answer or answer.refused == "too-often" then return false end
+   return asked ~= "remove" or answer.removed == true
+end
+
 ---@param online Online
 ---@param text string
 local function receive(online, text)
    if online.state ~= "asking" then return end
    local asked, sent, identity = online.asked, online.sent, State.identity
-   local answer, reason = read_answer(text)
-   if answer then
-      online.list, online.renewed = answer, true
-      Offline.keep_list(answer)
-   elseif asked == "remove" or reason == "too-often" then
+   local answer = read_answer(text)
+   if not settles(asked, answer) then
       machine:send(online, "finish")
       return
    end
-   if reason == "letters" and sent.letters then
+   if answer.list then
+      online.list, online.renewed = answer.list, true
+      Offline.keep_list(answer.list)
+   end
+   if answer.refused == "letters" and sent.letters then
       Identity.refuse_letters(identity, sent.letters)
    elseif asked == "post" and identity.waiting ~= "remove" then
-      online.posted = answer and answer.own
+      online.posted = answer.list and answer.list.own
       settle_unsent(online)
    end
    if CHANGES[asked] then Identity.settle(identity, sent) end

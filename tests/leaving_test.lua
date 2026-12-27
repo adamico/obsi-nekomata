@@ -9,6 +9,7 @@ local equal, step = H.equal, Network.step
 
 local ID = ("0123456789abcdef"):rep(2)
 local OTHERS = "list\nentry\t1\tOMA\t44250"
+local REMOVED = OTHERS.."\nremoved"
 local WITH_OWN = OTHERS.."\nentry\t2\tNEK\t1200\nown\t2\t1200"
 
 ---@param ... string names in State.input.pressed, each in a step of its own
@@ -89,6 +90,50 @@ local function answer_list(connection)
 end
 
 return {
+   ["only the answer to a removal ends it"] = function()
+      for name, wrong in pairs({
+         ["another list"] = OTHERS, ["something else"] = "<html>502", ["a refusal"] = "refused\trules",
+      }) do
+         Network.with(function(connections)
+            open_high_scores()
+            accept(connections[1])
+            stop_posting()
+            reply(connections[1], WITH_OWN)
+            equal(table.concat(types(connections[1]), " "), "list remove", "requests")
+            reply(connections[1], wrong)
+            equal(connections[1].status, "closing", "connection after "..name)
+            equal(Identity.load(Save.read()).waiting, "remove", "waiting change after "..name)
+            connections[1]:finish(true)
+            step(Title, 31)
+            accept(connections[2])
+            equal(table.concat(types(connections[2]), " "), "remove", "requests of the next connection after "..name)
+            reply(connections[2], REMOVED)
+            equal(Identity.load(Save.read()).waiting, nil, "waiting change in the end after "..name)
+         end)
+      end
+   end,
+
+   ["a change waits when the server closes the connection without an answer, or answers something else"] = function()
+      for name, fate in pairs({
+         closed = function() end, ["something else"] = function(connection) reply(connection, "<html>502") end,
+      }) do
+         for _, waiting in ipairs({"letters", "remove"}) do
+            Network.with(function(connections)
+               start({posting = waiting == "letters", letters = "NEK", id = ID, waiting = waiting})
+               step(Title, 0)
+               accept(connections[1])
+               fate(connections[1])
+               connections[1]:finish(true)
+               step(Title, 29)
+               equal(#connections, 1, "connections before the pause ends")
+               step(Title, 2)
+               accept(connections[2])
+               equal(table.concat(types(connections[2]), " "), waiting, "requests after "..name)
+            end)
+         end
+      end
+   end,
+
    ["other letters go out at once and show on the player's entry, without a new score"] = function()
       Network.with(function(connections)
          open_high_scores()
@@ -245,7 +290,7 @@ return {
          equal(table.concat(types(connections[2]), " "), "remove", "requests")
          assert(connections[2]:last_request():find('"player":"'..ID..'"', 1, true), "no player")
          assert(not connections[2]:last_request():find("letters"), "letters in the removal")
-         reply(connections[2], OTHERS)
+         reply(connections[2], REMOVED)
          assert(not H.find_text(Title, "NEK 1200"), "the entry still shows")
          connections[2]:finish(true)
          step(Title, 31)
@@ -294,7 +339,7 @@ return {
             if name == "connecting" then accept(connections[1]) else reply(connections[1], WITH_OWN) end
             local sent = table.concat(types(connections[1]), " ")
             equal(sent, name == "connecting" and "remove" or "post remove", "requests while "..name)
-            reply(connections[1], OTHERS)
+            reply(connections[1], REMOVED)
             equal(#connections[1].sent, name == "connecting" and 1 or 2, "requests in the end while "..name)
             equal(connections[1].status, "closing", "connection while "..name)
          end)
@@ -329,7 +374,7 @@ return {
             press("down")
             local connection = connections[#connections]
             accept(connection)
-            for _ = 1, 4 do reply(connection, OTHERS) end
+            for _ = 1, 4 do reply(connection, REMOVED) end
             equal(table.concat(types(connection), " "), "remove", "requests in the end when "..name)
             equal(State.online.unsent, nil, "unsent score when "..name)
             for i = 2, #connections do
@@ -351,7 +396,7 @@ return {
             start_posting()
             end_run(300)
             reply(connections[1], late)
-            reply(connections[1], OTHERS)
+            reply(connections[1], REMOVED)
             equal(table.concat(types(connections[1]), " "), "post remove post", "requests")
             assert(connections[1]:last_request():find('"score":300', 1, true), connections[1]:last_request())
          end)
@@ -370,7 +415,7 @@ return {
          stop_posting()
          accept(connections[2])
          equal(table.concat(types(connections[2]), " "), "remove", "requests")
-         reply(connections[2], OTHERS)
+         reply(connections[2], REMOVED)
          equal(Identity.load(Save.read()).waiting, nil, "waiting change")
       end)
    end,
@@ -395,7 +440,7 @@ return {
          answer_list(connections[1])
          stop_posting()
          accept(connections[2])
-         reply(connections[2], OTHERS)
+         reply(connections[2], REMOVED)
          connections[2]:finish(true)
          step(Title, 0)
          start_posting()
@@ -425,7 +470,7 @@ return {
          end_run(300)
          accept(connections[4])
          equal(table.concat(types(connections[4]), " "), "remove", "requests before the removal's answer")
-         reply(connections[4], OTHERS)
+         reply(connections[4], REMOVED)
          equal(table.concat(types(connections[4]), " "), "remove post", "requests")
          assert(connections[4]:last_request():find('"letters":"OEK"', 1, true), connections[4]:last_request())
          reply(connections[4], OTHERS.."\nown\t2\t300")
@@ -469,7 +514,7 @@ return {
          start_posting()
          end_run(300)
          equal(table.concat(types(connections[2]), " "), "remove", "requests")
-         reply(connections[2], OTHERS)
+         reply(connections[2], REMOVED)
          equal(table.concat(types(connections[2]), " "), "remove post", "requests after the answer")
       end)
    end,
@@ -482,7 +527,7 @@ return {
          press("down")
          change_letters()
          accept(connections[1])
-         reply(connections[1], OTHERS)
+         reply(connections[1], REMOVED)
          equal(table.concat(types(connections[1]), " "), "remove post", "requests")
       end)
    end,
@@ -497,7 +542,7 @@ return {
          reply(connections[2], WITH_OWN)
          equal(table.concat(types(connections[2]), " "), "letters remove", "requests")
          equal(Identity.load(Save.read()).waiting, "remove", "waiting change")
-         reply(connections[2], OTHERS)
+         reply(connections[2], REMOVED)
          equal(Identity.load(Save.read()).waiting, nil, "waiting change in the end")
       end)
    end,
