@@ -6,6 +6,7 @@
 local Audio = require("src.audio")
 local Clock = require("src.clock")
 local Config = require("src.config")
+local Identity = require("src.identity")
 local Input = require("src.input")
 local Leaderboard = require("src.leaderboard")
 local Online = require("src.online")
@@ -47,12 +48,13 @@ end
 ---@field next_scene string? the scene to enter after this step
 ---@field records {scores: integer[], max_wave: integer}
 ---@field selected_wave integer
----@field input {samples: boolean[], pressed: table<string, boolean>}
+---@field input {samples: boolean[], pressed: PressedInputs}
 ---@field sky Sky
 ---@field online Online
+---@field identity Identity
 ---@field menu integer? the selected line of the title screen
 ---@field game Game? the run being played, or the last one
----@field end_screen {rank: integer?, delay: table}? of the game over screen
+---@field end_screen EndScreen? of the game over screen
 
 function _init()
    ---@type State
@@ -63,6 +65,7 @@ function _init()
       records = Leaderboard.load(),
       selected_wave = 1,
       online = Online.new(),
+      identity = Identity.load(),
       input = Input.new(),
       sky = Stars.new(),
    }

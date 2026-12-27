@@ -12,6 +12,7 @@ local LINE_HEIGHT = 16
 View.ROW_HEIGHT = LINE_HEIGHT
 local FONT_HEIGHT = 12
 local BLOCK_GAP = 8 -- extra space between two blocks of lines
+local TRIANGLE_HEIGHT = 7
 local FRAME_WIDTH = 2 -- just outside the field
 
 -- The parts of the screen beside the field, in field coordinates. src/hud.lua
@@ -28,6 +29,20 @@ local MARGINS = {
    {x = 0, y = -TOP, w = FIELD.width, h = TOP},
    {x = 0, y = FIELD.height, w = FIELD.width, h = TOP},
 }
+
+---@class Area a rectangle, in field coordinates
+---@field x number
+---@field y number
+---@field w number
+---@field h number
+
+---@param x number on the screen, in game pixels
+---@param y number
+---@return number x in field coordinates
+---@return number y
+function View.from_screen(x, y)
+   return x - LEFT, y - TOP
+end
 
 -- Call first in every _draw: it puts field (0, 0) in place.
 function View.begin()
@@ -240,6 +255,39 @@ function View.text_center(text, y, color, scale, alpha)
    scale = scale or 1
    local w = neko.measure_text(text, scale)
    gfx.text_ex(text, (FIELD.width - w) // 2, px(y), scale, 0, color, alpha or 1, 0)
+end
+
+---Draws a text in the middle of an area.
+---@param text string
+---@param area Area
+---@param color integer
+---@param scale number?
+function View.text_middle(text, area, color, scale)
+   scale = scale or 1
+   local x = area.x + (area.w - neko.measure_text(text, scale)) // 2
+   gfx.text_ex(text, px(x), px(area.y + (area.h - FONT_HEIGHT * scale) // 2), scale, 0, color, 1, 0)
+end
+
+---@param text string
+---@param area Area
+---@param marked boolean? whether the arrows chose it
+function View.button(text, area, marked)
+   local color = marked and gfx.COLOR_RED or gfx.COLOR_WHITE
+   View.rect_fill(area.x, area.y, area.w, area.h, color)
+   View.rect_fill(area.x + 1, area.y + 1, area.w - 2, area.h - 2, gfx.COLOR_BLACK)
+   View.text_middle(text, area, color)
+end
+
+---Draws a triangle in the middle of an area.
+---@param area Area
+---@param direction "up"|"down"
+---@param color integer
+function View.triangle(area, direction, color)
+   local x, y = area.x + area.w // 2, area.y + (area.h - TRIANGLE_HEIGHT) // 2
+   for row = 0, TRIANGLE_HEIGHT - 1 do
+      local reach = direction == "up" and row or TRIANGLE_HEIGHT - 1 - row
+      View.rect_fill(x - reach, y + row, 2 * reach + 1, 1, color)
+   end
 end
 
 -- Centres a line made of {text, color} parts.

@@ -105,6 +105,17 @@ The five best scores made on this machine.
 The ten best scores of all players, kept by a server. Each has a rank, three letters and a score.
 _Avoid_: Global scores, world ranking
 
+**Online Rank**:
+The place of a player's best score among those of all players.
+
+**Letters**:
+The three letters, from A to Z, that a player signs online scores with. Two players can have the same ones.
+_Avoid_: Name, initials
+
+**Posting**:
+Sending the score of each run to the online leaderboard. It is off until the player agrees.
+_Avoid_: Uploading, sharing
+
 **Rules Version**:
 A number that goes up when a change to the rules makes older scores unfair to compare.
 

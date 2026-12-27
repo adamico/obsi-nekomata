@@ -1,5 +1,6 @@
 -- The five best scores and the furthest wave reached, kept in the save file.
 local Config = require("src.config")
+local Save = require("src.save")
 local View = require("src.view")
 
 local Leaderboard = {}
@@ -7,7 +8,7 @@ local Leaderboard = {}
 local SIZE = 5
 
 local function save(records)
-   neko.save({version = Config.RULES_VERSION, scores = records.scores, max_wave = records.max_wave})
+   Save.write({version = Config.RULES_VERSION, scores = records.scores, max_wave = records.max_wave})
 end
 
 local function valid_max_wave(value)
@@ -32,8 +33,7 @@ end
 -- An older save keeps its unlocked waves and starts an empty score table. A save
 -- that was damaged or edited by hand must not stop the game from starting.
 function Leaderboard.load()
-   local readable, saved = pcall(neko.load) -- raises when the file isn't JSON
-   if not readable or type(saved) ~= "table" then saved = {} end
+   local saved = Save.read()
    return {
       scores = valid_scores(saved.version == Config.RULES_VERSION and saved.scores),
       max_wave = valid_max_wave(saved.max_wave),

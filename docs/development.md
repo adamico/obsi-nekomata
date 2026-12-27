@@ -24,7 +24,13 @@ How the code, the art, the music, the sounds and the saves are laid out. Read it
   about a new best score
 - `src/score.lua`, `leaderboard.lua`: points and combos, and what is saved
 - `src/online.lua`: the online top 10. The only module that opens a connection. A screen that
-  shows the list calls `Online.want_list` in every step
+  shows the list calls `Online.want_list` in every step. `Online.post` sends a score at once.
+  Both only note a message in `online.wanted`: each connection sends what is wanted, one message
+  at a time, in the order of `REQUEST_ORDER`
+- `src/identity.lua`: who the player is online: the answer about posting, the letters and the id
+- `src/question.lua`, `letter_picker.lua`: a yes or no question and the three letters, for any
+  screen with a free lower half. The screen keeps their state and asks `update` for the answer
+- `src/save.lua`: the only module that reads or writes the save
 - `src/fsm.lua`: state machines from a string DSL
 - `src/view.lua`: drawing; only it knows where the field sits on the screen. Its shapes,
   sprites and texts take an optional alpha. `View.glow` draws every glow. Draw glows before
@@ -43,6 +49,9 @@ How the code, the art, the music, the sounds and the saves are laid out. Read it
 - `src/wreck.lua`: the beaten Boss, in `game.wreck` until its final burst. It's no longer an
   Enemy, and the wave machine waits in `boss_exploding` until the burst calls
   `WaveFsm.end_explosion`
+- `src/input.lua`: what went down since the last step. `pressed.button` is the one button, a tap
+  included, and `pressed.tap` the place of a tap or click. A phone has no arrows, so whatever
+  they do in a menu needs an area to tap too (`Input.tapped`)
 - `src/hud.lua`: the side panels and the wave messages
 - `src/sprites.lua`: where each sprite is on `sprites.png`
 - `src/stars.lua`: the sky, which every scene steps and draws over the whole screen. Star
@@ -233,12 +242,22 @@ messages. The address is `Config.ONLINE.server`, and for now it is a server on y
 machine. To see the list, follow that README to start the server and fill it with made-up
 scores, then run the game. Without the server, the screen shows only the local scores.
 
+After the first run with points, the game over screen asks whether to post scores, then for
+three letters. From then on every run with points is posted, and the server keeps the best one.
+To be asked again, remove `identity` from the save.
+
 `Config.RULES_VERSION` tells the server which scores to list. Before raising it, raise `rules`
 in the server's `src/games.js`: the server refuses a version that it doesn't know.
 
 ## Saved data
 
-`src/leaderboard.lua` saves the five best scores and the furthest wave reached,
+Each part of the game keeps its own fields in the save and writes them with `Save.write`,
+which leaves the others alone.
+
+`src/identity.lua` keeps the field `identity`. An answer or letters that can't be right are
+asked for again.
+
+`src/leaderboard.lua` keeps the five best scores and the furthest wave reached,
 with a `version`. When a rule change makes old scores unfair, raise
 `Config.RULES_VERSION`: older saves then keep their unlocked waves and start an empty
 score table. A save that can't be read counts as empty, and values that can't be right are

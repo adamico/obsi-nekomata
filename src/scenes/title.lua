@@ -1,5 +1,6 @@
 local Audio = require("src.audio")
 local Config = require("src.config")
+local Input = require("src.input")
 local Leaderboard = require("src.leaderboard")
 local Online = require("src.online")
 local Stars = require("src.stars")
@@ -10,6 +11,7 @@ local Title = {}
 
 local PLAY, SCORES = 1, 2
 local SCORES_Y = 148
+local MENU_AREAS = {{x = 0, y = 74, w = 320, h = 19}, {x = 0, y = 93, w = 320, h = 24}}
 local LOCAL_X, ONLINE_X = 8, 112
 
 function Title.enter()
@@ -22,13 +24,18 @@ function Title.update(dt)
    Stars.update(State.sky, dt)
    local pressed = State.input.pressed
    local line, wave = State.menu, State.selected_wave
+   local tapped_line
+   for i, area in ipairs(MENU_AREAS) do
+      if Input.tapped(pressed, area) and i ~= line then tapped_line = i end
+   end
+   if tapped_line then State.menu = tapped_line end
    if pressed.up then State.menu = PLAY end
    if pressed.down then State.menu = SCORES end
-   if State.menu == SCORES then Online.want_list(State.online) end
+   if State.menu == SCORES then Online.want_list(State.online, State.identity) end
    if pressed.left then State.selected_wave = math.max(State.selected_wave - 1, 1) end
    if pressed.right then State.selected_wave = math.min(State.selected_wave + 1, State.records.max_wave) end
    if State.menu ~= line or State.selected_wave ~= wave then Audio.play("menu_move") end
-   if pressed.button and State.menu == PLAY then
+   if pressed.button and State.menu == PLAY and not tapped_line then
       Audio.play("menu_confirm")
       State.next_scene = "game_play"
    end
@@ -57,10 +64,10 @@ local function draw_help()
 end
 
 local function draw_scores()
-   local entries = State.online.entries
-   if entries then
+   local list = State.online.list
+   if list then
       Leaderboard.draw_column(State.records, LOCAL_X, SCORES_Y)
-      Online.draw(entries, ONLINE_X, SCORES_Y)
+      Online.draw(list, ONLINE_X, SCORES_Y)
    else
       Leaderboard.draw(State.records, SCORES_Y)
    end

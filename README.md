@@ -19,6 +19,7 @@ screen or gamepad A.
 | Hold                   | slow down and charge; hold for too long and you burn out |
 | Release a full charge  | fire a Charged Shot, which hits everything around it     |
 | Arrows, WASD or d-pad  | choose the wave to start from, or see the high scores    |
+| Tap a line of the menu | see the high scores without arrows                       |
 
 - A burned-out ship can't fire for a second, but it can still be hit.
 - Nine waves lead to a boss. Beat it, and a harder cycle begins.
@@ -26,6 +27,13 @@ screen or gamepad A.
   pays it out.
 - Some enemies send your shots back, and some swallow them and spit them out.
 - Powerups drift down to you: rapid fire, piercing shots, a shield and health.
+
+## Online scores
+
+After your first run with points, the game asks whether to post your scores online. If you
+agree, you pick three letters, and everyone can see them with your best score. The game also
+sends the waves you started from and reached, how long the run took, and a random number that
+stands for you. It sends no score if you say no.
 
 ## Run it from source
 

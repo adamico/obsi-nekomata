@@ -2,7 +2,7 @@
 
 The High scores screen shows the ten best scores of all players beside the five best on this machine. They come from a [leaderboard server](https://github.com/nekomata-engine/leaderboard), over a connection that can be slow, fail or drop at any moment. A run must never notice.
 
-So `src/online.lua` does everything online, and no code of a run calls it. It connects when a screen wants the list, asks, and closes the connection. `main.lua` steps it once a frame with the real time, whatever scene plays.
+So `src/online.lua` does everything online, and no code of a run calls it. It connects when a screen wants the list or there is a score to send, asks, and closes the connection. `main.lua` steps it once a frame with the real time, whatever scene plays.
 
 `State` holds plain data only, so that a live reload keeps a run going. The open connection is the one exception: it is in `State.online`.
 
@@ -14,5 +14,5 @@ So `src/online.lua` does everything online, and no code of a run calls it. It co
 
 ## Consequences
 
-- After each connection, a good one or a failed one, the game waits `Config.ONLINE.pause_duration` before the next. An open High scores screen refreshes at that pace, and a stopped server isn't asked every frame.
+- After each connection, a good one or a failed one, the game waits `Config.ONLINE.pause_duration` before the next. An open High scores screen refreshes at that pace, and a stopped server isn't asked every frame. A score doesn't wait: it goes out at once, and only once.
 - A failure shows nothing. The screen keeps the last list, or shows only the local scores when there is none.

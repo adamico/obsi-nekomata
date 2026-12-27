@@ -23,6 +23,7 @@ function Helper.new_game(wave)
       records = {scores = {0, 0, 0, 0, 0}, max_wave = 1},
       selected_wave = wave or 1,
       online = Online.new(),
+      identity = {posting = false},
    }
    GamePlay.enter()
    local game = State.game
