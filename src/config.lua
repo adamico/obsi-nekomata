@@ -14,7 +14,7 @@ Config.RULES_VERSION = 2
 ---@field column_width integer
 ---@field letters_pattern string what a player's letters match
 Config.ONLINE = {
-   server = "ws://localhost:8787",
+   server = "wss://leaderboard.nekomata-engine.workers.dev",
    entries = 10,
    answer_duration = 15,
    pause_duration = 30,

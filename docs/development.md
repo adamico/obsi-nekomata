@@ -249,9 +249,10 @@ itself. The first build downloads the engine's web template.
 
 The title's High scores screen gets its online list from a
 [leaderboard server](https://github.com/nekomata-engine/leaderboard), whose README describes the
-messages. The address is `Config.ONLINE.server`, and for now it is a server on your own
-machine. To see the list, follow that README to start the server and fill it with made-up
-scores, then run the game. Without the server, the screen shows the last list it received with its
+messages. The address is `Config.ONLINE.server`. To
+try changes without touching the real list, follow that README to start the server on your own
+machine and fill it with made-up scores, set the address to `ws://localhost:8787` and run the
+game. Without the server, the screen shows the last list it received with its
 date, or only the local scores.
 
 After the first run with points, the game over screen asks whether to post scores, then for
