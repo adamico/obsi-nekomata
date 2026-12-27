@@ -40,12 +40,12 @@ return {
       equal(sounds_of(Title, "left", "down"), "menu_move", "two keys, one change")
    end,
 
-   ["starting a run from the title confirms, and the button on the high scores doesn't"] = function()
+   ["starting a run from the title and opening the posting panel confirm"] = function()
       open_title(1)
       equal(sounds_of(Title, "button"), "menu_confirm")
       open_title(1)
       equal(sounds_of(Title, "down"), "menu_move")
-      equal(sounds_of(Title, "button"), "", "on the high scores")
+      equal(sounds_of(Title, "button"), "menu_confirm", "on the high scores")
    end,
 
    ["the game over screen confirms both ways out, once it takes the button"] = function()

@@ -1,5 +1,6 @@
 local Config = require("src.config")
 local Fsm = require("src.fsm")
+local Identity = require("src.identity")
 local Timers = require("src.timers")
 local View = require("src.view")
 
@@ -7,7 +8,8 @@ local Online = {}
 
 local ONLINE = Config.ONLINE
 local ROWS = ONLINE.entries // 2
-local REQUEST_ORDER = {"post", "list"}
+local REQUEST_ORDER = {"remove", "post", "letters", "list"}
+local CHANGES = {letters = true, remove = true}
 
 ---@class OnlineEntry
 ---@field rank integer
@@ -34,6 +36,7 @@ local REQUEST_ORDER = {"post", "list"}
 ---@field connection Nekomata.Connection? nil while idle
 ---@field wanted table<string, table> the requests still to send, by type. Each holds the message's fields
 ---@field asked string? the type of the request that waits for its answer
+---@field change table<string, any>? the last message with a change of the player's, as it was sent
 ---@field list OnlineList? the last list received, nil before the first one
 ---@field posted OnlineStanding? the player's place once the last score posted has arrived
 
@@ -44,9 +47,17 @@ end
 
 local machine
 
+---Puts what the server doesn't know yet about the player among the requests, on every connection.
+---@param online Online
+local function offer_change(online)
+   local identity = State.identity
+   if identity.waiting then online.wanted[identity.waiting] = Identity.change(identity) end
+end
+
 ---Sends the next request, or finishes when there is none.
 ---@param online Online
 local function ask_next(online)
+   offer_change(online)
    for _, type in ipairs(REQUEST_ORDER) do
       local message = online.wanted[type]
       if message then
@@ -54,6 +65,7 @@ local function ask_next(online)
          online.asked = type
          online.timers = {answer = ONLINE.answer_duration}
          message.type, message.rules = type, Config.RULES_VERSION
+         if CHANGES[type] then online.change = message end
          online.connection:send(neko.to_json(message))
          return
       end
@@ -129,6 +141,11 @@ local function receive(online, text)
       online.list = answer
       if online.asked == "post" then online.posted = answer.own end
    end
+   if online.asked == "remove" and not answer then
+      machine:send(online, "finish")
+      return
+   end
+   if CHANGES[online.asked] then Identity.settle(State.identity, online.change) end
    ask_next(online)
 end
 
@@ -162,6 +179,20 @@ function Online.post(online, identity, run)
    })
 end
 
+---Sends at once what the server doesn't know yet about the player, and nothing else once they stopped posting.
+---@param online Online
+function Online.send_change(online)
+   local identity = State.identity
+   if not identity.posting then online.wanted = {} end
+   if identity.waiting then want(online, identity.waiting, Identity.change(identity)) end
+end
+
+---Tries again to send what is still waiting, once a pause is over. Call it in every step of a quiet screen.
+---@param online Online
+function Online.retry_change(online)
+   if online.state == "idle" and not Timers.active(online, "pause") then Online.send_change(online) end
+end
+
 ---@param online Online
 ---@param dt number
 function Online.update(online, dt)
@@ -181,13 +212,20 @@ function Online.update(online, dt)
    end)
 end
 
+---@param list OnlineList
+---@return OnlineStanding? own nil once the player stops posting, whatever the list says
+local function own_place(list)
+   local identity = State.identity
+   return identity.posting and identity.waiting ~= "remove" and list.own or nil
+end
+
 ---Draws the online top 10 in two columns, and the player's own rank under them when it's below 10.
 ---@param list OnlineList
 ---@param x number the first column's left side
 ---@param y number the first row's top
 function Online.draw(list, x, y)
    View.text("Online top "..ONLINE.entries, x, y - View.ROW_HEIGHT, gfx.COLOR_RED)
-   local own = list.own
+   local own = own_place(list)
    for i = 1, ONLINE.entries do
       local entry = list.entries[i]
       local column, row = (i - 1) // ROWS, (i - 1) % ROWS

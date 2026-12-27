@@ -3,6 +3,7 @@ local Config = require("src.config")
 local Input = require("src.input")
 local Leaderboard = require("src.leaderboard")
 local Online = require("src.online")
+local PostingPanel = require("src.posting_panel")
 local Stars = require("src.stars")
 local View = require("src.view")
 local Waves = require("src.waves")
@@ -16,13 +17,12 @@ local LOCAL_X, ONLINE_X = 8, 112
 
 function Title.enter()
    State.menu = PLAY
+   State.posting_panel = nil
    Audio.play_song("title", "intro")
 end
 
----@param dt number
-function Title.update(dt)
-   Stars.update(State.sky, dt)
-   local pressed = State.input.pressed
+---@param pressed PressedInputs
+local function update_menu(pressed)
    local line, wave = State.menu, State.selected_wave
    local tapped_line
    for i, area in ipairs(MENU_AREAS) do
@@ -31,7 +31,6 @@ function Title.update(dt)
    if tapped_line then State.menu = tapped_line end
    if pressed.up then State.menu = PLAY end
    if pressed.down then State.menu = SCORES end
-   if State.menu == SCORES then Online.want_list(State.online, State.identity) end
    if pressed.left then State.selected_wave = math.max(State.selected_wave - 1, 1) end
    if pressed.right then State.selected_wave = math.min(State.selected_wave + 1, State.records.max_wave) end
    if State.menu ~= line or State.selected_wave ~= wave then Audio.play("menu_move") end
@@ -39,6 +38,20 @@ function Title.update(dt)
       Audio.play("menu_confirm")
       State.next_scene = "game_play"
    end
+   if line == SCORES and State.menu == SCORES then State.posting_panel = PostingPanel.open(pressed) end
+end
+
+---@param dt number
+function Title.update(dt)
+   Stars.update(State.sky, dt)
+   local pressed = State.input.pressed
+   if not State.posting_panel then
+      update_menu(pressed)
+   elseif not PostingPanel.update(State.posting_panel, pressed) then
+      State.posting_panel = nil
+   end
+   Online.retry_change(State.online)
+   if State.menu == SCORES then Online.want_list(State.online, State.identity) end
 end
 
 local function draw_menu()
@@ -64,6 +77,11 @@ local function draw_help()
 end
 
 local function draw_scores()
+   if State.posting_panel then
+      PostingPanel.draw(State.posting_panel)
+      return
+   end
+   PostingPanel.draw_button()
    local list = State.online.list
    if list then
       Leaderboard.draw_column(State.records, LOCAL_X, SCORES_Y)

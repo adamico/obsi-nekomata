@@ -113,7 +113,7 @@ The three letters, from A to Z, that a player signs online scores with. Two play
 _Avoid_: Name, initials
 
 **Posting**:
-Sending the score of each run to the online leaderboard. It is off until the player agrees.
+Sending the score of each run to the online leaderboard. It is off until the player agrees. Turning it off removes their entry from the leaderboard.
 _Avoid_: Uploading, sharing
 
 **Rules Version**:
