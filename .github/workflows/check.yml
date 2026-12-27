@@ -1,0 +1,13 @@
+name: check
+on:
+  pull_request:
+  push:
+    branches: [main]
+  # By hand, to try a change in the shared workflow.
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    # Installs the version in .nekomata-version, runs run_tests.sh, then starts the game.
+    uses: nekomata-engine/nekomata/.github/workflows/game-check.yml@main
