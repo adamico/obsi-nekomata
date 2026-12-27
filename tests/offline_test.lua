@@ -7,23 +7,11 @@ local Leaderboard = require("src.leaderboard")
 local Network = require("tests.scripted_network")
 local Online = require("src.online")
 local Title = require("src.scenes.title")
-local equal = H.equal
+local equal, step, answer = H.equal, Network.step, Network.answer
 
 local LISTED = "list\nentry\t1\tNEK\t48000\nentry\t2\tOMA\t44250"
 local PLAYER = {posting = true, letters = "NEK", id = ("0123456789abcdef"):rep(2)}
 local DATE = os.time({year = 2026, month = 12, day = 27, hour = 12})
-
----@param scene table
----@param seconds number
----@param key string? a key that goes down in the first step
-local function step(scene, seconds, key)
-   State.input.pressed = key and {[key] = true} or {}
-   for _ = 1, math.max(math.floor(seconds * 60 + 0.5), 1) do
-      Online.update(State.online, 1 / 60)
-      scene.update(1 / 60)
-      State.input.pressed = {}
-   end
-end
 
 ---Closes the game and starts it again with what it saved.
 local function restart()
@@ -41,21 +29,14 @@ end
 
 local function open_high_scores()
    Title.enter()
-   step(Title, 0, "down")
-end
-
----@return string texts that the title screen draws, one a line
-local function title_texts()
-   local texts = {}
-   for _, call in ipairs(H.record_draws(Title.draw)) do texts[#texts + 1] = call.text end
-   return table.concat(texts, "\n")
+   step(Title, 0, {down = true})
 end
 
 ---@param text string
 ---@param expected boolean
 ---@param what string
 local function assert_shown(text, expected, what)
-   local texts = title_texts()
+   local texts = H.texts(Title)
    equal(texts:find(text, 1, true) ~= nil, expected, what..", "..text.." in:\n"..texts.."\nshown")
 end
 
@@ -64,15 +45,6 @@ end
 ---@param run fun()
 local function at(time, run)
    H.with_patched(os, {time = function() return time end}, run)
-end
-
----@param connection ScriptedConnection
----@param text string
-local function answer(connection, text)
-   connection:accept()
-   step(Title, 0)
-   connection:answer(text)
-   step(Title, 0)
 end
 
 ---@param score integer
@@ -112,14 +84,14 @@ return {
          start_with({identity = PLAYER})
          at(DATE, function()
             open_high_scores()
-            answer(connections[1], LISTED.."\nown\t37\t1200")
+            answer(connections[1], Title, LISTED.."\nown\t37\t1200")
             assert_shown("as of", false, "a fresh list")
             restart()
             open_high_scores()
             assert_shown("Online top 10, as of 27 Dec\n", true, "after a restart")
             assert_shown("1. NEK 48000\n2. OMA 44250\n3. ---", true, "after a restart")
             assert_shown("Your rank: 37   Best: 1200", true, "after a restart")
-            answer(connections[2], LISTED)
+            answer(connections[2], Title, LISTED)
             assert_shown("as of", false, "a new list")
          end)
       end)
@@ -127,7 +99,7 @@ return {
 
    ["a list shows its date once the game can't renew it"] = function()
       for name, fail in pairs({
-         refused = function(connection) answer(connection, "refused\trules") end,
+         refused = function(connection) answer(connection, Title, "refused\trules") end,
          ["cut off"] = function(connection)
             connection:accept()
             step(Title, 0)
@@ -138,7 +110,7 @@ return {
             start_with({})
             at(DATE, function()
                open_high_scores()
-               answer(connections[1], LISTED)
+               answer(connections[1], Title, LISTED)
                connections[1]:finish(true)
                step(Title, 31)
                assert_shown("as of", false, "while asking again")
@@ -156,7 +128,7 @@ return {
          start_with({})
          at(DATE, function()
             open_high_scores()
-            answer(connections[1], LISTED)
+            answer(connections[1], Title, LISTED)
          end)
          at(DATE + 10 * 86400, function()
             restart()
@@ -216,7 +188,7 @@ return {
          for i = 1, 30 do entries[i] = good end
          start_with({online_list = {rules = rules, date = DATE, entries = entries}})
          open_high_scores()
-         equal(select(2, title_texts():gsub("NEK", "")), 10, "entries of a list that is too long")
+         equal(select(2, H.texts(Title):gsub("NEK", "")), 10, "entries of a list that is too long")
       end)
    end,
 
@@ -227,7 +199,7 @@ return {
          restart()
          open_high_scores()
          equal(#connections, 4, "connections")
-         answer(connections[4], LISTED.."\nown\t37\t1200")
+         answer(connections[4], Title, LISTED.."\nown\t37\t1200")
          equal(posted_scores(connections), "1200", "posts")
          local sent = connections[4].sent[1]:gsub("%s", "")
          for _, field in ipairs({
@@ -237,10 +209,10 @@ return {
          end
          connections[4]:finish(true)
          step(Title, 31)
-         answer(connections[5], LISTED)
+         answer(connections[5], Title, LISTED)
          restart()
          open_high_scores()
-         answer(connections[6], LISTED)
+         answer(connections[6], Title, LISTED)
          equal(posted_scores(connections), "1200", "posts later")
       end)
    end,
@@ -275,17 +247,17 @@ return {
          },
          ["refused for sending too often"] = {
             play = function(connection)
-               answer(connection, "refused\ttoo-often")
+               answer(connection, Title, "refused\ttoo-often")
                connection:finish(true)
                step(GameOver, 120)
             end,
             kept = true,
          },
          ["refused for a block"] = {
-            play = function(connection) answer(connection, "refused\tblocked") end, kept = false,
+            play = function(connection) answer(connection, Title, "refused\tblocked") end, kept = false,
          },
-         listed = {play = function(connection) answer(connection, LISTED.."\nown\t37\t900") end, kept = false},
-         refused = {play = function(connection) answer(connection, "refused\tscore") end, kept = false},
+         listed = {play = function(connection) answer(connection, Title, LISTED.."\nown\t37\t900") end, kept = false},
+         refused = {play = function(connection) answer(connection, Title, "refused\tscore") end, kept = false},
       }) do
          Network.with(function(connections)
             start_with({identity = PLAYER})
@@ -294,7 +266,7 @@ return {
             local before = posted_scores(connections)
             restart()
             open_high_scores()
-            answer(connections[2], LISTED)
+            answer(connections[2], Title, LISTED)
             equal(posted_scores(connections), (before..(case.kept and " 900" or "")):gsub("^ ", ""), name)
          end)
       end
@@ -304,23 +276,21 @@ return {
       Network.with(function(connections)
          start_with({identity = PLAYER})
          end_run(900)
-         answer(connections[1], "refused\tletters")
+         answer(connections[1], Title, "refused\tletters")
          connections[1]:finish(true)
          restart()
          open_high_scores()
-         answer(connections[2], LISTED)
+         answer(connections[2], Title, LISTED)
          connections[2]:finish(true)
          step(Title, 31)
-         answer(connections[3], LISTED)
+         answer(connections[3], Title, LISTED)
          connections[3]:finish(true)
          step(Title, 0)
          equal(posted_scores(connections), "900", "posts with the refused letters")
          assert_shown("NEK is refused", true, "refused letters")
-         for _, key in ipairs({"button", "button", "up", "button", "button", "button", "button"}) do
-            step(Title, 0, key)
-         end
+         Network.press(Title, "button", "button", "up", "button", "button", "button", "button")
          assert_shown("Posting: OEK", true, "other letters")
-         answer(connections[4], LISTED.."\nown\t37\t900")
+         answer(connections[4], Title, LISTED.."\nown\t37\t900")
          equal(posted_scores(connections), "900 900", "posts in the end")
          assert(connections[4].sent[1]:find('"OEK"', 1, true), connections[4].sent[1])
          equal(Online.load().unsent, nil, "unsent score in the end")
@@ -333,14 +303,14 @@ return {
          end_run(900)
          open_high_scores()
          for i = 1, 4 do
-            answer(connections[i], "refused\ttoo-often")
+            answer(connections[i], Title, "refused\ttoo-often")
             equal(#connections[i].sent, 1, "requests of connection "..i)
             connections[i]:finish(true)
             step(Title, 29)
             equal(#connections, i, "connections before the pause ends")
             step(Title, 2)
          end
-         answer(connections[5], LISTED.."\nown\t37\t900")
+         answer(connections[5], Title, LISTED.."\nown\t37\t900")
          equal(posted_scores({connections[5]}), "900", "the score")
          assert(connections[5].sent[2]:find('"letters"', 1, true), "the change of letters")
          connections[5]:answer(LISTED.."\nown\t37\t900")
@@ -358,7 +328,7 @@ return {
          step(Title, 31)
          connections[2]:fail()
          step(Title, 31)
-         answer(connections[3], LISTED.."\nown\t3\t900")
+         answer(connections[3], Title, LISTED.."\nown\t3\t900")
          equal(posted_scores(connections), "900", "posts")
          connections[3]:answer(LISTED.."\nown\t3\t900")
          step(Title, 0)
@@ -373,13 +343,13 @@ return {
             play_offline({1200}, connections)
             restart()
             end_run(score)
-            answer(connections[2], LISTED.."\nown\t37\t"..expected)
+            answer(connections[2], Title, LISTED.."\nown\t37\t"..expected)
             equal(posted_scores(connections), expected, "posts after a run of "..score)
             connections[2]:finish(true)
             step(GameOver, 0)
             restart()
             open_high_scores()
-            answer(connections[3], LISTED)
+            answer(connections[3], Title, LISTED)
             equal(posted_scores(connections), expected, "posts later")
          end)
       end
@@ -417,7 +387,7 @@ return {
             saved.identity = identity
             start_with(saved)
             open_high_scores()
-            answer(connections[2], LISTED)
+            answer(connections[2], Title, LISTED)
             equal(posted_scores(connections), "", "posts when "..name)
          end)
       end
@@ -431,11 +401,11 @@ return {
          H.with_patched(Config, {RULES_VERSION = rules + 1}, function()
             restart()
             open_high_scores()
-            answer(connections[2], LISTED)
+            answer(connections[2], Title, LISTED)
             connections[2]:finish(true)
             step(Title, 0)
             end_run(100)
-            answer(connections[3], LISTED)
+            answer(connections[3], Title, LISTED)
          end)
          equal(posted_scores(connections), "100", "posts")
       end)
@@ -456,7 +426,7 @@ return {
          }) do
             start_with({identity = PLAYER, unsent_run = damaged})
             open_high_scores()
-            answer(connections[#connections], LISTED)
+            answer(connections[#connections], Title, LISTED)
             equal(posted_scores(connections), "", "posts for damaged run "..i)
          end
          end_run(50)
@@ -471,7 +441,7 @@ return {
          local function play(disturb)
             end_run(900)
             step(GameOver, 1)
-            step(GameOver, 0, "button")
+            step(GameOver, 0, {button = true})
             equal(State.next_scene, "game_play", "scene after the button")
             State.next_scene = nil
             math.randomseed(7)

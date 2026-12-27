@@ -384,6 +384,23 @@ function Helper.record_draws(draw)
    return calls
 end
 
+---@param scene table
+---@return string texts that the scene draws, one a line
+function Helper.texts(scene)
+   local texts = {}
+   for _, call in ipairs(Helper.record_draws(scene.draw)) do texts[#texts + 1] = call.text end
+   return table.concat(texts, "\n")
+end
+
+---@param scene table
+---@param text string
+---@return DrawCall? call the first one that holds the text
+function Helper.find_text(scene, text)
+   for _, call in ipairs(Helper.record_draws(scene.draw)) do
+      if call.text and call.text:find(text, 1, true) then return call end
+   end
+end
+
 ---@generic T
 ---@param calls T[] draw calls, or anything else with fields
 ---@param fields table<string, any> the values that a call must have

@@ -7,63 +7,22 @@ local Network = require("tests.scripted_network")
 local Online = require("src.online")
 local Title = require("src.scenes.title")
 local View = require("src.view")
-local equal = H.equal
+local equal, step, tap, tap_at = H.equal, Network.step, Network.tap, Network.tap_at
+local answer_and_finish = Network.answer_and_finish
 
 local ID = ("0123456789abcdef"):rep(2)
 local LISTED = "list\nentry\t1\tNEK\t48000\nentry\t2\tOMA\t44250"
 
----@param scene table
----@param seconds number
----@param pressed table<string, any>? what goes down in the first step, as in State.input
-local function step(scene, seconds, pressed)
-   State.input.pressed = pressed or {}
-   for _ = 1, math.max(math.floor(seconds * 60 + 0.5), 1) do
-      Online.update(State.online, 1 / 60)
-      scene.update(1 / 60)
-      State.input.pressed = {}
-   end
-end
-
 ---@param ... string names in State.input.pressed, each in a step of its own
 local function press(...)
-   for _, name in ipairs({...}) do step(GameOver, 0, {[name] = true}) end
-end
-
----@param scene table
----@return DrawCall[]
-local function texts_of(scene)
-   local texts = {}
-   for _, call in ipairs(H.record_draws(scene.draw)) do
-      if call.text then texts[#texts + 1] = call end
-   end
-   return texts
+   Network.press(GameOver, ...)
 end
 
 ---@param scene table
 ---@param text string
 ---@return boolean
 local function shows(scene, text)
-   for _, call in ipairs(texts_of(scene)) do
-      if call.text:find(text, 1, true) then return true end
-   end
-   return false
-end
-
----@param scene table
----@param x number
----@param y number
-local function tap_at(scene, x, y)
-   step(scene, 0, {button = true, tap = {x = x, y = y}})
-end
-
----Taps the middle of a text. Texts have no width in the tests.
----@param scene table
----@param text string
-local function tap(scene, text)
-   for _, call in ipairs(texts_of(scene)) do
-      if call.text:find(text, 1, true) then return tap_at(scene, call.x, call.y + 6) end
-   end
-   error(text.." isn't shown", 2)
+   return H.find_text(scene, text) ~= nil
 end
 
 ---@param saved table what the save holds when the game starts
@@ -75,23 +34,6 @@ local function end_run(saved, score)
    State.identity = Identity.load()
    State.game.score = score
    GameOver.enter()
-end
-
----@param connection ScriptedConnection
----@return string request without white space
-local function request(connection)
-   return (connection.sent[#connection.sent]:gsub("%s", ""))
-end
-
----@param connection ScriptedConnection
----@param text string
-local function answer(connection, text)
-   connection:accept()
-   step(GameOver, 0)
-   connection:answer(text)
-   step(GameOver, 0)
-   connection:finish(true)
-   step(GameOver, 0)
 end
 
 ---Answers while another scene plays.
@@ -121,9 +63,10 @@ return {
          equal(#connections, 1, "connections")
          connections[1]:accept()
          step(GameOver, 0)
-         local sent = request(connections[1])
+         local sent = connections[1]:last_request()
          for _, field in ipairs({
-            '"type":"post"', '"rules":2', '"letters":"BZC"', '"score":1200', '"start_wave":4', '"wave":6', '"seconds":95',
+            '"type":"post"', '"rules":2', '"letters":"BZC"', '"score":1200', '"start_wave":4', '"wave":6',
+            '"seconds":95',
          }) do
             assert(sent:find(field, 1, true), field.." isn't in "..sent)
          end
@@ -188,8 +131,8 @@ return {
          tap_at(GameOver, 170, 149)
          tap_at(GameOver, 170, 149)
          tap(GameOver, "OK")
-         answer(connections[1], LISTED.."\nown\t37\t1200")
-         assert(request(connections[1]):find('"letters":"BZC"', 1, true), request(connections[1]))
+         answer_and_finish(connections[1], GameOver, LISTED.."\nown\t37\t1200")
+         assert(connections[1]:last_request():find('"letters":"BZC"', 1, true), connections[1]:last_request())
          step(GameOver, 1)
          tap_at(GameOver, 90, 230)
          equal(State.next_scene, "title", "scene")
@@ -222,8 +165,8 @@ return {
       Network.with(function(connections)
          end_run({identity = {posting = true, letters = "NEK", id = ID}}, 900)
          assert(not shows(GameOver, "Post your scores"), "asked again")
-         answer(connections[1], LISTED.."\nown\t14\t1200")
-         local sent = request(connections[1])
+         answer_and_finish(connections[1], GameOver, LISTED.."\nown\t14\t1200")
+         local sent = connections[1]:last_request()
          assert(sent:find('"letters":"NEK"', 1, true) and sent:find('"player":"'..ID..'"', 1, true), sent)
          assert(shows(GameOver, "Online rank: 14   Best: 1200"), "no rank with the better score")
       end)
@@ -270,7 +213,7 @@ return {
             step(Title, 0, {down = true})
             connections[i]:accept()
             step(Title, 0)
-            equal(request(connections[i]):find(ID, 1, true) ~= nil, case.sent or false, "id sent in case "..i)
+            equal(connections[i]:last_request():find(ID, 1, true) ~= nil, case.sent or false, "id sent in case "..i)
          end
       end)
    end,
@@ -278,7 +221,7 @@ return {
    ["a player in the online top 10 has no line of their own"] = function()
       Network.with(function(connections)
          end_run({identity = {posting = true, letters = "OMA", id = ID}}, 100)
-         answer(connections[1], LISTED.."\nown\t2\t44250")
+         answer_and_finish(connections[1], GameOver, LISTED.."\nown\t2\t44250")
          Title.enter()
          step(Title, 0, {down = true})
          assert(shows(Title, "2. OMA 44250"), "no entry")
@@ -289,9 +232,9 @@ return {
    ["a score that is refused, cut off or can't be sent changes nothing, and game over doesn't try again"] = function()
       for _, fate in ipairs({
          function(connection) connection:fail() end,
-         function(connection) answer(connection, "refused\ttoo-high") end,
-         function(connection) answer(connection, "refused\ttoo-often") end,
-         function(connection) answer(connection, "refused\ta reason from later") end,
+         function(connection) answer_and_finish(connection, GameOver, "refused\ttoo-high") end,
+         function(connection) answer_and_finish(connection, GameOver, "refused\ttoo-often") end,
+         function(connection) answer_and_finish(connection, GameOver, "refused\ta reason from later") end,
          function(connection)
             connection:accept()
             step(GameOver, 0)
@@ -313,7 +256,7 @@ return {
    ["refused letters are asked for again, then the score goes out with the new ones"] = function()
       Network.with(function(connections)
          end_run({identity = {posting = true, letters = "KKK", id = ID}}, 1200)
-         answer(connections[1], "refused\tletters")
+         answer_and_finish(connections[1], GameOver, "refused\tletters")
          assert(shows(GameOver, "Those letters are refused"), "the player isn't told")
          assert(not shows(GameOver, "Button: restart"), "the results are still there")
          press("button", "button", "button", "button")
@@ -321,7 +264,7 @@ return {
          step(GameOver, 1)
          press("up", "button", "button", "button", "button")
          equal(#connections, 2, "connections")
-         answer(connections[2], LISTED.."\nown\t37\t1200")
+         answer_and_finish(connections[2], GameOver, LISTED.."\nown\t37\t1200")
          local sent = connections[2].sent[1]:gsub("%s", "")
          assert(sent:find('"letters":"LKK"', 1, true) and sent:find('"score":1200', 1, true), sent)
          assert(shows(GameOver, "Online rank: 37"), "no rank")
@@ -333,7 +276,7 @@ return {
       Network.with(function(connections)
          end_run({identity = {posting = true, letters = "KKK", id = ID}}, 1200)
          for i = 1, 2 do
-            answer(connections[i], "refused\tletters")
+            answer_and_finish(connections[i], GameOver, "refused\tletters")
             assert(shows(GameOver, "Those letters are refused"), "not asked after refusal "..i)
             step(GameOver, 1)
             press("up", "button", "button", "button", "button")
@@ -345,7 +288,7 @@ return {
    ["letters that were refused can't be confirmed again, also after a restart"] = function()
       Network.with(function(connections)
          end_run({identity = {posting = true, letters = "KKK", id = ID}}, 1200)
-         answer(connections[1], "refused\tletters")
+         answer_and_finish(connections[1], GameOver, "refused\tletters")
          step(GameOver, 1)
          press("button", "button", "button", "button", "button")
          assert(shows(GameOver, "Those letters are refused"), "the player isn't told")
@@ -356,7 +299,7 @@ return {
          press("up", "button", "button", "button", "button")
          connections[2]:accept()
          step(GameOver, 0)
-         assert(request(connections[2]):find('"score":1200', 1, true), "the better score is lost")
+         assert(connections[2]:last_request():find('"score":1200', 1, true), "the better score is lost")
       end)
    end,
 
@@ -418,7 +361,7 @@ return {
                connection:accept()
                step(Title, 0)
             end
-            assert(request(connection):find('"type":"post"', 1, true), "no post when "..name)
+            assert(connection:last_request():find('"type":"post"', 1, true), "no post when "..name)
             connection:answer(LISTED.."\nown\t14\t900")
             step(Title, 0)
             equal(State.online.posted.rank, 14, "rank when "..name)

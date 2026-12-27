@@ -4,53 +4,20 @@ local Identity = require("src.identity")
 local Network = require("tests.scripted_network")
 local Online = require("src.online")
 local Title = require("src.scenes.title")
-local equal = H.equal
+local equal, step = H.equal, Network.step
 
 local ID = ("0123456789abcdef"):rep(2)
 local OTHERS = "list\nentry\t1\tOMA\t44250"
 local WITH_OWN = OTHERS.."\nentry\t2\tNEK\t1200\nown\t2\t1200"
 
----@param scene table
----@param seconds number
----@param pressed table<string, any>? what goes down in the first step, as in State.input
-local function step(scene, seconds, pressed)
-   State.input.pressed = pressed or {}
-   for _ = 1, math.max(math.floor(seconds * 60 + 0.5), 1) do
-      Online.update(State.online, 1 / 60)
-      scene.update(1 / 60)
-      State.input.pressed = {}
-   end
-end
-
 ---@param ... string names in State.input.pressed, each in a step of its own
 local function press(...)
-   for _, name in ipairs({...}) do step(Title, 0, {[name] = true}) end
-end
-
----@param text string
----@return DrawCall? call the first one on the title screen that holds the text
-local function find_text(text)
-   for _, call in ipairs(H.record_draws(Title.draw)) do
-      if call.text and call.text:find(text, 1, true) then return call end
-   end
+   Network.press(Title, ...)
 end
 
 ---@param text string
 local function assert_shown(text)
-   assert(find_text(text), text.." isn't shown")
-end
-
----@param x number
----@param y number
-local function tap_at(x, y)
-   step(Title, 0, {button = true, tap = {x = x, y = y}})
-end
-
----Taps the middle of a text. Texts have no width in the tests.
----@param text string
-local function tap(text)
-   local call = assert(find_text(text), text.." isn't shown")
-   tap_at(call.x, call.y + 6)
+   assert(H.find_text(Title, text), text.." isn't shown")
 end
 
 ---Starts the game with what the save holds.
@@ -102,12 +69,6 @@ local function types(connection)
 end
 
 ---@param connection ScriptedConnection
----@return string request the last one, without white space
-local function request(connection)
-   return (connection.sent[#connection.sent]:gsub("%s", ""))
-end
-
----@param connection ScriptedConnection
 ---@param text string
 local function reply(connection, text)
    connection:answer(text)
@@ -123,10 +84,7 @@ end
 ---Answers the list that the high scores ask for when they open, and ends that connection.
 ---@param connection ScriptedConnection
 local function answer_list(connection)
-   accept(connection)
-   reply(connection, WITH_OWN)
-   connection:finish(true)
-   step(Title, 0)
+   Network.answer_and_finish(connection, Title, WITH_OWN)
 end
 
 return {
@@ -137,8 +95,8 @@ return {
          change_letters()
          equal(#connections, 2, "connections")
          accept(connections[2])
-         equal(request(connections[2]):match('"letters":"(%u+)"'), "OEK", "letters")
-         assert(request(connections[2]):find('"player":"'..ID..'"', 1, true), "no player")
+         equal(connections[2]:last_request():match('"letters":"(%u+)"'), "OEK", "letters")
+         assert(connections[2]:last_request():find('"player":"'..ID..'"', 1, true), "no player")
          equal(table.concat(types(connections[2]), " "), "letters", "requests")
          reply(connections[2], (WITH_OWN:gsub("NEK", "OEK")))
          assert_shown("2. OEK 1200")
@@ -159,7 +117,7 @@ return {
          step(Title, 0)
          equal(#connections, 3, "connections after a restart")
          accept(connections[3])
-         equal(request(connections[3]):match('"letters":"(%u+)"'), "OEK", "letters")
+         equal(connections[3]:last_request():match('"letters":"(%u+)"'), "OEK", "letters")
          reply(connections[3], WITH_OWN)
          connections[3]:finish(true)
          step(Title, 60)
@@ -191,7 +149,7 @@ return {
          accept(connections[2])
          change_letters()
          reply(connections[2], WITH_OWN)
-         equal(request(connections[2]):match('"letters":"(%u+)"'), "PEK", "letters")
+         equal(connections[2]:last_request():match('"letters":"(%u+)"'), "PEK", "letters")
          reply(connections[2], WITH_OWN)
          equal(Identity.load().waiting, nil, "waiting change")
       end)
@@ -215,10 +173,10 @@ return {
          press("down")
          accept(connections[1])
          change_letters()
-         equal(request(connections[1]):match('"letters":"(%u+)"'), "NEK", "letters of the score")
+         equal(connections[1]:last_request():match('"letters":"(%u+)"'), "NEK", "letters of the score")
          reply(connections[1], WITH_OWN)
          equal(table.concat(types(connections[1]), " "), "post letters", "requests")
-         equal(request(connections[1]):match('"letters":"(%u+)"'), "OEK", "letters in the end")
+         equal(connections[1]:last_request():match('"letters":"(%u+)"'), "OEK", "letters in the end")
       end)
    end,
 
@@ -244,7 +202,7 @@ return {
          assert_shown("Posting: OEL")
          accept(connections[4])
          equal(table.concat(types(connections[4]), " "), "letters", "requests")
-         equal(request(connections[4]):match('"letters":"(%u+)"'), "OEL", "letters")
+         equal(connections[4]:last_request():match('"letters":"(%u+)"'), "OEL", "letters")
       end)
    end,
 
@@ -284,14 +242,14 @@ return {
          assert_shown("Posting: off")
          accept(connections[2])
          equal(table.concat(types(connections[2]), " "), "remove", "requests")
-         assert(request(connections[2]):find('"player":"'..ID..'"', 1, true), "no player")
-         assert(not request(connections[2]):find("letters"), "letters in the removal")
+         assert(connections[2]:last_request():find('"player":"'..ID..'"', 1, true), "no player")
+         assert(not connections[2]:last_request():find("letters"), "letters in the removal")
          reply(connections[2], OTHERS)
-         assert(not find_text("NEK 1200"), "the entry still shows")
+         assert(not H.find_text(Title, "NEK 1200"), "the entry still shows")
          connections[2]:finish(true)
          step(Title, 31)
          accept(connections[3])
-         equal(request(connections[3]), '{"rules":2,"type":"list"}', "request for the list")
+         equal(connections[3]:last_request(), '{"rules":2,"type":"list"}', "request for the list")
          connections[3]:finish(true)
          end_run(5000)
          step(GameOver, 60)
@@ -312,7 +270,7 @@ return {
          stop_posting()
          connections[2]:fail()
          step(Title, 1)
-         assert(not find_text("Your rank"), "the rank still shows")
+         assert(not H.find_text(Title, "Your rank"), "the rank still shows")
          restart()
          step(Title, 0)
          accept(connections[3])
@@ -394,7 +352,7 @@ return {
             reply(connections[1], late)
             reply(connections[1], OTHERS)
             equal(table.concat(types(connections[1]), " "), "post remove post", "requests")
-            assert(request(connections[1]):find('"score":300', 1, true), request(connections[1]))
+            assert(connections[1]:last_request():find('"score":300', 1, true), connections[1]:last_request())
          end)
       end
    end,
@@ -447,7 +405,7 @@ return {
          step(GameOver, 0)
          accept(connections[3])
          equal(table.concat(types(connections[3]), " "), "post", "requests")
-         assert(request(connections[3]):find('"score":300', 1, true), request(connections[3]))
+         assert(connections[3]:last_request():find('"score":300', 1, true), connections[3]:last_request())
       end)
    end,
 
@@ -468,7 +426,7 @@ return {
          equal(table.concat(types(connections[4]), " "), "remove", "requests before the removal's answer")
          reply(connections[4], OTHERS)
          equal(table.concat(types(connections[4]), " "), "remove post", "requests")
-         assert(request(connections[4]):find('"letters":"OEK"', 1, true), request(connections[4]))
+         assert(connections[4]:last_request():find('"letters":"OEK"', 1, true), connections[4]:last_request())
          reply(connections[4], OTHERS.."\nown\t2\t300")
          equal(#connections[4].sent, 2, "requests in the end")
          equal(State.online.posted.rank, 2, "rank")
@@ -578,26 +536,26 @@ return {
    ["taps alone open the high scores, change the letters, stop and start again"] = function()
       Network.with(function(connections)
          start()
-         tap("High scores")
+         Network.tap(Title, "High scores")
          connections[1]:fail()
-         tap_at(160, 170)
+         Network.tap_at(Title, 160, 170)
          assert_shown("Posting: NEK")
-         tap("Posting: NEK")
-         tap("Letters")
-         tap_at(90, 149)
-         tap("OK")
+         Network.tap(Title, "Posting: NEK")
+         Network.tap(Title, "Letters")
+         Network.tap_at(Title, 90, 149)
+         Network.tap(Title, "OK")
          assert_shown("Posting: OEK")
-         tap("Posting: OEK")
-         tap("Stop posting")
-         tap("Yes")
+         Network.tap(Title, "Posting: OEK")
+         Network.tap(Title, "Stop posting")
+         Network.tap(Title, "Yes")
          assert_shown("Posting: off")
-         tap("Posting: off")
-         tap("Yes")
+         Network.tap(Title, "Posting: off")
+         Network.tap(Title, "Yes")
          assert_shown("Posting: OEK")
-         tap("Posting: OEK")
-         tap("Back")
-         tap("Play: ")
-         tap("Play: ")
+         Network.tap(Title, "Posting: OEK")
+         Network.tap(Title, "Back")
+         Network.tap(Title, "Play: ")
+         Network.tap(Title, "Play: ")
          equal(State.next_scene, "game_play", "scene")
       end)
    end,
