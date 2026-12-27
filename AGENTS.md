@@ -24,6 +24,8 @@ home: its older versions for other engines are not maintained.
 nekomata check .      # starts the game without a window
 ```
 
+CI runs both on every pull request, with the workflow Nekomata shares between games.
+
 The oldest supported engine version is in `.nekomata-version`, and nowhere else but
 the README. Run `nekomata refresh` with that version, so that the manual and the API
 stubs describe what the game can use.

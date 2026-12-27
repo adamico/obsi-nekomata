@@ -1,0 +1,11 @@
+name: check
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  check:
+    # Installs the version in .nekomata-version, runs run_tests.sh, then starts the game.
+    uses: nekomata-engine/nekomata/.github/workflows/game-check.yml@claude/project-thread-dg9tjk
