@@ -96,6 +96,10 @@ The side an **Enemy** flies in from before it reaches its place in the **Formati
 One game from the chosen starting **Wave** until the ship is destroyed. It gives one score.
 _Avoid_: Session, attempt
 
+**Attract Mode**:
+What the game shows by itself when nobody touches the title screen, until any press brings the title back. Nothing in it counts as a **Run**.
+_Avoid_: Attractive mode, idle mode, screensaver
+
 ## Scoring
 
 **Combo**:
