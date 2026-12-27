@@ -1,4 +1,5 @@
 local Attract = require("src.attract")
+local Audio = require("src.audio")
 local Config = require("src.config")
 local Game = require("tests.whole_game")
 local H = require("tests.helper")
@@ -182,6 +183,36 @@ return {
             play(1)
          end)
          equal(#calls, 0, "sounds and Songs that start or stop")
+      end)
+   end,
+
+   ["an act is silent but for the title Song, and the title has its sounds back after a round or a press"] = function()
+      local act = {
+         enter = function() Audio.play_jingle("get_ready") end,
+         update = function()
+            Audio.play("hit")
+            Audio.play_song("boss", "steady")
+            return true
+         end,
+         draw = function() end,
+         leave = function() Audio.play("hit") end,
+      }
+      with_acts({tutorial = act}, function()
+         with_game(function()
+            play(1)
+            local calls = H.record_sounds(function()
+               play(25)
+               press({button = true})
+               assert_title("after a press in the act")
+            end)
+            equal(#calls, 0, "sounds and Songs that start or stop")
+            equal(H.sound_names(H.record_sounds(function() press({down = true}) end)), "menu_move", "after a press")
+         end)
+      end)
+      with_bare_loop(function()
+         play(28.2)
+         assert_title("after a round")
+         equal(H.sound_names(H.record_sounds(function() press({down = true}) end)), "menu_move", "after a round")
       end)
    end,
 

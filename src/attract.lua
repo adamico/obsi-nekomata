@@ -1,3 +1,4 @@
+local Audio = require("src.audio")
 local Config = require("src.config")
 local Fsm = require("src.fsm")
 local Input = require("src.input")
@@ -52,6 +53,7 @@ local machine = Fsm.new(
       end,
       title = function(attract, from)
          end_act(from)
+         Audio.restore()
          attract.timers = {}
          State.next_scene = "title"
       end,
@@ -93,8 +95,10 @@ function Attract.wait(attract, dt, busy)
    end
 end
 
+---Leaves out every sound but the title Song until the title comes back.
 ---@param attract AttractMode
 function Attract.enter(attract)
+   Audio.cut_to_title()
    machine:send(attract, take_turn(attract))
 end
 

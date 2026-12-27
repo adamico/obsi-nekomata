@@ -79,9 +79,10 @@ How the code, the art, the music, the sounds and the saves are laid out. Read it
 - `src/attract.lua`: the loop of the Attract Mode, and its data in `State.attract`. The title calls
   `Attract.wait` in every step, which counts down to the start. Each round shows one act, a scene in
   `Attract.ACTS`, then the High Scores. The acts take turns in the order of `TURNS`, and a turn without
-  an act is skipped. The loop itself handles presses and calms the sky, so an act only plays and says
-  when it is over. A press starts the turns again, but not what an act keeps for itself in a field of
-  its own in `State.attract`. The durations are in `Config.ATTRACT`
+  an act is skipped. The loop itself handles presses, calms the sky and cuts the sound to the title Song
+  from its start until the title comes back, so an act only plays and says when it is over.
+  A press starts the turns again, but not what an act keeps for itself in a field of its own in
+  `State.attract`. The durations are in `Config.ATTRACT`
 - `src/scenes/`: title, game play, game over, and `attract`, which draws the loop
 - `tools/bake_sheets.py`: regenerates the recolored sheets from `sprites.png`
 - `tools/build_sound_test.py`, `tools/.sound_test/`: the sound test page
