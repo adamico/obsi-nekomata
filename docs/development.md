@@ -67,11 +67,19 @@ How the code, the art, the music, the sounds and the saves are laid out. Read it
   positions follow from the distance in `State.sky`, so it carries on between scenes.
   Entering a scene or a state of the wave machine sets its speed (`Stars.rush`,
   `Stars.calm`) and the Cycle's color (`Stars.show_cycle`), which the field's border shares
-- `src/scenes/`: title, game play, game over
+- `src/attract.lua`: the loop of the Attract Mode, and its data in `State.attract`. The title calls
+  `Attract.wait` in every step, which counts down to the start. Each round shows one act, a scene in
+  `Attract.ACTS`, then the High Scores. The acts take turns in the order of `TURNS`, and a turn without
+  an act is skipped. The loop itself handles presses and calms the sky, so an act only plays and says
+  when it is over. A press starts the turns again, but not what an act keeps for itself in a field of
+  its own in `State.attract`. The durations are in `Config.ATTRACT`
+- `src/scenes/`: title, game play, game over, and `attract`, which draws the loop
 - `tools/bake_sheets.py`: regenerates the recolored sheets from `sprites.png`
 - `tools/build_sound_test.py`, `tools/.sound_test/`: the sound test page
 - `tests/helper.lua`: steps the game, and `record_draws` lists what a scene draws. A
   `gfx` function that no scene used before needs a line in its `DRAWING`
+- `tests/whole_game.lua`: plays the real `main.lua` with every scene, for tests of what leads from one
+  scene to the next. Start it inside `ScriptedNetwork.with`, so that nothing connects
 - `tests/scripted_network.lua`: stands in for `net.connect`, so that a test plays the server. It also
   steps a scene with its connection, and taps on texts, which have no width in the tests
 - `tests.lua`: runs one suite a frame, because `nekomata check` stops any callback that
