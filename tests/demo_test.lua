@@ -165,11 +165,11 @@ return {
       end)
    end,
 
-   ["the Boss flies in with about a third of its health"] = function()
+   ["the Boss flies in with about a seventh of its health"] = function()
       with_boss_demo(function(boss)
          equal(boss.kind, "B", "first Enemy")
          equal(boss.max_health, 50, "full health")
-         assert(boss.health > 12 and boss.health < 21, "health: "..boss.health)
+         assert(boss.health > 5 and boss.health < 10, "health: "..boss.health)
       end)
    end,
 

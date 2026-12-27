@@ -99,7 +99,7 @@ Config.TUTORIAL = {
 ---@field powerups string[] what the ship can start with
 Config.DEMO = {
    duration = 25,
-   fights = {{wave = 5}, {wave = 8}, {wave = 10, boss_health = 1 / 3}},
+   fights = {{wave = 5}, {wave = 8}, {wave = 10, boss_health = 0.15}},
    powerups = {"rapid_fire", "piercing", "shield"},
 }
 
