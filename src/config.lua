@@ -89,11 +89,19 @@ Config.TUTORIAL = {
    },
 }
 
+---@class DemoFight
+---@field wave integer
+---@field boss_health number? the share of its health that the Boss starts with
+
 ---@class DemoConfig
 ---@field duration number seconds from the first Enemy that flies in, at most
----@field wave integer
+---@field fights DemoFight[] one for each Demo in turn
 ---@field powerups string[] what the ship can start with
-Config.DEMO = {duration = 25, wave = 5, powerups = {"rapid_fire", "piercing", "shield"}}
+Config.DEMO = {
+   duration = 25,
+   fights = {{wave = 5}, {wave = 8}, {wave = 10, boss_health = 1 / 3}},
+   powerups = {"rapid_fire", "piercing", "shield"},
+}
 
 ---@class BotConfig how the bot of the Demo plays
 ---@field reaction_time number seconds from what it sees to what it does about it

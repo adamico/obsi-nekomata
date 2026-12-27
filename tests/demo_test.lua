@@ -14,14 +14,24 @@ local POWERUPS = {"rapid_fire", "piercing", "shield"}
 ---Leaves the title of a new game alone until the Demo has just started.
 ---@param run fun()
 ---@param saved table<string, any>?
-local function with_demo(run, saved)
+---@param seed integer? of the random numbers
+local function with_demo(run, saved, seed)
    H.with_patched(Attract, {ACTS = {demo = Attract.ACTS.demo}}, function()
       Network.with(function()
-         math.randomseed(70)
+         math.randomseed(seed or 70)
          Game.start(saved)
          play(20.1)
          run()
       end)
+   end)
+end
+
+---Leaves the title of a new game alone until a Demo of the Boss has just started.
+---@param run fun(boss: Enemy)
+---@param seed integer? of the random numbers
+local function with_boss_demo(run, seed)
+   H.with_patched(Config.DEMO, {fights = {Config.DEMO.fights[3]}}, function()
+      with_demo(function() run(State.game.enemies[1]) end, nil, seed)
    end)
 end
 
@@ -53,6 +63,28 @@ local function hit_last_health()
    State.game.shield = nil
    Bullet.spawn(ship.x, ship.y, "normal", "enemy")
    play(0)
+end
+
+---@param boss Enemy
+local function destroy_boss(boss)
+   Game.play_until(function() return Player.is_in_play(State.game.player) end, 5)
+   boss.health, boss.timers.invincible = 1, 0
+   Bullet.spawn(boss.x, boss.y, "normal", "player")
+   play(0)
+   assert(boss.dead, "the Boss is still there")
+end
+
+---Plays on until the High Scores show, and checks that the Boss's last pieces have faded by then.
+local function watch_boss_burst()
+   local burst, faintest = false, 1
+   Game.play_until(function()
+      if Game.shows(SCORES_TEXT) then return true end
+      assert(not Game.shows("Boss defeated!"), "a wave message")
+      local pieces = H.matching(State.game.pieces, {kind = "boss"})
+      if pieces[1] then burst, faintest = true, pieces[1].timers.life end
+   end, 4)
+   assert(burst, "the Boss didn't burst")
+   assert(faintest < 0.1, "the burst is cut short")
 end
 
 ---@return DrawCall[] calls that draw the screen
@@ -115,6 +147,97 @@ return {
          Game.play_until(function() return State.game.formation_ready end, 5)
          equal(#State.game.enemies, 26, "Enemies")
       end)
+   end,
+
+   ["Wave 5, Wave 8 and the Boss take turns, also after a press"] = function()
+      with_demo(function()
+         for i, wave in ipairs({"5", "8", "10", "5", "8"}) do
+            equal(panel_value("Wave"), wave, "Wave of Demo "..i)
+            assert(#State.game.enemies > 0, "no Enemy in Demo "..i)
+            if i == 2 then
+               clear_wave()
+               play(8.1 + 20)
+            else
+               press({button = true})
+               play(20.1)
+            end
+         end
+      end)
+   end,
+
+   ["the Boss flies in with about a third of its health"] = function()
+      with_boss_demo(function(boss)
+         equal(boss.kind, "B", "first Enemy")
+         equal(boss.max_health, 50, "full health")
+         assert(boss.health > 12 and boss.health < 21, "health: "..boss.health)
+      end)
+   end,
+
+   ["the Boss's destruction plays to its end, and the Demo ends then"] = function()
+      with_boss_demo(function(boss)
+         play(4)
+         destroy_boss(boss)
+         watch_boss_burst()
+      end)
+   end,
+
+   ["it ends with the Boss's destruction when other Enemies are left"] = function()
+      with_boss_demo(function(boss)
+         play(4)
+         H.place("p", "waiting", 20, 60).health = math.huge
+         destroy_boss(boss)
+         watch_boss_burst()
+      end)
+   end,
+
+   ["the Boss's destruction plays to its end after the 25 seconds"] = function()
+      with_boss_demo(function(boss)
+         boss.health, State.game.player.health = math.huge, math.huge
+         play(24.7)
+         destroy_boss(boss)
+         watch_boss_burst()
+      end)
+   end,
+
+   ["the Boss's destruction plays to its end when the ship is destroyed with it"] = function()
+      with_boss_demo(function(boss)
+         play(4)
+         destroy_boss(boss)
+         hit_last_health()
+         watch_boss_burst()
+      end)
+   end,
+
+   ["the bot hits the Boss in each of several Demos"] = function()
+      for seed = 1, 4 do
+         with_boss_demo(function(boss)
+            local health = boss.health
+            Game.play_until(function() return boss.health < health end, 24)
+         end, seed)
+      end
+   end,
+
+   ["nothing of the Boss is left after its Demo: no Song, no smoke, no rushing sky"] = function()
+      for name, leave in pairs({
+         destruction = function() Game.play_until(function() return Game.shows(SCORES_TEXT) end, 4) end,
+         press = function() press({button = true}) end,
+      }) do
+         with_boss_demo(function(boss)
+            local calls = H.record_sounds(function()
+               play(4)
+               destroy_boss(boss)
+               play(0.5)
+               leave()
+               play(0.1)
+            end)
+            equal(#calls, 0, "sounds and Songs that start or stop with the "..name)
+            equal(State.sky.target_speed, 1, "speed of the sky after the "..name)
+            equal(State.sky.speed, 1, "speed of the sky right after the "..name)
+            for _, call in ipairs(draws()) do
+               assert(call.call ~= "circ_fill", "smoke or a burst after the "..name)
+            end
+         end)
+      end
    end,
 
    ["the ship starts with another powerup than last time, also after a press"] = function()

@@ -91,8 +91,9 @@ How the code, the art, the music, the sounds and the saves are laid out. Read it
   from the presses, so after a change to them or to the balance, run its tests and look at it again:
   each target should be in the way of a shot
 - `src/scenes/demo.lua`: the act that shows a fight. It sets the fight up from `Config.DEMO`, steps it with
-  the bot's button and says when it is over. What it keeps from one Demo to the next is in
-  `State.attract.demo`
+  the bot's button and says when it is over. The fights take turns, and a press doesn't start their order
+  again: what it keeps from one Demo to the next is in `State.attract.demo`. A Boss's Wave is never cleared
+  here, so the game stays in `combat` until the Boss's last pieces are gone and "Boss defeated!" never shows
 - `src/bot.lua`: presses the button in the Demo, in any Wave. `Bot.is_button_down` looks at the game and
   answers for one step; it changes nothing but its own memory, a `Bot`, which is new for each Demo. It
   acts on what was on the field `Config.BOT.reaction_time` ago: it predicts where the ship will be if it
