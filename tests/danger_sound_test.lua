@@ -27,6 +27,10 @@ local function heat_cues(game, heat)
    end)
 end
 
+local function keep_ship_away()
+   State.game.player.x = 300
+end
+
 return {
    ["every Enemy that shoots has the sound of enemy shots, once for each shot"] = function()
       for kind, action in pairs({p = "shoot", P = "shoot_aimed", B = "shoot_loop"}) do
@@ -70,7 +74,7 @@ return {
          equal(e.state, "diving", kind.."'s state")
          equal(H.sound_names(H.record_sounds(function()
             H.step_until(function()
-               State.game.player.x = 300 -- out of the Diver's way
+               keep_ship_away()
                return e.state == "returning"
             end)
          end)), "", kind.." on its way down")

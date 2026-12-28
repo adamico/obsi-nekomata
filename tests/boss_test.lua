@@ -7,8 +7,14 @@ local GamePlay = require("src.scenes.game_play")
 local H = require("tests.helper")
 local equal, step, drawn = H.equal, H.step, H.drawn
 
----@type integer steps of each of the three parts of its pattern: shooting, calling minions, rest
-local PHASE = H.steps(Config.ENEMIES.B.behavior[1][2])
+---@param index integer of a part of the Boss's pattern
+---@return integer steps
+local function part_steps(index)
+   return H.steps(Config.ENEMIES.B.behavior[index][2])
+end
+
+local SHOOTING, CALLING, REST = part_steps(1), part_steps(2), part_steps(3)
+local PATTERN = SHOOTING + CALLING + REST
 
 -- A Boss about to begin its pattern, against a ship nothing can hurt.
 local function start_pattern(wave)
@@ -46,12 +52,13 @@ end
 
 ---@param wave integer
 ---@param rate string a key of Config.DIFFICULTY
----@param start integer the step before the phase
----@param acting integer[]? the steps of earlier phases, to add to
----@return integer[] acting steps of the phase in which the Boss acts: the first one, then at this rate
-local function acting_steps(wave, rate, start, acting)
+---@param start integer the step before this part of the pattern
+---@param length integer the steps of the part
+---@param acting integer[]? the steps of earlier parts, to add to
+---@return integer[] acting steps in which the Boss acts: the first one, then at this rate
+local function acting_steps(wave, rate, start, length, acting)
    acting = acting or {}
-   for i = 1, PHASE, H.steps(Difficulty.value(rate, wave)) do acting[#acting + 1] = start + i end
+   for i = 1, length, H.steps(Difficulty.value(rate, wave)) do acting[#acting + 1] = start + i end
    return acting
 end
 
@@ -135,11 +142,11 @@ return {
 
    ["the boss shoots, calls minions, rests, then starts over"] = function()
       local game, boss = start_pattern()
-      local shots, minions = watch(game, boss, 2 * 3 * PHASE)
+      local shots, minions = watch(game, boss, 2 * PATTERN)
       local expected_shots, expected_minions = {}, {}
-      for _, start in ipairs({0, 3 * PHASE}) do
-         acting_steps(10, "boss_shoot_rate", start, expected_shots)
-         acting_steps(10, "boss_spawn_rate", start + PHASE, expected_minions)
+      for _, start in ipairs({0, PATTERN}) do
+         acting_steps(10, "boss_shoot_rate", start, SHOOTING, expected_shots)
+         acting_steps(10, "boss_spawn_rate", start + SHOOTING, CALLING, expected_minions)
       end
       check_frames(shots, expected_shots, "shots")
       check_frames(minions, expected_minions, "minions")
@@ -147,20 +154,20 @@ return {
 
    ["the boss is tougher and attacks faster in the second cycle"] = function()
       local game, first_boss = start_pattern(10)
-      local first_shots, first_minions = watch(game, first_boss, 3 * PHASE)
+      local first_shots, first_minions = watch(game, first_boss, PATTERN)
       local next_game, boss = start_pattern(20)
       equal(boss.health, Difficulty.value("boss_health", 20))
       assert(boss.health > first_boss.max_health, "no tougher")
-      local shots, minions = watch(next_game, boss, 3 * PHASE)
-      check_frames(shots, acting_steps(20, "boss_shoot_rate", 0), "shots")
-      check_frames(minions, acting_steps(20, "boss_spawn_rate", PHASE), "minions")
+      local shots, minions = watch(next_game, boss, PATTERN)
+      check_frames(shots, acting_steps(20, "boss_shoot_rate", 0, SHOOTING), "shots")
+      check_frames(minions, acting_steps(20, "boss_spawn_rate", SHOOTING, CALLING), "minions")
       assert(shots[2] < first_shots[2] and minions[2] < first_minions[2], "no faster")
    end,
 
    ["a minion flies from the boss to the only free place"] = function()
       local game, boss = start_pattern()
       fill_minion_rows({["5,2"] = true})
-      step(PHASE)
+      step(SHOOTING)
       local before = #game.enemies
       step(1)
       equal(#game.enemies, before + 1)
@@ -182,7 +189,7 @@ return {
    ["the place of a dead minion is free again"] = function()
       local game = start_pattern()
       fill_minion_rows({})
-      step(PHASE - 1)
+      step(SHOOTING - 1)
       for _, e in ipairs(game.enemies) do
          if e.row == 4 and e.col == 7 then e.dead = true end
       end

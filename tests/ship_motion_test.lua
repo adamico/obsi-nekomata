@@ -3,6 +3,7 @@ local Player = require("src.player")
 local H = require("tests.helper")
 local equal, step = H.equal, H.step
 local SHAPES = H.SHIP_SHAPES
+local LEAN = H.steps(Config.PLAYER.lean_duration)
 
 ---@return DrawCall[]
 local function ship_parts(game)
@@ -76,10 +77,10 @@ return {
       step(1, true)
       step(1)
       equal(lean(game), -1, "after the tap")
-      step(5)
-      equal(lean(game), -1, "0.1 s later")
-      step(3)
-      equal(lean(game), 0, "0.15 s later")
+      step(LEAN - 2)
+      equal(lean(game), -1, "just before its time is up")
+      step(1)
+      equal(lean(game), 0, "after its time")
    end,
 
    ["the ship leans after a bounce"] = function()
@@ -88,8 +89,8 @@ return {
       step(1)
       equal(game.player.dir, -1, "direction")
       equal(lean(game), -1, "at the right edge")
-      step(8)
-      equal(lean(game), 0, "0.13 s later")
+      step(LEAN)
+      equal(lean(game), 0, "after its time")
    end,
 
    ["a leaning ship is drawn whole"] = function()

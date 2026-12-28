@@ -104,7 +104,8 @@ return {
       game = H.new_game()
       H.hold_until(game, "charging")
       step(1)
-      near(game.bullets[1].y, Config.PLAYER.y - 5 - speed) -- the tip of the charging frame, shown until the button is let go
+      local charging_tip = H.SHIP_SHAPES[1].charging_tip
+      near(game.bullets[1].y, Config.PLAYER.y - charging_tip - speed)
    end,
 
    ["enemy shots fall at their speed"] = function()

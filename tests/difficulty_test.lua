@@ -5,7 +5,8 @@ local equal, near, step, steps = H.equal, H.near, H.step, H.steps
 
 ---@type integer[] an early Wave, a late one and one of the second Cycle
 local PLAYED = {1, 9, 14}
-local WARNING = steps(Config.ENEMY.warning_duration) + 1
+---@type integer from the end of an idle to the shot or dive after its Attack Warning
+local STEPS_TO_ACTION = steps(Config.ENEMY.warning_duration) + 1
 
 ---@type table<string, integer> 1 for what grows as the game gets harder, -1 for what shrinks
 local HARDER = {
@@ -24,6 +25,7 @@ local function check_growth(growth, expected)
 end
 
 ---@param kind string
+---@param wave integer
 ---@return integer steps from the start of a Shooter's first idle to its shot
 ---@return Bullet shot
 local function wait_for_shot(kind, wave)
@@ -34,6 +36,7 @@ local function wait_for_shot(kind, wave)
 end
 
 ---@param kind string
+---@param wave integer
 ---@return integer steps from the start of an idle to the first dive of many Divers
 local function wait_for_dive(kind, wave)
    H.new_game(wave)
@@ -55,7 +58,7 @@ local function check_elite_wait(elite, normal, rate, wait_for)
    equal(idle[2], rate)
    for _, wave in ipairs(PLAYED) do
       local wait = wait_for(elite, wave)
-      equal(wait, steps(Difficulty.value(rate, wave) * idle[3]) + WARNING, elite.." in wave "..wave)
+      equal(wait, steps(Difficulty.value(rate, wave) * idle[3]) + STEPS_TO_ACTION, elite.." in wave "..wave)
       assert(wait < wait_for(normal, wave), elite.." is no faster than "..normal.." in wave "..wave)
    end
 end
@@ -97,11 +100,21 @@ return {
       end
    end,
 
+   ["everything but the boss's health stops growing, with waits above zero and chances up to one"] = function()
+      for name in pairs(Config.DIFFICULTY) do
+         local value = Difficulty.value(name, 2510)
+         if name ~= "boss_health" then near(Difficulty.value(name, 5000), value, name.." in wave 5000") end
+         assert(value > 0, name.." falls to "..value)
+      end
+      assert(Difficulty.value("dive_chance", 2510) <= 1, "a chance above one")
+      assert(Difficulty.value("boss_health", 5000) > Difficulty.value("boss_health", 2510), "no tougher Boss")
+   end,
+
    ["shooters shoot more often in later waves, at the wave's bullet speed"] = function()
       local last_wait = math.huge
       for _, wave in ipairs(PLAYED) do
          local wait, shot = wait_for_shot("p", wave)
-         equal(wait, steps(Difficulty.value("shoot_rate", wave)) + WARNING, "wave "..wave)
+         equal(wait, steps(Difficulty.value("shoot_rate", wave)) + STEPS_TO_ACTION, "wave "..wave)
          assert(wait < last_wait, "no sooner in wave "..wave)
          last_wait = wait
          local y = shot.y
@@ -114,7 +127,7 @@ return {
       for _, wave in ipairs(PLAYED) do
          local game = H.new_game(wave)
          active("P", 60).step = 2
-         step(WARNING)
+         step(STEPS_TO_ACTION)
          local bullet = game.bullets[1]
          near(math.sqrt(bullet.vx ^ 2 + bullet.vy ^ 2), Difficulty.value("bullet_speed", wave), "wave "..wave)
       end
@@ -124,7 +137,7 @@ return {
       local last_wait, last_speed = math.huge, 0
       for _, wave in ipairs(PLAYED) do
          local wait = wait_for_dive("k", wave)
-         equal(wait, steps(Difficulty.value("dive_rate", wave)) + WARNING, "wave "..wave)
+         equal(wait, steps(Difficulty.value("dive_rate", wave)) + STEPS_TO_ACTION, "wave "..wave)
          H.new_game(wave)
          local e = H.place("k", "diving", 20)
          local y = e.y
@@ -155,7 +168,7 @@ return {
             divers[i] = active("k", 20)
             divers[i].step = 2
          end
-         step(WARNING)
+         step(STEPS_TO_ACTION)
          local diving = 0
          for _, e in ipairs(divers) do
             if e.state == "diving" then diving = diving + 1 end
@@ -173,7 +186,7 @@ return {
          H.place("p", "waiting")
          game.formation_ready = true
          local wait = H.step_until(function() return #game.bullets > 0 end, 800)
-         assert(wait <= longest_idle + WARNING + 1, "first shot after "..wait)
+         assert(wait <= longest_idle + STEPS_TO_ACTION + 1, "first shot after "..wait)
       end
    end,
 

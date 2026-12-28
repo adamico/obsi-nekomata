@@ -64,6 +64,14 @@ return {
       end
    end,
 
+   ["elites are tougher than normal enemies, worth more and drop more"] = function()
+      for elite, normal in pairs({P = "p", K = "k", R = "r", A = "a"}) do
+         for _, name in ipairs({"health", "score", "drop"}) do
+            assert(Config.ENEMIES[elite][name] > Config.ENEMIES[normal][name], elite.."'s "..name)
+         end
+      end
+   end,
+
    ["a miss cashes the combo in"] = function()
       local game = H.new_game()
       game.combo = 3

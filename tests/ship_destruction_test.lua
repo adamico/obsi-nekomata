@@ -14,7 +14,7 @@ local equal, near, step, lose_ship = H.equal, H.near, H.step, H.lose_ship
 local SHIP_BREAKUP_STEPS = H.steps(Config.SHIP_DESTRUCTION.duration)
 local SLOWED = Config.SLOW_MOTIONS.ship_destroyed.slowest
 ---@type number pixels in one step, without slow motion
-local SHOT = Config.BULLETS.normal.speed / 60
+local SHOT_SPEED = Config.BULLETS.normal.speed / 60
 
 ---@return DrawCall[]
 local function ship_draws()
@@ -42,7 +42,7 @@ return {
       local dive, growth = Difficulty.value("dive_speed", 1) / 60, Config.SHOCKWAVES.growth / 60
       for i = 1, SHIP_BREAKUP_STEPS do
          step(1)
-         near(shot.y, 20 + SHOT * SLOWED * i, "shot in step "..i)
+         near(shot.y, 20 + SHOT_SPEED * SLOWED * i, "shot in step "..i)
          near(enemy.y, dive * SLOWED * i, "enemy in step "..i)
          near(game.shockwaves[#game.shockwaves].size, growth * SLOWED * i, "shockwave in step "..i)
       end
@@ -57,7 +57,7 @@ return {
          lose_ship(game)
          local shot = Bullet.spawn(250, 20, "normal", "enemy")
          step(SHIP_BREAKUP_STEPS)
-         near(shot.y, 20 + SHOT * SLOWED * SHIP_BREAKUP_STEPS, name)
+         near(shot.y, 20 + SHOT_SPEED * SLOWED * SHIP_BREAKUP_STEPS, name)
       end
    end,
 
@@ -67,7 +67,7 @@ return {
       GamePlay.enter()
       local shot = Bullet.spawn(250, 20, "normal", "enemy")
       step(1)
-      near(shot.y, 20 + SHOT)
+      near(shot.y, 20 + SHOT_SPEED)
    end,
 
    ["nothing is hit, collected or scored during the destruction"] = function()
