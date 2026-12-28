@@ -193,7 +193,7 @@ return {
          local warned = p.state == "charged" and p.timers.burnout <= 0.5
          local draws = H.record_draws(GamePlay.draw)
          local core = H.matching(draws, {call = "circ_fill", alpha = 1})[1]
-         local halo = halo_at(core.x, core.y)
+         local halo = assert(halo_at(core.x, core.y), "no halo")
          equal(core.x, math.floor((View.position(p))), "the halo's x")
          equal(halo.color, core.color, "the halo's color")
          if halo.color == gfx.COLOR_RED then

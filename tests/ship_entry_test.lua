@@ -51,7 +51,7 @@ end
 local function light_distances(game, draws)
    local distances = {}
    for _, call in ipairs(H.matching(draws, {call = "rect_fill", w = 2, h = 2})) do
-      distances[#distances + 1] = util.vec_dist(call, game.player)
+      distances[#distances + 1] = util.vec_dist({x = call.x, y = call.y}, game.player)
    end
    return distances
 end
@@ -96,7 +96,7 @@ return {
          for what, start in pairs({entering = entering_game, leaving = leaving_game}) do
             start(powerups)
             step(15)
-            local ship = drawn_ship()
+            local ship = assert(drawn_ship(), "no ship")
             equal(ship.frame, frame, what)
             equal(ship.image, nil, what..", recolored sheet")
             equal(ship.color, gfx.COLOR_TRUE_WHITE, what..", tint")

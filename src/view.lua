@@ -30,11 +30,7 @@ local MARGINS = {
    {x = 0, y = FIELD.height, w = FIELD.width, h = TOP},
 }
 
----@class Area a rectangle, in field coordinates
----@field x number
----@field y number
----@field w number
----@field h number
+---@class Area: Nekomata.Rect a rectangle, in field coordinates
 
 ---@param x number on the screen, in game pixels
 ---@param y number
@@ -229,7 +225,7 @@ end
 ---@param alpha number? from 0, invisible, to 1, the default
 function View.image_center(name, y, alpha)
    local w, h = gfx.img_size(name)
-   if not w then return end
+   if not (w and h) then return end
    gfx.img_sspr(name, 0, 0, w, h, (FIELD.width - w) // 2, px(y), alpha or 1)
 end
 

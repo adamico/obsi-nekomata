@@ -44,7 +44,7 @@ return {
       equal(neko.load().scores[1], 500, "best score right after it")
       equal(neko.load().identity.waiting, "remove", "waiting removal right after it")
       Save.write({max_wave = 5})
-      local saved = neko.load()
+      local saved = assert(neko.load())
       equal(saved.scores[1], 500, "best score")
       equal(saved.identity.waiting, "remove", "waiting removal")
       equal(saved.online_list.rules, 2, "the list that couldn't be saved before")

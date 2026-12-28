@@ -68,7 +68,7 @@ local function log_showing(random)
    H.with_patched(math, {random = random}, function()
       with_tutorial(function()
          watch(function()
-            local game = State.game
+            local game = assert(State.game)
             local line = {string.format("%.3f %d %s", game.player.x, game.player.dir, game.player.state)}
             for _, list in ipairs({game.enemies, game.bullets, game.powerups}) do
                for _, thing in ipairs(list) do
@@ -99,15 +99,16 @@ return {
 
    ["each caption is on screen while what it describes happens"] = function()
       with_tutorial(function()
+         local counted = {}
          local seen = {[TAP] = {}, [HOLD] = {}, [BURNOUT] = {}}
          local held, dir, slowest, burned_out = false, State.game.player.dir, math.huge, false
          watch(function()
-            local game = State.game
+            local game = assert(State.game)
             local ship = game.player
             local let_go = held and not ship.button_held
             for _, shot in ipairs(game.bullets) do
-               if shot.owner == "player" and not seen[shot] then
-                  seen[shot] = true
+               if shot.owner == "player" and not counted[shot] then
+                  counted[shot] = true
                   assert(let_go, "a shot without letting go of the button")
                   local shown = seen[caption()]
                   shown[shot.kind] = (shown[shot.kind] or 0) + 1
@@ -159,7 +160,7 @@ return {
       with_tutorial(function()
          local places = {}
          watch(function()
-            local game = State.game
+            local game = assert(State.game)
             equal(H.count_shots(game, "enemy"), 0, "enemy shots")
             equal(#game.powerups, 0, "powerups")
             equal(game.player.health, Config.PLAYER.health, "health")
@@ -249,7 +250,7 @@ return {
 
    ["the scores, the unlocked Waves and the save stay as they were"] = function()
       with_tutorial(function()
-         local saved = neko.load()
+         local saved = assert(neko.load())
          watch(function() end)
          equal(table.concat(State.records.scores, " "), "0 0 0 0 0", "scores")
          equal(State.records.max_wave, 1, "furthest Wave")

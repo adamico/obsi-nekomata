@@ -69,8 +69,8 @@ end
 ---@return integer voice
 local function start(name, x, step)
    local instrument = require("instruments."..name)
-   local scale = step and SOUND.scales[name]
-   if scale then
+   local scale = SOUND.scales[name]
+   if step and scale then
       local semitones = scale[math.min(step, #scale)]
       instrument = setmetatable({freq = instrument.freq * 2 ^ (semitones / 12)}, {__index = instrument})
    end
@@ -309,7 +309,7 @@ local function start_waiting(playing, waiting)
    playing.waiting = nil
    start_song(playing, waiting.section)
    start_jingle(waiting.name)
-   if playing.section ~= waiting.section then
+   if song_handle and playing.section ~= waiting.section then
       song.jump(song_handle, next_phrase_row(playing, playing.section))
    end
 end

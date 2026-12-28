@@ -49,7 +49,7 @@ return {
    ["a run starts with a pause, then the first wave"] = function()
       H.new_game()
       GamePlay.enter()
-      local game = State.game
+      local game = assert(State.game)
       equal(game.state, "run_start")
       step(TRANSITION - 1)
       equal(game.state, "run_start")

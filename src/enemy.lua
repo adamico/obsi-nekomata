@@ -390,7 +390,7 @@ local function draw_trail(e, dt)
    local now = e.settled_time - (1 - State.step_progress) * dt
    for i = TRAIL.copies, 1, -1 do
       local x, y = trail_place(e.trail, now - i * TRAIL.delay)
-      if x then
+      if x and y then
          local alpha = util.lerp(TRAIL.first_alpha, TRAIL.last_alpha, (i - 1) / (TRAIL.copies - 1))
          View.sprite(e.kind, Enemy.frame(e), x, y, nil, nil, alpha)
       end

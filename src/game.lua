@@ -29,7 +29,8 @@ local PANEL_COLOR = gfx.COLOR_BLACK
 
 ---@alias GameKind "run"|"tutorial"|"demo"
 
----@alias GameState of the wave machine, src/wave_fsm.lua
+---The states of the wave machine, src/wave_fsm.lua.
+---@alias GameState
 ---| "run_start" before the first Wave
 ---| "no_waves" for good, in a game without Waves
 ---| "combat"

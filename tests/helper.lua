@@ -30,7 +30,7 @@ function Helper.new_game(wave)
       attract = Attract.new(),
    }
    GamePlay.enter()
-   local game = State.game
+   local game = assert(State.game)
    game.state = "combat"
    Stars.calm(State.sky)
    game.wave = wave or 1
@@ -411,6 +411,10 @@ end
 ---@field w number?
 ---@field h number?
 ---@field r number?
+---@field sx number? top left on the sprite sheet or the image
+---@field sy number?
+---@field scale number? of a text
+---@field rotation number? radians
 ---@field text string?
 ---@field sprite string? a name in Sprites.MAP
 ---@field frame integer? the sprite's frame, counted from 0

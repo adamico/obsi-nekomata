@@ -13,7 +13,6 @@ local Waves = require("src.waves")
 local CONFIG = Config.DEMO
 local LABEL_Y, PROMPT_Y = 8, 172
 
----@type Act
 local Demo = {}
 
 ---@class DemoMemory
@@ -96,7 +95,7 @@ local EVENTS = {
 ---@param dt number
 ---@return boolean
 function Demo.update(dt)
-   local demo, game = State.attract.demo, State.game
+   local demo, game = assert(State.attract.demo), assert(State.game)
    Game.step(game, {Bot.is_button_down(demo.bot, game)}, dt)
    local event = EVENTS[demo.state](game)
    if event then machine:send(demo, event) end

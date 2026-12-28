@@ -25,7 +25,7 @@ local function drawn_diver(kind)
       end
    end
    table.sort(copies, function(a, b) return a.alpha < b.alpha end)
-   return copies, solid
+   return copies, assert(solid, "no solid enemy")
 end
 
 ---@param kind string

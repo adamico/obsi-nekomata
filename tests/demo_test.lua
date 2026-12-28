@@ -17,7 +17,7 @@ end
 ---Plays on with a ship that is never destroyed and a Wave that is never cleared.
 ---@param seconds number
 local function fight_on(seconds)
-   local game = State.game
+   local game = assert(State.game)
    local entering = Game.play_until(function() return game.formation_ready end, 5)
    game.player.health = math.huge
    WaveFsm.hold_waves_open(game)

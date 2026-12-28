@@ -28,7 +28,7 @@ local RESTART_HINT_AREA = {x = TITLE_AREA.x + TITLE_AREA.w, y = HINT_Y, w = 160,
 
 ---Posts the run's score, or keeps it until it can be posted.
 local function post_run()
-   local game, identity = State.game, State.identity
+   local game, identity = assert(State.game), State.identity
    if game.score <= 0 or not identity.posting then return end
    Online.post(State.online, identity, {
       score = game.score, start_wave = game.start_wave, wave = game.wave, seconds = math.floor(game.seconds),
@@ -107,7 +107,7 @@ local UPDATES = {
 ---@param dt number
 function GameOver.update(dt)
    Stars.update(State.sky, dt)
-   local screen, pressed = State.end_screen, State.input.pressed
+   local screen, pressed = assert(State.end_screen), State.input.pressed
    Timers.update(screen, dt)
    if screen.state == "results" and needs_letters() then machine:send(screen, "pick") end
    if not Timers.active(screen, "delay") then
@@ -137,7 +137,7 @@ local function draw_results()
 end
 
 function GameOver.draw()
-   local game, screen = State.game, State.end_screen
+   local game, screen = assert(State.game), assert(State.end_screen)
    local record, ready = screen.rank == 1, not Timers.active(screen, "delay")
    Stars.draw_sky(State.sky)
    View.text_center("Game over", 14, gfx.COLOR_RED, 2)

@@ -74,6 +74,8 @@ end
 ---@field timers table<string, number>
 ---@field x number the centre of the hitbox
 ---@field y number
+---@field last_x number? before the last step, nil after a jump to another place
+---@field last_y number?
 ---@field vx number pixels per second
 ---@field target_vx number
 ---@field accel_rate number
