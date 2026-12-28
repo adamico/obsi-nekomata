@@ -21,13 +21,13 @@ local MENU = {
 ---@class InputState
 ---@field samples boolean[]
 ---@field pressed PressedInputs
----@field by_touch boolean? whether the last input came from a finger
+---@field by_touch boolean whether the last input came from a finger. True on Android before any input
 
 -- `samples` lists whether the button was down, oldest first, and `pressed` the
 -- buttons and keys that went down, since the last game step.
 ---@return InputState
 function Input.new()
-   return {samples = {}, pressed = {}}
+   return {samples = {}, pressed = {}, by_touch = neko.PLATFORM == "android"}
 end
 
 ---@return boolean present whether a finger is on the screen, or was lifted in this frame

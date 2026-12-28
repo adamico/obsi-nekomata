@@ -183,4 +183,13 @@ return {
          H.equal(State.next_scene, scene, text)
       end
    end,
+
+   ["on Android the hints say what to tap from the start, until another device is used"] = function()
+      local screen = SCREENS.title
+      local scene = screen.open()
+      H.with_patched(neko, {PLATFORM = "android"}, function() State.input = Input.new() end)
+      assert_hints(scene, screen.touch, screen.keys, "at the start")
+      poll({action = input.BTN1})
+      assert_hints(scene, screen.keys, screen.touch, "after a gamepad's button")
+   end,
 }
