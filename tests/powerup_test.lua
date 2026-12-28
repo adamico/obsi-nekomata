@@ -1,7 +1,8 @@
 local Combat = require("src.combat")
+local Config = require("src.config")
 local Powerup = require("src.powerup")
 local H = require("tests.helper")
-local equal, step = H.equal, H.step
+local equal, near, step = H.equal, H.near, H.step
 
 -- Kills an enemy while every roll of the dice gives `roll`; returns how many
 -- powerups it left.
@@ -38,12 +39,12 @@ return {
    end,
 
    ["collecting an active powerup again restarts its time"] = function()
-      local durations = {rapid_fire = 300, piercing = 240, shield = 360}
-      for kind, duration in pairs(durations) do
+      for _, kind in ipairs({"rapid_fire", "piercing", "shield"}) do
+         local duration = H.steps(Config.POWERUPS[kind].duration)
          local game = H.new_game()
          local function active() return Powerup.time_left(game, kind) > 0 end
          Powerup.apply(game, kind)
-         step(100)
+         step(duration // 2)
          Powerup.apply(game, kind)
          step(duration - 1)
          equal(active(), true, kind.." just before its time is up")
@@ -53,9 +54,9 @@ return {
    end,
 
    ["each enemy drops powerups at its own rate"] = function()
-      local chances = {p = 0.03, P = 0.06, k = 0.08, K = 0.16, r = 0.15, R = 0.3, a = 0.15, A = 0.3, treasure = 1}
-      for kind, chance in pairs(chances) do
-         equal(drops(kind, chance - 0.001), 1, kind.." just inside its chance")
+      for kind, config in pairs(Config.ENEMIES) do
+         local chance = config.drop or 0
+         if chance > 0 then equal(drops(kind, chance - 0.001), 1, kind.." just inside its chance") end
          if chance < 1 then equal(drops(kind, chance + 0.001), 0, kind.." just outside its chance") end
       end
    end,
@@ -65,7 +66,9 @@ return {
       Powerup.apply(game, "shield")
       step(10)
       equal(game.shield.x, game.player.x)
-      step(350)
+      step(H.steps(Config.POWERUPS.shield.duration) - 11)
+      assert(game.shield, "gone too soon")
+      step(1)
       equal(game.shield, nil)
    end,
 
@@ -73,9 +76,9 @@ return {
       local game = H.new_game()
       game.player.x, game.player.vx = 20, 0
       Powerup.spawn(280, 200, "health")
-      step(30)
-      equal(game.powerups[1].y, 170)
-      step(190)
-      equal(#game.powerups, 0)
+      local drop = Config.POWERUP_DROP
+      step(H.steps(drop.rise_duration))
+      near(game.powerups[1].y, 200 - drop.rise_speed * drop.rise_duration)
+      H.step_until(function() return #game.powerups == 0 end)
    end,
 }

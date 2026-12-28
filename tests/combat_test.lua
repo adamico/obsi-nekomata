@@ -1,8 +1,11 @@
 local Bullet = require("src.bullet")
 local Combat = require("src.combat")
+local Config = require("src.config")
+local Difficulty = require("src.difficulty")
 local Powerup = require("src.powerup")
 local H = require("tests.helper")
 local equal, step = H.equal, H.step
+local COMBO = H.steps(Config.SCORE.combo_duration)
 
 local function target(kind, x, y)
    return H.place(kind, "still", x or 160, y or 100)
@@ -22,7 +25,7 @@ local function fire_volley(shots)
    local game = H.new_game()
    H.arm(game, {"rapid_fire"})
    step(1, true)
-   step(11)
+   step(1 + (shots - 1) * H.steps(Config.POWERUPS.rapid_fire.interval))
    equal(#game.bullets, shots, "shots in the volley")
    game.volley, game.bullets = game.bullets, {}
    return game
@@ -47,21 +50,17 @@ return {
       local bullet = hit(game, e)
       equal(e.dead, true)
       equal(bullet.dead, true)
-      equal(game.score, 16)
+      equal(game.score, Config.ENEMIES.p.score)
       equal(game.combo, 1)
    end,
 
    ["every enemy has its health and score"] = function()
-      local expected = {
-         p = {1, 16}, P = {2, 48}, k = {2, 32}, K = {4, 64}, r = {3, 160}, R = {5, 336}, a = {1, 256}, A = {2, 512},
-         B = {50, 800}, treasure = {1, 500},
-      }
-      for kind, numbers in pairs(expected) do
+      for kind, config in pairs(Config.ENEMIES) do
          local game = H.new_game()
          local e = target(kind)
-         equal(e.health, numbers[1], kind)
+         equal(e.health, kind == "B" and Difficulty.value(config.health, 1) or config.health, kind)
          Combat.kill_enemy(game, e)
-         equal(game.score, numbers[2], kind)
+         equal(game.score, config.score, kind)
       end
    end,
 
@@ -75,31 +74,31 @@ return {
       equal(game.score, 300)
    end,
 
-   ["a combo ends and pays out two seconds after its last hit"] = function()
+   ["a combo ends and pays out some time after its last hit"] = function()
       local game = H.new_game()
       game.formation_ready = true
       hit(game, target("p"))
       hit(game, target("p"))
       local score = game.score
       game.enemies, game.bullets = {}, {}
-      H.step(119)
-      equal(game.combo, 2, "combo just before two seconds")
+      H.step(COMBO - 1)
+      equal(game.combo, 2, "combo just before its time is up")
       H.step(1)
-      equal(game.combo, 0, "combo after two seconds")
+      equal(game.combo, 0, "combo after its time")
       equal(game.best_combo, 2)
       equal(game.score, score + 200)
    end,
 
-   ["a hit gives the combo two more seconds"] = function()
+   ["a hit gives the combo its full time again"] = function()
       local game = H.new_game()
       game.formation_ready = true
       hit(game, target("p"))
       game.enemies, game.bullets = {}, {}
-      H.step(100)
+      H.step(COMBO - 20)
       hit(game, target("p"))
       game.enemies, game.bullets = {}, {}
-      H.step(119)
-      equal(game.combo, 2, "combo 119 frames after the second hit")
+      H.step(COMBO - 1)
+      equal(game.combo, 2, "combo just before its new time is up")
       H.step(1)
       equal(game.combo, 0)
    end,
@@ -109,13 +108,13 @@ return {
       game.formation_ready = true
       hit(game, target("p"))
       game.enemies, game.bullets = {}, {}
-      H.step(100)
+      H.step(COMBO - 20)
       Bullet.spawn(20, -5, "normal", "player")
       H.step(1)
       equal(game.combo, 0, "combo after a miss")
       hit(game, target("p"))
       game.enemies, game.bullets = {}, {}
-      H.step(119)
+      H.step(COMBO - 1)
       equal(game.combo, 1)
    end,
 
@@ -198,8 +197,9 @@ return {
    ["an elite reflector splits the shot"] = function()
       local game = H.new_game()
       hit(game, target("R"))
-      equal(game.bullets[2].vx, -90)
-      equal(game.bullets[3].vx, 90)
+      local left, right = game.bullets[2], game.bullets[3]
+      assert(left.x < right.x and left.vx < 0, "they don't move apart")
+      equal(right.vx, -left.vx)
    end,
 
    ["an absorber stores three bullets and bursts on the fourth"] = function()
@@ -356,7 +356,7 @@ return {
       local game = H.new_game()
       game.player.health = 1
       Bullet.spawn(game.player.x, game.player.y, "normal", "enemy")
-      step(67)
+      H.step_until(function() return State.next_scene end)
       equal(State.next_scene, "game_over")
    end,
 }

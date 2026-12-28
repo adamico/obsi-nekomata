@@ -26,8 +26,8 @@ return {
    ["the Boss flies in with about a seventh of its health"] = function()
       with_boss_demo(function(boss)
          equal(boss.kind, "B", "first Enemy")
-         equal(boss.max_health, 50, "full health")
-         assert(boss.health > 5 and boss.health < 10, "health: "..boss.health)
+         local share = boss.health / boss.max_health
+         assert(share > 0.1 and share < 0.2, "share of its health: "..share)
       end)
    end,
 

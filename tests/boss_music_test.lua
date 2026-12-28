@@ -87,9 +87,10 @@ return {
    end,
 
    ["the Boss Song turns frantic once, when half the health that the Boss started with is gone"] = function()
-      for wave, half in pairs({[10] = 25, [20] = 31.25}) do
+      for _, wave in ipairs({10, 20}) do
          local game = fight(wave)
          local boss = game.enemies[1]
+         local half = boss.max_health / 2
          boss.health = half + 1.5
          equal(heard(function() wound(boss) end), "", "above half with Boss "..wave)
          boss.health = half + 1
@@ -110,7 +111,7 @@ return {
    ["hurting the Boss brings no music back"] = function()
       local game = fight(10)
       Audio.stop_music()
-      game.enemies[1].health = 25
+      game.enemies[1].health = game.enemies[1].max_health / 2
       equal(heard(function() wound(game.enemies[1]) end), "")
       equal(State.song, nil)
    end,
@@ -229,7 +230,7 @@ return {
       H.step_until(function() return game.player.state == "moving" end)
       game.player.timers.invincible = math.huge
       equal(heard(reload), "boss steady", "at the start")
-      game.enemies[1].health = 25
+      game.enemies[1].health = game.enemies[1].max_health / 2
       wound(game.enemies[1])
       equal(heard(reload), "boss frantic", "after half its health")
       local minion = H.place("p", "waiting", 20, 200)

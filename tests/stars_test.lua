@@ -196,7 +196,7 @@ return {
       assert(fall > 12 and fall < 40, "the rush builds up, but fell "..fall)
       play(GamePlay, 12)
       assert_fall(GamePlay, 48, "half a second into the run")
-      play(GamePlay, 84)
+      play(GamePlay, H.steps(Config.TRANSITION_DURATION) - 2 * (12 + 6))
       equal(State.game.state, "combat")
       play(GamePlay, 24)
       fall = fall_in_tenth(GamePlay)

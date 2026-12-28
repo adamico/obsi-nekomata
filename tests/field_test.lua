@@ -3,6 +3,7 @@
 local Bullet = require("src.bullet")
 local Combat = require("src.combat")
 local Config = require("src.config")
+local Difficulty = require("src.difficulty")
 local Enemy = require("src.enemy")
 local Powerup = require("src.powerup")
 local H = require("tests.helper")
@@ -40,9 +41,11 @@ return {
       equal(left.x, -10)
       equal(right.x, 330)
       step(4)
-      equal(top.y, 8)
-      equal(left.x, 30)
-      equal(right.x, 290)
+      local speeds = Config.FORMATION.fly_in_speeds
+      near(top.y, -10 + speeds.from_top * 4 / 60)
+      near(left.x, -10 + speeds.from_left * 4 / 60)
+      near(right.x, 330 - speeds.from_right * 4 / 60)
+      assert(left.x > top.y, "no faster from the side")
    end,
 
    ["an enemy from a random place flies in as fast as from the sides"] = function()
@@ -50,7 +53,7 @@ return {
       local e = Enemy.spawn("p", 4, 5, "random")
       local x, y = e.x, e.y
       step(4)
-      near(math.sqrt((e.x - x) ^ 2 + (e.y - y) ^ 2), 40)
+      near(math.sqrt((e.x - x) ^ 2 + (e.y - y) ^ 2), Config.FORMATION.fly_in_speeds.from_left * 4 / 60)
    end,
 
    ["every enemy reaches its exact place in about half a second"] = function()
@@ -86,28 +89,29 @@ return {
    end,
 
    ["shots leave from the ship's tip at their own speed"] = function()
-      for kind, speed in pairs({normal = 3, charged = 2, rapid_fire = 3, piercing = 4}) do
+      for kind, config in pairs(Config.BULLETS) do
          local game = H.new_game()
          Bullet.spawn(160, 200, kind, "player")
          step(1)
-         near(game.bullets[1].y, 200 - speed, kind)
+         near(game.bullets[1].y, 200 - config.speed / 60, kind)
       end
+      local speed = Config.BULLETS.normal.speed / 60
       local game = H.new_game()
       step(3, true)
       step(1)
-      equal(game.bullets[1].y, Config.PLAYER.y - 6 - 3)
+      near(game.bullets[1].y, Config.PLAYER.y - 6 - speed)
 
       game = H.new_game()
-      step(30, true)
+      H.hold_until(game, "charging")
       step(1)
-      equal(game.bullets[1].y, Config.PLAYER.y - 5 - 3) -- the tip of the charging frame, shown until the button is let go
+      near(game.bullets[1].y, Config.PLAYER.y - 5 - speed) -- the tip of the charging frame, shown until the button is let go
    end,
 
    ["enemy shots fall at their speed"] = function()
       local game = H.new_game()
       Bullet.spawn_enemy_shot(20, 100)
       step(10)
-      near(game.bullets[1].y, 122)
+      near(game.bullets[1].y, 100 + Difficulty.value("bullet_speed", 1) * 10 / 60)
    end,
 
    ["hitboxes have their radii"] = function()

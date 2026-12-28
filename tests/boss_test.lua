@@ -1,13 +1,14 @@
--- The Boss fight: 180 frames of shooting, 180 of calling minions, 180 of rest.
 local Bullet = require("src.bullet")
 local Combat = require("src.combat")
 local Config = require("src.config")
+local Difficulty = require("src.difficulty")
 local Enemy = require("src.enemy")
 local GamePlay = require("src.scenes.game_play")
 local H = require("tests.helper")
 local equal, step, drawn = H.equal, H.step, H.drawn
 
-local PHASE = 180
+---@type integer steps of each of the three parts of its pattern: shooting, calling minions, rest
+local PHASE = H.steps(Config.ENEMIES.B.behavior[1][2])
 
 -- A Boss about to begin its pattern, against a ship nothing can hurt.
 local function start_pattern(wave)
@@ -41,6 +42,17 @@ end
 
 local function check_frames(actual, expected, what)
    equal(table.concat(actual, " "), table.concat(expected, " "), what)
+end
+
+---@param wave integer
+---@param rate string a key of Config.DIFFICULTY
+---@param start integer the step before the phase
+---@param acting integer[]? the steps of earlier phases, to add to
+---@return integer[] acting steps of the phase in which the Boss acts: the first one, then at this rate
+local function acting_steps(wave, rate, start, acting)
+   acting = acting or {}
+   for i = 1, PHASE, H.steps(Difficulty.value(rate, wave)) do acting[#acting + 1] = start + i end
+   return acting
 end
 
 -- Fills the rows minions use, except the places listed as "row,col".
@@ -118,27 +130,31 @@ return {
       equal(boss.kind, "B")
       equal(boss.x, 160)
       equal(boss.y, Config.ENEMIES.B.home_y)
-      equal(boss.health, 50)
+      equal(boss.health, Difficulty.value("boss_health", 10))
    end,
 
    ["the boss shoots, calls minions, rests, then starts over"] = function()
       local game, boss = start_pattern()
       local shots, minions = watch(game, boss, 2 * 3 * PHASE)
       local expected_shots, expected_minions = {}, {}
-      for _, start in ipairs({0, 540}) do
-         for i = 0, 8 do expected_shots[#expected_shots + 1] = start + 1 + i * 20 end
-         for i = 0, 3 do expected_minions[#expected_minions + 1] = start + PHASE + 1 + i * 45 end
+      for _, start in ipairs({0, 3 * PHASE}) do
+         acting_steps(10, "boss_shoot_rate", start, expected_shots)
+         acting_steps(10, "boss_spawn_rate", start + PHASE, expected_minions)
       end
       check_frames(shots, expected_shots, "shots")
       check_frames(minions, expected_minions, "minions")
    end,
 
    ["the boss is tougher and attacks faster in the second cycle"] = function()
-      local game, boss = start_pattern(20)
-      equal(boss.health, 62.5)
-      local shots, minions = watch(game, boss, 3 * PHASE)
-      check_frames(shots, {1, 19, 37, 55, 73, 91, 109, 127, 145, 163}, "shots")
-      equal(#minions, 5)
+      local game, first_boss = start_pattern(10)
+      local first_shots, first_minions = watch(game, first_boss, 3 * PHASE)
+      local next_game, boss = start_pattern(20)
+      equal(boss.health, Difficulty.value("boss_health", 20))
+      assert(boss.health > first_boss.max_health, "no tougher")
+      local shots, minions = watch(next_game, boss, 3 * PHASE)
+      check_frames(shots, acting_steps(20, "boss_shoot_rate", 0), "shots")
+      check_frames(minions, acting_steps(20, "boss_spawn_rate", PHASE), "minions")
+      assert(shots[2] < first_shots[2] and minions[2] < first_minions[2], "no faster")
    end,
 
    ["a minion flies from the boss to the only free place"] = function()
@@ -150,10 +166,12 @@ return {
       equal(#game.enemies, before + 1)
       local minion = game.enemies[#game.enemies]
       assert(minion.kind == "p" or minion.kind == "k", "called a "..minion.kind)
-      assert(math.abs(minion.x - boss.x) < 5 and math.abs(minion.y - boss.y) < 5, "did not start at the boss")
+      local speed = Config.FORMATION.fly_in_speeds.center / 60
+      assert(math.abs(minion.x - boss.x) <= speed + 1 and math.abs(minion.y - boss.y) <= speed + 1,
+         "did not start at the boss")
       local x, y = minion.x, minion.y
       step(1)
-      H.near(math.sqrt((minion.x - x) ^ 2 + (minion.y - y) ^ 2), 5, "minion speed")
+      H.near(math.sqrt((minion.x - x) ^ 2 + (minion.y - y) ^ 2), speed, "minion speed")
       H.step_until(function() return minion.state ~= "entering" end)
       equal(minion.x, 88)
       equal(minion.y, Config.FORMATION.y + 5 * Config.FORMATION.spacing_y)

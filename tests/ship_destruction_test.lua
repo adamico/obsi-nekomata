@@ -2,6 +2,7 @@ local Audio = require("src.audio")
 local Bullet = require("src.bullet")
 local Combat = require("src.combat")
 local Config = require("src.config")
+local Difficulty = require("src.difficulty")
 local GameOver = require("src.scenes.game_over")
 local GamePlay = require("src.scenes.game_play")
 local Player = require("src.player")
@@ -10,8 +11,10 @@ local SlowMotion = require("src.slow_motion")
 local H = require("tests.helper")
 local equal, near, step, lose_ship = H.equal, H.near, H.step, H.lose_ship
 
-local SHIP_BREAKUP_STEPS = 66
-local SLOWED = 0.35
+local SHIP_BREAKUP_STEPS = H.steps(Config.SHIP_DESTRUCTION.duration)
+local SLOWED = Config.SLOW_MOTIONS.ship_destroyed.slowest
+---@type number pixels in one step, without slow motion
+local SHOT = Config.BULLETS.normal.speed / 60
 
 ---@return DrawCall[]
 local function ship_draws()
@@ -19,7 +22,7 @@ local function ship_draws()
 end
 
 return {
-   ["the game over screen comes 1.1 seconds after the last hit"] = function()
+   ["the game over screen comes when the ship's destruction is over"] = function()
       lose_ship(H.new_game())
       equal(State.game.state, "ship_destroyed")
       step(SHIP_BREAKUP_STEPS - 1)
@@ -28,21 +31,22 @@ return {
       equal(State.next_scene, "game_over")
    end,
 
-   ["everything on the field moves at about a third of its speed until the end"] = function()
+   ["everything on the field moves slowly until the end"] = function()
       local game = H.new_game()
       lose_ship(game)
       local enemy = H.place("k", "diving", 40, 0)
       local shot = Bullet.spawn(250, 20, "normal", "enemy")
       local powerup = Powerup.spawn(20, 100, "health")
       Combat.shockwave(100, 100, 200)
-      local dive_speed = 96
+      assert(SLOWED > 0 and SLOWED < 0.5, "slowed to "..SLOWED)
+      local dive, growth = Difficulty.value("dive_speed", 1) / 60, Config.SHOCKWAVES.growth / 60
       for i = 1, SHIP_BREAKUP_STEPS do
          step(1)
-         near(shot.y, 20 + 3 * SLOWED * i, "shot in step "..i)
-         near(enemy.y, dive_speed / 60 * SLOWED * i, "enemy in step "..i)
-         near(game.shockwaves[#game.shockwaves].size, 4 * SLOWED * i, "shockwave in step "..i)
+         near(shot.y, 20 + SHOT * SLOWED * i, "shot in step "..i)
+         near(enemy.y, dive * SLOWED * i, "enemy in step "..i)
+         near(game.shockwaves[#game.shockwaves].size, growth * SLOWED * i, "shockwave in step "..i)
       end
-      near(powerup.y, 100 - SHIP_BREAKUP_STEPS * SLOWED, "powerup")
+      near(powerup.y, 100 - Config.POWERUP_DROP.rise_speed / 60 * SHIP_BREAKUP_STEPS * SLOWED, "powerup")
    end,
 
    ["a slow motion that is already running gives way to the destruction's"] = function()
@@ -53,7 +57,7 @@ return {
          lose_ship(game)
          local shot = Bullet.spawn(250, 20, "normal", "enemy")
          step(SHIP_BREAKUP_STEPS)
-         near(shot.y, 20 + 3 * SLOWED * SHIP_BREAKUP_STEPS, name)
+         near(shot.y, 20 + SHOT * SLOWED * SHIP_BREAKUP_STEPS, name)
       end
    end,
 
@@ -63,7 +67,7 @@ return {
       GamePlay.enter()
       local shot = Bullet.spawn(250, 20, "normal", "enemy")
       step(1)
-      near(shot.y, 23)
+      near(shot.y, 20 + SHOT)
    end,
 
    ["nothing is hit, collected or scored during the destruction"] = function()
