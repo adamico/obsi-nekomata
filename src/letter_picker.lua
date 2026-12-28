@@ -96,7 +96,11 @@ function LetterPicker.draw(picker, ready)
       View.triangle(area(place, DOWN_Y), "down", color)
    end
    View.button("OK", OK_AREA, picker.place == OK)
-   if ready then View.text_center("Arrows: choose   Button: next", 212, gfx.COLOR_WHITE) end
+   if ready then
+      View.text_center(
+         Input.hint(State.input, "Arrows: choose   Button: next", "Tap the arrows, then OK"), 212, gfx.COLOR_WHITE
+      )
+   end
 end
 
 return LetterPicker

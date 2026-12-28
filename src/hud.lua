@@ -1,4 +1,5 @@
 local Config = require("src.config")
+local Input = require("src.input")
 local Powerup = require("src.powerup")
 local Run = require("src.run")
 local View = require("src.view")
@@ -141,7 +142,9 @@ end
 ---Blinks over the field what starts a Run.
 ---@param y integer
 function Hud.draw_press_prompt(y)
-   if View.blink(1) then View.text_center("Press the button", y, gfx.COLOR_RED) end
+   if View.blink(1) then
+      View.text_center(Input.hint(State.input, "Press the button", "Tap the screen"), y, gfx.COLOR_RED)
+   end
 end
 
 return Hud

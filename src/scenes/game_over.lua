@@ -15,6 +15,9 @@ local GameOver = {}
 
 local BUTTON_DELAY = 0.75
 local TITLE_AREA = {x = 0, y = 206, w = 160, h = 34}
+local HINT_Y = 224
+local TITLE_HINT_AREA = {x = TITLE_AREA.x, y = HINT_Y, w = TITLE_AREA.w, h = 12}
+local RESTART_HINT_AREA = {x = TITLE_AREA.x + TITLE_AREA.w, y = HINT_Y, w = 160, h = 12}
 
 ---@class EndScreen the game over screen
 ---@field state "start"|"asking"|"picking"|"results"
@@ -114,6 +117,15 @@ function GameOver.update(dt)
    end
 end
 
+local function draw_hint()
+   if State.input.by_touch then
+      View.text_middle("Tap here: title", TITLE_HINT_AREA, gfx.COLOR_WHITE)
+      View.text_middle("Tap elsewhere: restart", RESTART_HINT_AREA, gfx.COLOR_WHITE)
+   else
+      View.text_center("Up: title   Button: restart", HINT_Y, gfx.COLOR_WHITE)
+   end
+end
+
 local function draw_results()
    local posted = State.online.posted
    if posted then
@@ -121,7 +133,7 @@ local function draw_results()
       View.text_center("Online rank: "..posted.rank..best, 108, gfx.COLOR_YELLOW)
    end
    Leaderboard.draw(State.records, 142, State.end_screen.rank)
-   View.text_center("Up: title   Button: restart", 224, gfx.COLOR_WHITE)
+   draw_hint()
 end
 
 function GameOver.draw()

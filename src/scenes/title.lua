@@ -67,17 +67,25 @@ local function draw_menu(line)
    end
 end
 
-local function draw_help()
+local function draw_keys()
    local button = input.mapping_for(input.BTN1) or "?"
-   View.lines_center({
-      "Tap to turn around and fire", "Hold to slow down and charge",
-      "Release a full charge to fire big",
-   }, 130, gfx.COLOR_WHITE)
    View.parts_center({
       {"Button: ", gfx.COLOR_WHITE}, {button, gfx.COLOR_RED}, {", ", gfx.COLOR_WHITE}, {"Space", gfx.COLOR_RED},
       {" or ", gfx.COLOR_WHITE}, {"click", gfx.COLOR_RED},
    }, 184)
-   if View.blink(1) then View.text_center("Press the button to start", 212, gfx.COLOR_RED) end
+end
+
+local function draw_help()
+   View.lines_center({
+      "Tap to turn around and fire", "Hold to slow down and charge",
+      "Release a full charge to fire big",
+   }, 130, gfx.COLOR_WHITE)
+   if not State.input.by_touch then draw_keys() end
+   if View.blink(1) then
+      View.text_center(
+         Input.hint(State.input, "Press the button to start", "Tap the screen to start"), 212, gfx.COLOR_RED
+      )
+   end
 end
 
 local function draw_scores()

@@ -71,7 +71,8 @@ How the code, the art, the music, the sounds and the saves are laid out. Read it
   `WaveFsm.end_explosion`
 - `src/input.lua`: what went down since the last step. `pressed.button` is the one button, a tap
   included, and `pressed.tap` the place of a tap or click. A phone has no arrows, so whatever
-  they do in a menu needs an area to tap too (`Input.tapped`)
+  they do in a menu needs an area to tap too (`Input.tapped`). `by_touch` says whether the last input
+  came from a finger: a text that names a key needs another one for touch (`Input.hint`)
 - `src/hud.lua`: the side panels and the wave messages
 - `src/sprites.lua`: where each sprite is on `sprites.png`
 - `src/stars.lua`: the sky, which every scene steps and draws over the whole screen. Star
