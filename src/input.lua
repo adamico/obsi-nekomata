@@ -47,10 +47,10 @@ end
 ---@param state InputState
 function Input.poll(state)
    local samples = state.samples
-   local finger, landed = read_fingers()
+   local finger_present, finger_landed = read_fingers()
    local clicked = input.mouse_pressed(input.MOUSE_LEFT)
-   local key = input.pressed(input.BTN1) or input.key_pressed(input.KEY_SPACE)
-   if key or clicked then
+   local key_or_pad = input.pressed(input.BTN1) or input.key_pressed(input.KEY_SPACE)
+   if key_or_pad or clicked then
       state.pressed.button = true
       samples[#samples + 1] = true
    end
@@ -63,12 +63,12 @@ function Input.poll(state)
    for name, binding in pairs(MENU) do
       if input.pressed(input[binding.action]) or input.key_pressed(input[binding.key]) then
          state.pressed[name] = true
-         key = true
+         key_or_pad = true
       end
    end
-   if landed or clicked and finger then
+   if finger_landed or clicked and finger_present then
       state.by_touch = true
-   elseif key or clicked then
+   elseif key_or_pad or clicked then
       state.by_touch = false
    end
 end

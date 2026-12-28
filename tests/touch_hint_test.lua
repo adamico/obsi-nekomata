@@ -6,7 +6,7 @@ local Input = require("src.input")
 local Network = require("tests.scripted_network")
 local Title = require("src.scenes.title")
 
----@class Devices what is down in one rendered frame. Everything in it went down in that frame
+---@class Devices what is down in one rendered frame. All but a resting finger went down in that frame
 ---@field finger integer? which finger is on the screen
 ---@field resting boolean? whether the finger was there before
 ---@field mouse boolean? the left button, which the engine also presses for a finger
