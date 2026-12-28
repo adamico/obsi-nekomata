@@ -59,6 +59,12 @@ function Helper.step(frames, held)
    end
 end
 
+---@param seconds number
+---@return integer steps until a timer of this duration runs out
+function Helper.steps(seconds)
+   return math.ceil(seconds * 60 - 1e-6)
+end
+
 ---Starts a game of this kind, in which the wave starts with the next step.
 ---@param kind GameKind
 ---@param wave integer
@@ -108,6 +114,14 @@ end
 ---@return integer steps
 function Helper.step_until(done, limit)
    return wait_until(Helper.step, done, limit)
+end
+
+---Holds the button until the ship is in this state.
+---@param game Game
+---@param state "charging"|"charged"|"burnout"
+---@return integer steps
+function Helper.hold_until(game, state)
+   return wait_until(function(frames) Helper.step(frames, true) end, function() return game.player.state == state end)
 end
 
 -- An enemy in this state, in place at x, y or in the top row's middle. In the state

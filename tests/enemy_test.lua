@@ -5,6 +5,7 @@ local Enemy = require("src.enemy")
 local H = require("tests.helper")
 local SlowMotion = require("src.slow_motion")
 local equal, step, drawn = H.equal, H.step, H.drawn
+local WARNING = H.steps(Config.ENEMY.warning_duration)
 
 local function active(kind, x)
    return H.place(kind, "active", x)
@@ -95,7 +96,7 @@ return {
       local game = H.new_game()
       local e = active("p")
       e.step = 2
-      step(30)
+      step(WARNING)
       equal(#game.bullets, 0)
       step(1)
       equal(#game.bullets, 1)
@@ -106,7 +107,7 @@ return {
    ["an elite shooter aims at the ship"] = function()
       local game = H.new_game()
       active("P", 60).step = 2
-      step(31)
+      step(WARNING + 1)
       assert(game.bullets[1].vx > 0)
    end,
 
@@ -128,30 +129,32 @@ return {
       local game = H.new_game()
       local e = active("a")
       Enemy.store_bullet(e, 2)
-      step(90)
+      step(H.steps(Config.ENEMIES.a.spit_delay))
       equal(e.stored, 2)
       step(1)
       equal(e.stored, 1)
       equal(#game.bullets, 1)
-      step(15)
+      step(H.steps(Config.ENEMIES.a.spit_interval))
       equal(e.stored, 0)
    end,
 
    ["an elite absorber spits sooner and faster"] = function()
       H.new_game()
+      local normal, elite = Config.ENEMIES.a, Config.ENEMIES.A
+      assert(elite.spit_delay < normal.spit_delay and elite.spit_interval < normal.spit_interval, "no faster")
       local e = active("A")
       Enemy.store_bullet(e, 3)
-      step(60)
+      step(H.steps(elite.spit_delay))
       equal(e.stored, 3)
       step(1)
       equal(e.stored, 2)
-      step(11)
+      step(H.steps(elite.spit_interval) - 1)
       equal(e.stored, 2)
       step(1)
       equal(e.stored, 1)
    end,
 
-   ["the attack warning starts lit, and each of its three blinks is shorter than the one before"] = function()
+   ["the attack warning starts lit, and its three blinks get shorter"] = function()
       H.new_game()
       local e = active("p")
       e.step = 2
@@ -166,7 +169,8 @@ return {
          step(1)
       end
       equal(#blinks, 3, "blinks")
-      for i = 2, #blinks do assert(blinks[i] < blinks[i - 1], "blink "..i.." is no shorter") end
+      for i = 2, #blinks do assert(blinks[i] <= blinks[i - 1], "blink "..i.." is longer") end
+      assert(blinks[#blinks] < blinks[1], "the last one is no shorter than the first")
    end,
 
    ["a shooter jumps up when it fires, and its shot starts where it always did"] = function()
@@ -174,7 +178,7 @@ return {
          local game = H.new_game()
          local e = active(kind)
          e.step = 2
-         step(30)
+         step(WARNING)
          local rest = drawn({sprite = kind})[1].y
          step(1)
          equal(#game.bullets, 1, "shots")

@@ -4,6 +4,7 @@ local Player = require("src.player")
 local Powerup = require("src.powerup")
 local H = require("tests.helper")
 local equal, step = H.equal, H.step
+local MORPH_FRAME = H.steps(Config.PLAYER.morph_frame_duration)
 local SHAPES = H.SHIP_SHAPES
 
 -- Frames of the ship on the sprite sheet: rows of six, one row a shape. The
@@ -104,14 +105,14 @@ return {
       equal(watch(game, 40), frames(RAPID, TO_RAPID, NORMAL, TO_PIERCING, PIERCING))
    end,
 
-   ["each frame of a morph lasts eight steps"] = function()
+   ["each frame of a morph lasts equally long"] = function()
       local game = H.new_game()
       Powerup.apply(game, "piercing")
-      step(7)
+      step(MORPH_FRAME - 1)
       equal(drawn(game), NORMAL)
       step(1)
       equal(drawn(game), TO_PIERCING)
-      step(7)
+      step(MORPH_FRAME - 1)
       equal(drawn(game), TO_PIERCING)
       step(1)
       equal(drawn(game), PIERCING)
@@ -136,9 +137,9 @@ return {
    ["charging has a frame in every shape"] = function()
       for _, shape in ipairs(SHAPES) do
          local game = game_with(shape)
-         step(30, true)
+         H.hold_until(game, "charging")
          equal(drawn(game), shape.frame + CHARGING, shape.name..", charging")
-         step(41, true)
+         H.hold_until(game, "charged")
          equal(drawn(game), shape.frame + CHARGING, shape.name..", charged")
          step(1)
          equal(drawn(game), shape.frame, shape.name..", after the shot")
@@ -148,8 +149,7 @@ return {
    ["a ship that charges during a morph shows its new shape"] = function()
       local game = H.new_game()
       Powerup.apply(game, "piercing")
-      step(1)
-      step(9, true)
+      H.hold_until(game, "charging")
       equal(drawn(game), PIERCING + CHARGING)
       step(1)
       equal(drawn(game), TO_PIERCING)
@@ -162,18 +162,17 @@ return {
    ["a charged shot leaves from the tip of the shape"] = function()
       for _, shape in ipairs(SHAPES) do
          local game = game_with(shape)
-         step(71, true)
+         H.hold_until(game, "charged")
          step(1)
          equal(game.bullets[1].kind, "charged")
-         H.near(game.bullets[1].y, Config.PLAYER.y - shape.charging_tip - 2.01, shape.name)
+         H.near(game.bullets[1].y, Config.PLAYER.y - shape.charging_tip - Config.BULLETS.charged.speed / 60, shape.name)
       end
    end,
 
    ["the ship keeps its shape for the next wave"] = function()
       local game = game_with(SHAPES[4])
       game.spawn_queue = {} -- the wave is cleared
-      step(100)
-      equal(game.player.state, "pre_entry")
+      H.step_until(function() return game.player.state == "pre_entry" end)
       H.step_until(function() return game.player.state == "moving" end)
       equal(drawn(game), BOTH)
    end,

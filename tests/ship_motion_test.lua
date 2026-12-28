@@ -3,6 +3,7 @@ local Player = require("src.player")
 local H = require("tests.helper")
 local equal, step = H.equal, H.step
 local SHAPES = H.SHIP_SHAPES
+local LEAN = H.steps(Config.PLAYER.lean_duration)
 
 ---@return DrawCall[]
 local function ship_parts(game)
@@ -76,10 +77,10 @@ return {
       step(1, true)
       step(1)
       equal(lean(game), -1, "after the tap")
-      step(5)
-      equal(lean(game), -1, "0.1 s later")
-      step(3)
-      equal(lean(game), 0, "0.15 s later")
+      step(LEAN - 2)
+      equal(lean(game), -1, "just before its time is up")
+      step(1)
+      equal(lean(game), 0, "after its time")
    end,
 
    ["the ship leans after a bounce"] = function()
@@ -88,8 +89,8 @@ return {
       step(1)
       equal(game.player.dir, -1, "direction")
       equal(lean(game), -1, "at the right edge")
-      step(8)
-      equal(lean(game), 0, "0.13 s later")
+      step(LEAN)
+      equal(lean(game), 0, "after its time")
    end,
 
    ["a leaning ship is drawn whole"] = function()
@@ -118,7 +119,7 @@ return {
 
    ["the ship recoils three pixels after a charged release, less and less"] = function()
       local game = H.new_game()
-      step(71, true)
+      H.hold_until(game, "charged")
       equal(recoil(game), 0, "before the release")
       step(1)
       equal(game.bullets[1].kind, "charged")
@@ -135,7 +136,7 @@ return {
          H.arm(game, shape.powerups)
          step(40)
          assert_joined(game, shape.hull_bottom, shape.name)
-         step(71, true)
+         H.hold_until(game, "charged")
          assert_joined(game, shape.hull_bottom, shape.name..", charged")
          step(1)
          equal(recoil(game), 3, shape.name..", recoil")
@@ -149,13 +150,11 @@ return {
       assert(shortest < longest, "the flame flickers")
       equal(#H.matching(flame(game), {color = gfx.COLOR_RED}), 0, "red rows in normal flight")
 
-      step(20, true)
-      equal(game.player.state, "charging")
+      H.hold_until(game, "charging")
       local _, longest_hold = flame_range(game, true)
       assert(longest_hold < shortest, "shorter during a hold")
 
-      step(100, true)
-      equal(game.player.state, "burnout")
+      H.hold_until(game, "burnout")
       local shortest_burnout = flame_range(game, true)
       assert(shortest_burnout > longest, "longer in a burnout")
       assert(#H.matching(flame(game), {color = gfx.COLOR_RED}) > 0, "red in a burnout")
@@ -184,7 +183,7 @@ return {
       H.assert_hitbox(game, "leaning")
 
       game = H.new_game()
-      step(71, true)
+      H.hold_until(game, "charged")
       step(1)
       equal(recoil(game), 3, "recoil")
       H.assert_hitbox(game, "recoiling")
@@ -203,7 +202,7 @@ return {
       equal(game.bullets[2].y, first_y, "y of a shot from a leaning ship")
 
       game = H.new_game()
-      step(71, true)
+      H.hold_until(game, "charged")
       step(1)
       step(1, true)
       equal(recoil(game), 3, "recoil")

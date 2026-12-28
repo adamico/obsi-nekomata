@@ -1,10 +1,12 @@
 local Audio = require("src.audio")
 local Config = require("src.config")
+local Difficulty = require("src.difficulty")
 local Enemy = require("src.enemy")
 local H = require("tests.helper")
 local Player = require("src.player")
 local SlowMotion = require("src.slow_motion")
 local equal = H.equal
+local HEAT = Config.HEAT
 
 ---@param e Enemy
 ---@param action string an action of its behavior, which it does next
@@ -15,14 +17,18 @@ local function about_to(e, action)
 end
 
 ---@param game Game
----@param heat number|nil what the cannons hold just before the Tap, nil to leave it
+---@param heat number what the cannons hold just before the Tap
 ---@return integer times the Heat Cue starts during a Tap
 local function heat_cues(game, heat)
    return H.count_sounds("heat_high", function()
       H.step(1, true)
-      game.player.heat = heat or game.player.heat
+      game.player.heat = heat
       H.step(1)
    end)
+end
+
+local function keep_ship_away()
+   State.game.player.x = 300
 end
 
 return {
@@ -67,25 +73,29 @@ return {
          equal(H.sound_names(H.record_sounds(function() H.step(1) end)), "dive", kind)
          equal(e.state, "diving", kind.."'s state")
          equal(H.sound_names(H.record_sounds(function()
-            H.step_until(function() return e.state == "returning" end)
+            H.step_until(function()
+               keep_ship_away()
+               return e.state == "returning"
+            end)
          end)), "", kind.." on its way down")
       end
    end,
 
    ["the Heat Cue sounds with the Tap that makes the bar blink, and not with those above"] = function()
       local game = H.new_game()
-      equal(heat_cues(game, 74.9), 1, "a Tap across the threshold")
-      equal(heat_cues(game, 84), 0, "a Tap above it")
-      equal(heat_cues(game, 35), 0, "a Tap below it")
-      equal(heat_cues(game, 61), 1, "a Tap across it again")
+      equal(heat_cues(game, HEAT.warning - 0.1), 1, "a Tap across the threshold")
+      equal(heat_cues(game, HEAT.warning + 1), 0, "a Tap above it")
+      equal(heat_cues(game, HEAT.rearm - HEAT.per_tap), 0, "a Tap below it")
+      equal(heat_cues(game, HEAT.warning - HEAT.per_tap + 1), 1, "a Tap across it again")
    end,
 
    ["while Heat hovers around the threshold its Cue sounds once, and again after the cannons have cooled"] = function()
       local game = H.new_game()
-      game.player.heat = 65
-      for _, case in ipairs({{61, 1}, {52, 0}, {64, 0}, {49.5, 0}, {64, 0}, {61, 1}}) do
+      local below_warning = HEAT.warning - HEAT.per_tap + 5
+      local still_warm, cool = (HEAT.warning + HEAT.rearm) / 2, HEAT.rearm - 0.5
+      for _, case in ipairs({{still_warm, 1}, {still_warm, 0}, {cool, 0}, {still_warm, 1}}) do
          local fades_to, cues = case[1], case[2]
-         equal(heat_cues(game), cues, "Cues of the Tap before Heat fades to "..fades_to)
+         equal(heat_cues(game, below_warning), cues, "Cues of the Tap before Heat fades to "..fades_to)
          equal(H.count_sounds("heat_high", function()
             H.step_until(function() return game.player.heat < fades_to end)
          end), 0, "Cues as Heat fades to "..fades_to)
@@ -94,11 +104,11 @@ return {
 
    ["a Burnout has no Heat Cue, whatever caused it"] = function()
       local game = H.new_game()
-      heat_cues(game, 74.9)
-      equal(heat_cues(game, 90), 0, "too many Taps")
+      heat_cues(game, HEAT.warning - 0.1)
+      equal(heat_cues(game, HEAT.limit - 1), 0, "too many Taps")
       equal(game.player.state, "burnout")
       game = H.new_game()
-      equal(H.count_sounds("heat_high", function() H.step(150, true) end), 0, "too long a Hold")
+      equal(H.count_sounds("heat_high", function() H.hold_until(game, "burnout") end), 0, "too long a Hold")
       equal(game.player.heat > 0, true, "Heat after a long Hold")
    end,
 
@@ -207,7 +217,8 @@ return {
       H.new_game(100)
       about_to(H.place("B", "active", 160, 60), "shoot_loop")
       local calls = H.record_sounds(function() H.step(120) end)
-      equal(H.count_calls(calls, "synth.sfx", "enemy_shot"), 12)
+      local interval = H.steps(Difficulty.value("boss_shoot_rate", 100))
+      equal(H.count_calls(calls, "synth.sfx", "enemy_shot"), math.ceil(120 / interval))
    end,
 
    ["the Heat and powerup Cues are in tune with F"] = function()

@@ -1,9 +1,15 @@
 local Bullet = require("src.bullet")
+local Config = require("src.config")
 local Enemy = require("src.enemy")
 local Powerup = require("src.powerup")
 local SlowMotion = require("src.slow_motion")
 local H = require("tests.helper")
 local equal, near, step, hit_ship = H.equal, H.near, H.step, H.hit_ship
+
+---@type number pixels in one step, without slow motion
+local SHIP_SPEED, SHOT_SPEED = Config.SPEEDS.normal.speed / 60, Config.BULLETS.normal.speed / 60
+local FLY_IN_SPEED = Config.FORMATION.fly_in_speeds.from_top / 60
+local RISE_SPEED, FALL_SPEED = Config.POWERUP_DROP.rise_speed / 60, Config.POWERUP_DROP.fall_speed / 60
 
 -- An enemy that takes the next shot without moving or dying.
 local function target(kind)
@@ -56,25 +62,25 @@ return {
       local shot = Bullet.spawn(250, 20, "normal", "enemy")
       local ship_x = game.player.x
       step(1)
-      near(enemy.y, -10 + 4.5 * 0.54)
+      near(enemy.y, -10 + FLY_IN_SPEED * 0.54)
       step(1)
-      near(enemy.y, -10 + 4.5 * 0.62)
+      near(enemy.y, -10 + FLY_IN_SPEED * 0.62)
       step(12)
-      near(enemy.y, -10 + 4.5 * 4.5125, "enemy")
-      near(shot.y, 20 + 3 * 4.51, "shot")
-      near(game.player.x, ship_x + 2.5 * 14, "ship")
+      near(enemy.y, -10 + FLY_IN_SPEED * 4.5125, "enemy")
+      near(shot.y, 20 + SHOT_SPEED * 4.51, "shot")
+      near(game.player.x, ship_x + SHIP_SPEED * 14, "ship")
       step(1)
-      near(enemy.y, -10 + 4.5 * 5.5125, "enemy, back at full speed")
+      near(enemy.y, -10 + FLY_IN_SPEED * 5.5125, "enemy, back at full speed")
    end,
 
    ["a charged shot slows time on any enemy it hits, a normal one on none"] = function()
-      for _, case in ipairs({{"charged", 4.5 * 0.62}, {"normal", 9}, {"piercing", 9}}) do
+      for _, case in ipairs({{"charged", 0.62}, {"normal", 2}, {"piercing", 2}}) do
          for _, enemy_kind in ipairs({"k", "r", "a"}) do
             H.new_game()
             land_shot(case[1], enemy_kind)
             local enemy = Enemy.spawn("p", 4, 10, "from_top")
             step(2)
-            near(enemy.y, -10 + case[2], case[1].." on "..enemy_kind)
+            near(enemy.y, -10 + FLY_IN_SPEED * case[2], case[1].." on "..enemy_kind)
          end
       end
    end,
@@ -87,12 +93,12 @@ return {
       Powerup.spawn(20, 200, "health")
       local ship_x = game.player.x
       step(10)
-      near(game.player.x, ship_x + 2.5 * 4.02, "ship")
-      near(enemy.y, -10 + 4.5 * 4.0222, "enemy")
-      near(shot.y, 20 + 3 * 4.02, "shot")
-      near(game.powerups[1].y, 200 - 4.02, "powerup")
+      near(game.player.x, ship_x + SHIP_SPEED * 4.02, "ship")
+      near(enemy.y, -10 + FLY_IN_SPEED * 4.0222, "enemy")
+      near(shot.y, 20 + SHOT_SPEED * 4.02, "shot")
+      near(game.powerups[1].y, 200 - RISE_SPEED * 4.02, "powerup")
       step(1)
-      near(game.player.x, ship_x + 2.5 * 5.02, "ship, back at full speed")
+      near(game.player.x, ship_x + SHIP_SPEED * 5.02, "ship, back at full speed")
    end,
 
    ["a hit the shield takes slows nothing"] = function()
@@ -101,7 +107,7 @@ return {
       hit_ship(game)
       local ship_x = game.player.x
       step(1)
-      near(game.player.x, ship_x + 2.5)
+      near(game.player.x, ship_x + SHIP_SPEED)
    end,
 
    ["beating the boss slows everything"] = function()
@@ -110,10 +116,10 @@ return {
       local shot = Bullet.spawn(250, 20, "normal", "enemy")
       local ship_x = game.player.x
       step(30)
-      near(game.player.x, ship_x + 2.5 * 7.6856, "ship")
-      near(shot.y, 20 + 3 * 7.6856, "shot")
+      near(game.player.x, ship_x + SHIP_SPEED * 7.6856, "ship")
+      near(shot.y, 20 + SHOT_SPEED * 7.6856, "shot")
       step(1)
-      near(game.player.x, ship_x + 2.5 * 8.6856, "ship, back at full speed")
+      near(game.player.x, ship_x + SHIP_SPEED * 8.6856, "ship, back at full speed")
    end,
 
    -- explosions last 25 frames
@@ -140,7 +146,7 @@ return {
       step(1)
       land_shot("charged")
       step(8)
-      near(game.player.x, ship_x + 2.5 * 4.02)
+      near(game.player.x, ship_x + SHIP_SPEED * 4.02)
    end,
 
    ["a tap still turns the ship and fires"] = function()
@@ -166,7 +172,7 @@ return {
       local game = H.new_game()
       local e = H.place("p", "active")
       e.step = 2
-      step(29)
+      step(H.steps(Config.ENEMY.warning_duration) - 1)
       land_shot("charged") -- the shot was due on the next step
       step(1)
       equal(H.count_shots(game, "enemy"), 1)
@@ -181,7 +187,7 @@ return {
       step(60)
       local y = game.powerups[1].y
       step(10)
-      near(game.powerups[1].y, y + 5)
+      near(game.powerups[1].y, y + FALL_SPEED * 10)
    end,
 
    ["a slowed shooter still shows whole frames, for longer"] = function()

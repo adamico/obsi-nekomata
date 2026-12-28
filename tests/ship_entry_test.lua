@@ -1,6 +1,9 @@
+local Config = require("src.config")
 local GamePlay = require("src.scenes.game_play")
 local H = require("tests.helper")
 local equal, near, step = H.equal, H.near, H.step
+
+local ENTRY, EXIT = H.steps(Config.PLAYER.entry_duration), H.steps(Config.PLAYER.exit_duration)
 
 ---@return DrawCall? ship
 ---@return DrawCall[] draws everything drawn with it
@@ -56,18 +59,19 @@ end
 return {
    ["the ship isn't drawn before it enters, and is solid once it has"] = function()
       local game = entering_game()
-      equal(play_until(game, "pacifist"), 30, "steps to enter")
+      equal(play_until(game, "pacifist"), ENTRY, "steps to enter")
       equal(drawn_ship().alpha, 1, "alpha in the pacifist state")
-      equal(play_until(game, "moving"), 30, "steps until the button works")
+      equal(play_until(game, "moving"), H.steps(Config.PLAYER.pacifist_duration), "steps until the button works")
       equal(drawn_ship().alpha, 1, "alpha under control")
    end,
 
-   ["the ship fades in over half a second"] = function()
+   ["the ship fades in while it enters"] = function()
       local game = entering_game()
-      step(15)
-      near(drawn_ship().alpha, 0.5, "alpha halfway")
-      local last = 0.5
-      for _ = 1, 14 do
+      local half = ENTRY // 2
+      step(half)
+      local last = drawn_ship().alpha
+      near(last, half / 60 / Config.PLAYER.entry_duration, "alpha halfway")
+      for _ = half + 1, ENTRY - 1 do
          step(1)
          local alpha = drawn_ship().alpha
          assert(alpha > last and alpha < 1, "the ship keeps getting more solid")
@@ -77,11 +81,12 @@ return {
       equal(game.player.state, "pacifist")
    end,
 
-   ["the ship fades out over half a second, then is gone"] = function()
+   ["the ship fades out while it leaves, then is gone"] = function()
       local game = leaving_game()
-      step(15)
-      near(drawn_ship().alpha, 0.5, "alpha halfway")
-      equal(play_until(game, "pre_entry"), 15, "steps left")
+      local half = EXIT // 2
+      step(half)
+      near(drawn_ship().alpha, 1 - half / 60 / Config.PLAYER.exit_duration, "alpha halfway")
+      equal(play_until(game, "pre_entry"), EXIT - half, "steps left")
       equal(drawn_ship(), nil, "ship after it left")
    end,
 

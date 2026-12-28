@@ -1,6 +1,7 @@
 local Audio = require("src.audio")
 local Bullet = require("src.bullet")
 local Config = require("src.config")
+local Difficulty = require("src.difficulty")
 local GamePlay = require("src.scenes.game_play")
 local GameOver = require("src.scenes.game_over")
 local Leaderboard = require("src.leaderboard")
@@ -10,6 +11,7 @@ local Title = require("src.scenes.title")
 local H = require("tests.helper")
 local Save = require("src.save")
 local equal, step = H.equal, H.step
+local TRANSITION = H.steps(Config.TRANSITION_DURATION)
 
 -- Loads the records while the engine's load does what `engine_load` does.
 local function load_save(engine_load)
@@ -49,14 +51,13 @@ return {
       GamePlay.enter()
       local game = State.game
       equal(game.state, "run_start")
-      step(119)
+      step(TRANSITION - 1)
       equal(game.state, "run_start")
       step(1)
       equal(game.state, "combat")
       equal(game.wave, 1)
-      step(150)
+      H.step_until(function() return game.player.state == "moving" end)
       equal(game.formation_ready, true)
-      equal(game.player.state, "moving")
    end,
 
    ["clearing a wave pays a bonus and unlocks the next one"] = function()
@@ -65,7 +66,7 @@ return {
       equal(game.state, "transition")
       assert(game.score > 0)
       equal(State.records.max_wave, 3)
-      step(121)
+      step(TRANSITION + 1)
       equal(game.wave, 3)
    end,
 
@@ -73,7 +74,7 @@ return {
       local game = H.new_game(1)
       game.player.health = 1
       H.kill_everything(game)
-      step(121)
+      step(TRANSITION + 1)
       equal(game.wave, 2)
       equal(game.player.health, 1)
    end,
@@ -86,15 +87,15 @@ return {
          H.kill_everything(game)
          H.step_until(function() return game.player.state == "pacifist" end)
          equal(game.wave, wave + 1)
-         step(29)
+         step(H.steps(Config.PLAYER.pacifist_duration) - 1)
          equal(game.player.state, "pacifist")
-         H.near(Powerup.time_left(game, "rapid_fire"), 200 / 60, "rapid fire after wave "..wave)
-         H.near(Powerup.time_left(game, "piercing"), 140 / 60, "piercing after wave "..wave)
-         H.near(Powerup.time_left(game, "shield"), 260 / 60, "shield after wave "..wave)
-         step(10)
-         H.near(Powerup.time_left(game, "rapid_fire"), 190 / 60, "rapid fire once the ship is back")
-         H.near(Powerup.time_left(game, "piercing"), 130 / 60, "piercing once the ship is back")
-         H.near(Powerup.time_left(game, "shield"), 250 / 60, "shield once the ship is back")
+         for steps_in_play = 100, 110, 10 do
+            step(steps_in_play - 100)
+            for _, kind in ipairs({"rapid_fire", "piercing", "shield"}) do
+               local left = Config.POWERUPS[kind].duration - steps_in_play / 60
+               H.near(Powerup.time_left(game, kind), left, kind.." after "..steps_in_play.." steps, wave "..wave)
+            end
+         end
       end
    end,
 
@@ -185,7 +186,8 @@ return {
       equal(H.count_calls(calls, "song.play", "combat_2"), 0, "times the combat Song starts")
       equal(#game.enemies, 1)
       equal(game.enemies[1].kind, "B")
-      equal(game.enemies[1].health, 62.5)
+      equal(game.enemies[1].health, Difficulty.value("boss_health", 20))
+      assert(game.enemies[1].health > Difficulty.value("boss_health", 10), "no tougher")
       H.kill_everything(game)
       equal(game.state, "boss_defeated")
       H.step_until(function() return game.wave == 21 and game.formation_ready end)
@@ -347,7 +349,7 @@ return {
          game.player.health, game.score = 1, 40
          game.best_combo, game.combo = 5, running
          Bullet.spawn(game.player.x, game.player.y, "normal", "enemy")
-         step(67)
+         H.step_until(function() return State.next_scene end)
          equal(State.next_scene, "game_over")
          GameOver.enter()
          equal(game.best_combo, best, "best combo after dying at x"..running)
