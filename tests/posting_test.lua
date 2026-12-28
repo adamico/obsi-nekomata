@@ -158,8 +158,8 @@ return {
          pressed = never, held = never, key_pressed = never, key_held = never,
       }, function() Input.poll(state) end)
       equal(state.pressed.button, true, "button")
-      equal(state.pressed.tap.x..","..state.pressed.tap.y, "20,35", "place")
-      equal(select(2, View.from_screen(0, 0)), -15, "top of the screen")
+      equal(state.pressed.tap.x..","..state.pressed.tap.y, "20,48", "place")
+      equal(select(2, View.from_screen(0, 0)), -2, "top of the screen")
    end,
 
    ["a player who agreed is never asked again, and signs with the same letters"] = function()

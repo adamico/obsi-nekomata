@@ -112,12 +112,12 @@ end
 ---Fills the screen with the dark sky behind the stars.
 function Stars.draw_backdrop()
    View.clear(gfx.COLOR_BLACK)
-   local bands = SCREEN.h // SKY.band_height
+   local bands = math.ceil(SCREEN.h / SKY.band_height)
    for i = 0, bands - 1 do
       local alpha = util.lerp(SKY.top_alpha, SKY.bottom_alpha, i / (bands - 1))
-      View.rect_fill(
-         SCREEN.x, SCREEN.y + i * SKY.band_height, SCREEN.w, SKY.band_height, gfx.COLOR_DARK_BLUE, alpha
-      )
+      local top = i * SKY.band_height
+      local height = math.min(SKY.band_height, SCREEN.h - top)
+      View.rect_fill(SCREEN.x, SCREEN.y + top, SCREEN.w, height, gfx.COLOR_DARK_BLUE, alpha)
    end
 end
 

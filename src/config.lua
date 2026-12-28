@@ -121,7 +121,7 @@ Config.BOT = {
    tap_heat = 55, patience = 0.4, aim_interval = 5 / 60, longest_hold = 1.9,
 }
 
-Config.SCREEN = {width = 480, height = 270}
+Config.SCREEN = {width = 480, height = 244}
 
 -- The playfield. Everything but src/view.lua works in its coordinates, from
 -- (0, 0) at the top left to (right, bottom).
