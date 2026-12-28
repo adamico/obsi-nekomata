@@ -76,7 +76,7 @@ end
 ---@param dt number
 ---@return boolean
 function Tutorial.update(dt)
-   local progress = State.attract.tutorial
+   local progress = assert(State.attract.tutorial)
    local step = current_step(progress)
    progress.held = is_held(step.press, step.duration - progress.timers.step)
    Game.step(State.game, {progress.held}, dt)
@@ -96,7 +96,7 @@ local function draw_button(held)
 end
 
 function Tutorial.draw()
-   local progress = State.attract.tutorial
+   local progress = assert(State.attract.tutorial)
    local step = current_step(progress)
    Game.draw_field(State.game)
    Stars.draw_border(State.sky)

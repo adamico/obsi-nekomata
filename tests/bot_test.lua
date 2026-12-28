@@ -58,7 +58,7 @@ local function show(fight, seed, pilot)
    local showing = {steps = DEMO_STEPS, charged_shots = 0, presses = {}, pauses = {}}
    H.with_patched(Bot, {is_button_down = with_press_times(showing, pilot)}, function()
       DemoScene.with_fight(fight, function()
-         local game, counted, steps = State.game, {}, 0
+         local game, counted, steps = assert(State.game), {}, 0
          repeat
             Game.play(0)
             steps += 1

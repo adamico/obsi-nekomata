@@ -22,8 +22,8 @@ end
 ---@param time integer? in seconds since 1970
 ---@return osdate? date nil for a time that no calendar holds
 local function calendar(time)
-   local readable, date = pcall(os.date, "*t", time)
-   return readable and date or nil
+   local _, date = pcall(os.date, "*t", time)
+   return type(date) == "table" and date or nil
 end
 
 ---@param value any a field of the save
@@ -87,7 +87,7 @@ end
 ---@param time integer in seconds since 1970
 ---@return string text such as "27 Dec", with the year when it isn't this one
 function Offline.date_text(time)
-   local date, today = calendar(time), calendar(os.time())
+   local date, today = assert(calendar(time)), assert(calendar(os.time()))
    local text = date.day.." "..MONTHS[date.month]
    return date.year == today.year and text or text.." "..date.year
 end

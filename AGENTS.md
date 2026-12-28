@@ -22,9 +22,16 @@ home: its older versions for other engines are not maintained.
 ```bash
 ./run_tests.sh        # all tests; list new files in tests.lua
 nekomata check .      # starts the game without a window
+./lint.sh             # Lua linter; any warning is a failure
+git config core.hooksPath .githooks   # once per clone: lints each commit
 ```
 
-CI runs both on every pull request, with the workflow Nekomata shares between games.
+CI runs all three checks on every pull request: the first two with the workflow Nekomata
+shares between games, the linter in a job of its own.
+
+Fix a lint warning in the code. Turn a rule off only where the linter is wrong, with
+`---@diagnostic` on that line: `nekomata refresh` rewrites `.luarc.json`. The version of
+the linter, lua-language-server, is in `.lua-language-server-version`, for `lint.sh` and CI.
 
 The oldest supported engine version is in `.nekomata-version`, and nowhere else but
 the README. Run `nekomata refresh` with that version, so that the manual and the API

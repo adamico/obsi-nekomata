@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Refuses a commit whose Lua files have lint warnings. Turn it on with
+#    git config core.hooksPath .githooks
+git diff --cached --quiet -- '*.lua' .luarc.json .lua-language-server-version && exit 0
+
+# Lints what is about to be committed, which can differ from the files on disk.
+staged=$(mktemp -d) || exit 1
+trap 'rm -rf "$staged"' EXIT
+git checkout-index --all --prefix="$staged/" || exit 1
+
+if ! ./lint.sh "$staged"; then
+   echo "The commit is refused: see above. ./lint.sh runs the same check on the files on disk." >&2
+   exit 1
+fi

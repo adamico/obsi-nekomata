@@ -106,8 +106,8 @@ end
 ---@return number radius of the widest yellow circle over the Boss
 ---@return DrawCall circle
 local function core_glow()
-   local widest = H.widest(drawn({call = "circ_fill", color = gfx.COLOR_YELLOW}))
-   return assert(widest, "the core doesn't glow").r, widest
+   local widest = assert(H.widest(drawn({call = "circ_fill", color = gfx.COLOR_YELLOW})), "the core doesn't glow")
+   return widest.r, widest
 end
 
 ---@param share number of the Boss's full health
@@ -130,7 +130,7 @@ return {
       H.new_game()
       State.selected_wave = 10
       GamePlay.enter()
-      local game = State.game
+      local game = assert(State.game)
       H.step_until(function() return game.formation_ready end)
       equal(#game.enemies, 1)
       local boss = game.enemies[1]

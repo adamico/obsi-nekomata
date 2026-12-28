@@ -24,7 +24,7 @@ end
 
 ---Starts the game with what the save holds.
 local function restart()
-   local saved = neko.load()
+   local saved = assert(neko.load())
    H.new_game()
    neko.save(saved)
    State.online = Online.load(Save.read())

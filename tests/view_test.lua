@@ -26,7 +26,7 @@ local Tests = {}
 
 function Tests.the_side_panels_and_the_border_fit_on_the_screen()
    local game = H.new_game()
-   game.combo, game.last_combo = 12, {count = 12, bonus = 120, record = true}
+   game.combo, game.last_combo = 12, {count = 12, bonus = 120, record = true, timers = {display = 1}}
    local top, bottom = View.SCREEN.y, View.SCREEN.y + View.SCREEN.h
    local texts = H.matching(H.record_draws(function() Game.draw_panels(game) end), {call = "text"})
    assert(#H.matching(texts, {text = "+120"}) == 1, "no combo bonus in the panel")

@@ -14,7 +14,7 @@ end
 
 ---@param dt number
 function GamePlay.update(dt)
-   local game = State.game
+   local game = assert(State.game)
    Game.step(game, State.input.samples, dt)
    if game.state == "over" then State.next_scene = "game_over" end
 end

@@ -411,7 +411,7 @@ return {
          Network.with(function(connections)
             start_with({identity = PLAYER})
             play_offline({900}, connections)
-            local saved = neko.load()
+            local saved = assert(neko.load())
             saved.identity = identity
             start_with(saved)
             open_high_scores()

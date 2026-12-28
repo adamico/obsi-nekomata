@@ -37,7 +37,7 @@ local CHANGES = {letters = true, remove = true}
 ---@field state "idle"|"connecting"|"asking"|"closing"
 ---@field timers {answer: number?, pause: number?} answer runs while the server is asked, pause between connections
 ---@field connection Nekomata.Connection? nil while idle
----@field wanted table<string, table> the requests still to send, by type. Each holds the message's fields
+---@field wanted table<string, table?> the requests still to send, by type. Each holds the message's fields
 ---@field asked string? the type of the request that waits for its answer
 ---@field sent table<string, any>? the last message sent
 ---@field unsent Run? the best run that the server has neither taken nor refused for good
@@ -177,10 +177,10 @@ local function settle_unsent(online)
 end
 
 ---@param asked string the type of the request
----@param answer Answer?
+---@param answer Answer
 ---@return boolean settled false when the server must be asked again later
 local function settles(asked, answer)
-   if not answer or answer.refused == "too-often" then return false end
+   if answer.refused == "too-often" then return false end
    return asked ~= "remove" or answer.removed == true
 end
 
@@ -188,9 +188,9 @@ end
 ---@param text string
 local function receive(online, text)
    if online.state ~= "asking" then return end
-   local asked, sent, identity = online.asked, online.sent, State.identity
+   local asked, sent, identity = assert(online.asked), assert(online.sent), State.identity
    local answer = read_answer(text)
-   if not settles(asked, answer) then
+   if not answer or not settles(asked, answer) then
       machine:send(online, "finish")
       return
    end

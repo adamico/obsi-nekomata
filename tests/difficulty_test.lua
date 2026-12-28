@@ -27,7 +27,7 @@ end
 ---@param kind string
 ---@param wave integer
 ---@return integer steps from the start of a Shooter's first idle to its shot
----@return Bullet shot
+---@return table shot
 local function wait_for_shot(kind, wave)
    local game = H.new_game(wave)
    active(kind, 20)

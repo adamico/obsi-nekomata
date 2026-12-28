@@ -27,20 +27,20 @@ local function fire_volley(shots)
    step(1, true)
    step(1 + (shots - 1) * H.steps(Config.POWERUPS.rapid_fire.interval))
    equal(#game.bullets, shots, "shots in the volley")
-   game.volley, game.bullets = game.bullets, {}
-   return game
+   local volley = game.bullets
+   game.bullets = {}
+   return game, volley
 end
 
-local function land(game, shot, e)
-   local bullet = game.volley[shot]
+local function land(game, bullet, e)
    bullet.x, bullet.y = e.x, e.y
    game.bullets = {bullet}
    Combat.update_bullets(game)
-   equal(bullet.dead, true, "shot "..shot.." used up")
+   equal(bullet.dead, true, "the shot is used up")
 end
 
-local function miss(game, shot)
-   land(game, shot, {x = 20, y = -5})
+local function miss(game, bullet)
+   land(game, bullet, {x = 20, y = -5})
 end
 
 return {
@@ -58,7 +58,7 @@ return {
       for kind, config in pairs(Config.ENEMIES) do
          local game = H.new_game()
          local e = target(kind)
-         equal(e.health, kind == "B" and Difficulty.value(config.health, 1) or config.health, kind)
+         equal(e.health, kind == "B" and Difficulty.value("boss_health", 1) or config.health, kind)
          Combat.kill_enemy(game, e)
          equal(game.score, config.score, kind)
       end
@@ -127,12 +127,12 @@ return {
    end,
 
    ["a volley that only misses ends the combo once, with its last shot"] = function()
-      local game = fire_volley(3)
+      local game, volley = fire_volley(3)
       game.combo = 5
-      miss(game, 1)
-      miss(game, 2)
+      miss(game, volley[1])
+      miss(game, volley[2])
       equal(game.combo, 5, "combo after two misses")
-      miss(game, 3)
+      miss(game, volley[3])
       equal(game.combo, 0, "combo after three misses")
       equal(game.score, 500)
       equal(game.best_combo, 5)
@@ -140,21 +140,21 @@ return {
 
    ["a volley with one hit keeps the combo, whichever shot it is"] = function()
       for hitting = 1, 3 do
-         local game = fire_volley(3)
+         local game, volley = fire_volley(3)
          game.combo = 5
          for shot = 1, 3 do
-            if shot == hitting then land(game, shot, target("p")) else miss(game, shot) end
+            if shot == hitting then land(game, volley[shot], target("p")) else miss(game, volley[shot]) end
          end
          equal(game.combo, 6, "combo when shot "..hitting.." hits")
       end
    end,
 
    ["a volley with a shot swallowed by an absorber keeps the combo"] = function()
-      local game = fire_volley(3)
+      local game, volley = fire_volley(3)
       game.combo = 5
-      land(game, 1, target("a"))
-      miss(game, 2)
-      miss(game, 3)
+      land(game, volley[1], target("a"))
+      miss(game, volley[2])
+      miss(game, volley[3])
       equal(game.combo, 5)
    end,
 

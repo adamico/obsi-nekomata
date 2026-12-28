@@ -80,9 +80,9 @@ function _config()
 end
 
 function _init()
+   local page = new_page()
    ---@type SoundTestState
-   State = {time = 0, page = new_page()}
-   State.layout = lay_out(State.page)
+   State = {time = 0, page = page, layout = lay_out(page)}
 end
 
 function _update(dt)

@@ -50,6 +50,7 @@ It needs Nekomata 4.2.0 or a later 4.x, which
 nekomata run .        # play
 nekomata dev .        # play with live reload (F5 resets)
 ./run_tests.sh        # tests, inside the engine without a window or sound
+./lint.sh             # Lua linter, needs lua-language-server
 nekomata export .     # desktop, web and Android builds in export/
 ```
 
