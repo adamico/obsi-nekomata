@@ -126,7 +126,9 @@ local DRAWINGS = {
    menu = function(panel)
       View.text_center(menu_text(State.identity), MENU_Y, gfx.COLOR_WHITE)
       for i, choice in ipairs(CHOICES) do View.button(choice.label, choice.area, i == panel.choice) end
-      View.text_center("Left or right: choose   Button: confirm", HINT_Y, gfx.COLOR_WHITE)
+      View.text_center(
+         Input.hint(State.input, "Left or right: choose   Button: confirm", "Tap a choice"), HINT_Y, gfx.COLOR_WHITE
+      )
    end,
    picking = function(panel) LetterPicker.draw(panel.picker, true) end,
 }

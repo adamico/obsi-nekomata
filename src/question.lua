@@ -54,7 +54,11 @@ function Question.draw(question, ready)
    View.lines_center(question.lines, LINES_Y, gfx.COLOR_WHITE)
    View.button("Yes", YES, question.choice == "left")
    View.button("No", NO, question.choice == "right")
-   if ready then View.text_center("Left or right: choose   Button: confirm", 212, gfx.COLOR_WHITE) end
+   if ready then
+      View.text_center(
+         Input.hint(State.input, "Left or right: choose   Button: confirm", "Tap an answer"), 212, gfx.COLOR_WHITE
+      )
+   end
 end
 
 return Question

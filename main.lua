@@ -52,7 +52,7 @@ end
 ---@field records {scores: integer[], max_wave: integer}
 ---@field selected_wave integer
 ---@field save SaveLink
----@field input {samples: boolean[], pressed: PressedInputs}
+---@field input InputState
 ---@field sky Sky
 ---@field online Online
 ---@field identity Identity
