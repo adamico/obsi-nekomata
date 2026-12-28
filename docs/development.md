@@ -7,6 +7,7 @@ How the code, the art, the music, the sounds and the saves are laid out. Read it
 - `main.lua`: config and scene switching
 - `src/clock.lua`: how many fixed 60 Hz steps each rendered frame runs. What moves is
   drawn between its last two places: draw it at `View.position(thing)`, not at its x and y
+  ([ADR 0010](adr/0010-fixed-steps-counted-in-seconds.md))
 - `src/config.lua`: screen, field and all balance numbers, in field pixels and seconds
 - `src/game.lua`: a Run, a Tutorial or a Demo, as `game.kind` says. All three have the same step,
   `Game.step`, which takes the button's samples from its caller. `Game.draw_field` and
