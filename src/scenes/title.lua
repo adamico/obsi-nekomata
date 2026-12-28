@@ -12,7 +12,7 @@ local Waves = require("src.waves")
 local Title = {}
 
 local PLAY, SCORES = 1, 2
-local SCORES_Y = 148
+local SCORES_Y = 142
 local MENU_AREAS = {{x = 0, y = 74, w = 320, h = 19}, {x = 0, y = 93, w = 320, h = 24}}
 local LOCAL_X, ONLINE_X = 8, 112
 

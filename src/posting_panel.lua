@@ -11,7 +11,7 @@ local View = require("src.view")
 local PostingPanel = {}
 
 local MENU_Y, HINT_Y = 136, 212
-local OPEN_AREA = {x = 8, y = 230, w = 96, h = 22}
+local OPEN_AREA = {x = 8, y = 220, w = 96, h = 20}
 local WIDTH, STEP = 96, 104
 local FIRST_X = Config.FIELD.center_x - STEP - WIDTH // 2
 

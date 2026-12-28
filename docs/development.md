@@ -121,8 +121,9 @@ Compound assignment (`x += 1`) only works on a line of its own.
 
 ## Screen and field
 
-The screen is 480x270. The 320x240 field sits in the middle, with an 80 px panel
-on each side and 15 px above and below. The left panel shows score, best score,
+The screen is 480x244. The 320x240 field sits in the middle, with an 80 px panel
+on each side and 2 px above and below, just enough for the field's border: on a phone
+held sideways, the height decides how big everything is. The left panel shows score, best score,
 wave, cycle and time, the right one health, active powerups and combo. Only game
 objects, hit texts and wave messages go over the field. Game code uses field coordinates: (0, 0)
 is the field's top left pixel and (319, 239) its bottom right one. The panels are
