@@ -32,15 +32,16 @@ local function fire_volley(shots)
    return game, volley
 end
 
-local function land(game, bullet, e)
+local function land(game, volley, shot, e)
+   local bullet = volley[shot]
    bullet.x, bullet.y = e.x, e.y
    game.bullets = {bullet}
    Combat.update_bullets(game)
-   equal(bullet.dead, true, "the shot is used up")
+   equal(bullet.dead, true, "shot "..shot.." used up")
 end
 
-local function miss(game, bullet)
-   land(game, bullet, {x = 20, y = -5})
+local function miss(game, volley, shot)
+   land(game, volley, shot, {x = 20, y = -5})
 end
 
 return {
@@ -129,10 +130,10 @@ return {
    ["a volley that only misses ends the combo once, with its last shot"] = function()
       local game, volley = fire_volley(3)
       game.combo = 5
-      miss(game, volley[1])
-      miss(game, volley[2])
+      miss(game, volley, 1)
+      miss(game, volley, 2)
       equal(game.combo, 5, "combo after two misses")
-      miss(game, volley[3])
+      miss(game, volley, 3)
       equal(game.combo, 0, "combo after three misses")
       equal(game.score, 500)
       equal(game.best_combo, 5)
@@ -143,7 +144,7 @@ return {
          local game, volley = fire_volley(3)
          game.combo = 5
          for shot = 1, 3 do
-            if shot == hitting then land(game, volley[shot], target("p")) else miss(game, volley[shot]) end
+            if shot == hitting then land(game, volley, shot, target("p")) else miss(game, volley, shot) end
          end
          equal(game.combo, 6, "combo when shot "..hitting.." hits")
       end
@@ -152,9 +153,9 @@ return {
    ["a volley with a shot swallowed by an absorber keeps the combo"] = function()
       local game, volley = fire_volley(3)
       game.combo = 5
-      land(game, volley[1], target("a"))
-      miss(game, volley[2])
-      miss(game, volley[3])
+      land(game, volley, 1, target("a"))
+      miss(game, volley, 2)
+      miss(game, volley, 3)
       equal(game.combo, 5)
    end,
 

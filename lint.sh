@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs the Lua linter on the folder given, or on this one. Fails on any warning
+# Runs the Lua linter on this repository, or on the full copy of it in the folder given. Fails on any warning
 cd "$(dirname "$0")" || exit 1
 
 linter=${LUA_LANGUAGE_SERVER:-lua-language-server}
