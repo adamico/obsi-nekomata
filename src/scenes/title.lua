@@ -15,6 +15,8 @@ local PLAY, SCORES = 1, 2
 local SCORES_Y = 142
 local MENU_AREAS = {{x = 0, y = 74, w = 320, h = 19}, {x = 0, y = 93, w = 320, h = 24}}
 local LOCAL_X, ONLINE_X = 8, 112
+local VERSION_TEXT = "v"..Config.VERSION
+local VERSION_MARGIN = 4
 
 function Title.enter()
    State.menu = PLAY
@@ -98,6 +100,14 @@ local function draw_scores()
    end
 end
 
+local function draw_version()
+   local screen = View.SCREEN
+   View.text(
+      VERSION_TEXT, screen.x + screen.w - View.text_width(VERSION_TEXT) - VERSION_MARGIN,
+      screen.y + screen.h - View.FONT_HEIGHT - VERSION_MARGIN, gfx.COLOR_LIGHT_GRAY
+   )
+end
+
 ---@param line integer the selected one
 local function draw_top(line)
    Stars.draw_sky(State.sky)
@@ -106,6 +116,7 @@ local function draw_top(line)
    View.sprite("p", 0, Config.FIELD.center_x + 76, 40)
    draw_menu(line)
    View.rect_fill(0, 118, Config.FIELD.width, 2, gfx.COLOR_RED)
+   draw_version()
 end
 
 function Title.draw()
