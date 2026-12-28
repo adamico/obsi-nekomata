@@ -20,8 +20,9 @@ fi
 
 logs=$(mktemp -d) || exit 1
 trap 'rm -rf "$logs"' EXIT
-output=$("$linter" --check="${1:-$PWD}" --checklevel=Warning --check_format=pretty --logpath="$logs" 2>&1)
+folder=${1:-$PWD}
+output=$("$linter" --check="$folder" --checklevel=Warning --check_format=pretty --logpath="$logs" 2>&1)
 status=$?
-# Leaves out the progress bar and the colors.
-tr '\r' '\n' <<<"$output" | sed $'s/\e\\[[0-9;]*m//g' | grep -vE '^ *$|^>+=* |^Initializing'
+# Leaves out the progress bar, the colors and the folder.
+tr '\r' '\n' <<<"$output" | sed $'s/\e\\[[0-9;]*m//g' | sed "s|^$folder/||" | grep -vE '^ *$|^>+=* |^Initializing'
 exit "$status"
