@@ -11,6 +11,7 @@ local LEFT, TOP = (SCREEN.width - FIELD.width) // 2, (SCREEN.height - FIELD.heig
 local LINE_HEIGHT = 16
 View.ROW_HEIGHT = LINE_HEIGHT
 local FONT_HEIGHT = 12
+View.FONT_HEIGHT = FONT_HEIGHT
 local BLOCK_GAP = 8 -- extra space between two blocks of lines
 local TRIANGLE_HEIGHT = 7
 local FRAME_WIDTH = 2 -- just outside the field
