@@ -70,19 +70,43 @@ local function start_falling(powerup)
    powerup.vy = DROP.fall_speed
 end
 
-function Powerup.update(game)
-   local player, dt = game.player, game.time_scale.effects
+---@param game table
+---@param p table
+---@param dt number
+local function drift(game, p, dt)
+   local player = game.player
    local collectable = not Player.is_destroyed(player)
+   p.x += p.vx * dt
+   p.y += p.vy * dt
+   Timers.update(p, dt, start_falling)
+   if collectable then pull_towards(p, player) end
+   if collectable and util.vec_dist(p, player) <= p.size + player.size then
+      Powerup.collect(game, p)
+   elseif p.y > Config.FIELD.bottom + DROP.lost_below then
+      p.dead = true
+   end
+end
+
+---@param powerup table flies to the ship from now on, wherever the ship goes, and is collected there
+function Powerup.deliver(powerup)
+   powerup.timers = {delivery = DROP.delivery_duration}
+end
+
+---@param game Game
+---@param p table
+---@param dt number
+local function fly_to_ship(game, p, dt)
+   local share = math.min(1, dt / p.timers.delivery)
+   p.x = util.lerp(p.x, game.player.x, share)
+   p.y = util.lerp(p.y, game.player.y, share)
+   Timers.update(p, dt, function() Powerup.collect(game, p) end)
+end
+
+---@param game Game
+function Powerup.update(game)
    for _, p in ipairs(game.powerups) do
-      p.x += p.vx * dt
-      p.y += p.vy * dt
-      Timers.update(p, dt, start_falling)
-      if collectable then pull_towards(p, player) end
-      if collectable and util.vec_dist(p, player) <= p.size + player.size then
-         Powerup.collect(game, p)
-      elseif p.y > Config.FIELD.bottom + DROP.lost_below then
-         p.dead = true
-      end
+      local move = Timers.active(p, "delivery") and fly_to_ship or drift
+      move(game, p, game.time_scale.effects)
    end
 end
 

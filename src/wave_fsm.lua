@@ -15,20 +15,23 @@ local Waves = require("src.waves")
 
 local WaveFsm = {}
 
--- A treasure's drop would be wiped with the rest of the field if its death cleared
--- the wave, so the ship gets it at once. The enemies killed in this step are still
--- in the list; those killed earlier are not.
-local function give_treasure(game)
+---@param game Game
+---@return table[] powerups on their way to the ship, from a Treasure killed in this step
+local function deliver_treasure(game)
+   local delivered = {}
    for _, e in ipairs(game.enemies) do
-      if e.kind == "treasure" and e.drop and not e.drop.dead then Powerup.collect(game, e.drop) end
+      if e.kind == "treasure" and e.drop and not e.drop.dead then
+         Powerup.deliver(e.drop)
+         delivered[#delivered + 1] = e.drop
+      end
    end
+   return delivered
 end
 
 -- Takes drops and shots off the field, and the ship out of play.
 local function clear_field(game)
-   give_treasure(game)
    Combat.pay_shots_in_flight(game)
-   game.powerups, game.bullets = {}, {}
+   game.powerups, game.bullets = deliver_treasure(game), {}
    Player.exit(game.player)
 end
 
