@@ -515,6 +515,7 @@ Config.POWERUP_DROP = {
    fall_speed = 30,
    lost_below = 20, -- how far under the field it is given up
    magnet_range = 48, magnet_speed = 96, magnet_pull = 480,
+   delivery_duration = 0.4, -- from the last Treasure to the ship, shorter than PLAYER.exit_duration
 }
 
 -- What changes from wave to wave; src/difficulty.lua does the sums. `per_wave`

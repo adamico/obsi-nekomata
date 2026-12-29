@@ -1,5 +1,6 @@
 local Bullet = require("src.bullet")
 local Combat = require("src.combat")
+local Config = require("src.config")
 local Enemy = require("src.enemy")
 local Powerup = require("src.powerup")
 local H = require("tests.helper")
@@ -35,6 +36,16 @@ end
 local function wait_for_treasure(game)
    repeat step(1) until #treasures(game) > 0
    return treasures(game)[1]
+end
+
+---@return boolean shown whether a powerup is drawn on the field, apart from those in the side panel
+local function is_powerup_shown()
+   for _, kind in ipairs(Config.POWERUP_TYPES) do
+      for _, call in ipairs(H.drawn({sprite = kind})) do
+         if call.x < Config.FIELD.width then return true end
+      end
+   end
+   return false
 end
 
 return {
@@ -98,7 +109,7 @@ return {
       end
    end,
 
-   ["gives its powerup straight to the ship when its death clears the wave"] = function()
+   ["sends its powerup to the ship when its death clears the wave"] = function()
       local seen, kinds = {}, 0
       for i = 1, 60 do
          local game = H.new_game(i % 2 == 0 and 10 or 1)
@@ -107,6 +118,9 @@ return {
          Bullet.spawn(treasure.x, treasure.y, "normal", "player")
          H.step(1)
          assert(game.state ~= "combat", "the wave was not cleared")
+         equal(#game.powerups, 1, "powerups on their way")
+         H.step_until(function() return #game.powerups == 0 end)
+         equal(game.player.state, "exiting", "ship when the powerup arrives")
          local given = {}
          if game.player.health == 2 then given[1] = "health" end
          for _, kind in ipairs({"rapid_fire", "piercing", "shield"}) do
@@ -115,9 +129,26 @@ return {
          equal(#given, 1, "powerups given")
          if not seen[given[1]] then kinds = kinds + 1 end
          seen[given[1]] = true
-         equal(#game.powerups, 0, "powerups left on the field")
       end
       equal(kinds, 4, "kinds of powerup given")
+   end,
+
+   ["shows the powerup it gives when it is the last one shot"] = function()
+      local game = H.new_game()
+      game.formation_ready, game.spawn_queue = true, {}
+      game.timers.treasure = 1 / 60
+      local last = H.place("p", "waiting", 60, 60)
+      H.step(1)
+      H.shoot(last)
+      equal(game.state, "combat", "the wave with only the Treasure left")
+      H.shoot(treasures(game)[1])
+      equal(game.state, "transition")
+      local steps_shown = 0
+      H.step_until(function()
+         if is_powerup_shown() then steps_shown = steps_shown + 1 end
+         return game.wave == 2
+      end)
+      assert(steps_shown >= 20, "the powerup was on the field for "..steps_shown.." steps")
    end,
 
    ["other drops are gone once the wave is cleared"] = function()
