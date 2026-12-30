@@ -28,8 +28,9 @@ local function deliver_treasure(game)
    return delivered
 end
 
--- Takes drops and shots off the field, and the ship out of play.
+-- Takes drops and shots off the field, active powerups off the ship, and the ship out of play.
 local function clear_field(game)
+   Powerup.end_active(game)
    Combat.pay_shots_in_flight(game)
    game.powerups, game.bullets = deliver_treasure(game), {}
    Player.exit(game.player)

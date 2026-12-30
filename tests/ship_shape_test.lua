@@ -169,12 +169,12 @@ return {
       end
    end,
 
-   ["the ship keeps its shape for the next wave"] = function()
+   ["the ship is back in its normal shape for the next wave"] = function()
       local game = game_with(SHAPES[4])
       game.spawn_queue = {} -- the wave is cleared
       H.step_until(function() return game.player.state == "pre_entry" end)
       H.step_until(function() return game.player.state == "moving" end)
-      equal(drawn(game), BOTH)
+      equal(drawn(game), NORMAL)
    end,
 
    ["a new run starts in the normal shape"] = function()

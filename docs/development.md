@@ -16,8 +16,9 @@ How the code, the art, the music, the sounds and the saves are laid out. Read it
 - `src/run.lua`: what only a Run leaves behind or shows: its place in the High Scores, an unlocked
   Wave, and a current score that counts as the best one
 - `src/player.lua`, `enemy.lua`, `bullet.lua`, `powerup.lua`: the things on screen
-  When a Treasure's death ends the Wave, `Powerup.deliver` flies its drop to the ship, while all
-  other drops are lost. It has to arrive before the ship is gone
+  Active powerups end with the Wave. When a Treasure's death ends the Wave, `Powerup.deliver` flies
+  its drop to the ship for the next one, while all other drops are lost. It has to arrive before
+  the ship is gone
 - `src/difficulty.lua`: how often and how fast enemies attack in each wave
 - `src/ship_shape.lua`: the ship's shape for its powerups, and the morphs between
   shapes

@@ -180,11 +180,11 @@ return {
    ["nothing can hit a ship that leaves after a wave, nor its shield"] = function()
       for _, powerups in ipairs({{}, {"shield"}}) do
          local game = H.new_game()
-         H.arm(game, powerups)
          game.player.health = 1
          game.spawn_queue = {}
          step(2)
          equal(game.player.state, "exiting")
+         H.arm(game, powerups)
          Bullet.spawn(game.player.x, game.player.y, "normal", "enemy")
          Combat.shockwave(game.player.x, game.player.y, 40)
          H.place("k", "diving", game.player.x, game.player.y)
