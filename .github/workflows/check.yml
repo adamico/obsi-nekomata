@@ -25,3 +25,12 @@ jobs:
           echo "$RUNNER_TEMP/linter/bin" >> "$GITHUB_PATH"
       - name: Lint
         run: ./lint.sh
+  release:
+    # Tags and releases the version in src/config.lua when a merge brings a new one.
+    needs: [check, lint]
+    permissions:
+      contents: write
+    uses: nekomata-engine/nekomata/.github/workflows/game-release.yml@main
+    with:
+      version_file: src/config.lua
+      name: OBSI
