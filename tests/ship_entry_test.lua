@@ -34,11 +34,9 @@ local function entering_game(powerups)
    error("the Formation never filled")
 end
 
----@param powerups string[]?
 ---@return table game with a cleared Wave and a ship that has just begun to leave
-local function leaving_game(powerups)
+local function leaving_game()
    local game = H.new_game()
-   H.arm(game, powerups or {})
    step(40)
    game.formation_ready = true
    game.spawn_queue = {}
@@ -90,17 +88,20 @@ return {
       equal(drawn_ship(), nil, "ship after it left")
    end,
 
-   ["the ship keeps the shape and colours of its powerups in both fades"] = function()
-      local frames = {[6] = {"piercing"}, [12] = {"rapid_fire"}, [18] = {"piercing", "rapid_fire"}}
-      for frame, powerups in pairs(frames) do
-         for what, start in pairs({entering = entering_game, leaving = leaving_game}) do
-            start(powerups)
-            step(15)
-            local ship = assert(drawn_ship(), "no ship")
-            equal(ship.frame, frame, what)
-            equal(ship.image, nil, what..", recolored sheet")
-            equal(ship.color, gfx.COLOR_TRUE_WHITE, what..", tint")
-         end
+   ["the ship fades in with the shape and colours of its powerups, and out in its normal ones"] = function()
+      local fades = {
+         {frame = 6, start = entering_game, powerups = {"piercing"}},
+         {frame = 12, start = entering_game, powerups = {"rapid_fire"}},
+         {frame = 18, start = entering_game, powerups = {"piercing", "rapid_fire"}},
+         {frame = 0, start = leaving_game},
+      }
+      for i, fade in ipairs(fades) do
+         fade.start(fade.powerups)
+         step(15)
+         local ship = assert(drawn_ship(), "no ship")
+         equal(ship.frame, fade.frame, "frame in fade "..i)
+         equal(ship.image, nil, "recolored sheet in fade "..i)
+         equal(ship.color, gfx.COLOR_TRUE_WHITE, "tint in fade "..i)
       end
    end,
 

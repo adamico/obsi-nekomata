@@ -99,7 +99,7 @@ function Player.stop_volley(p)
    p.volley = nil
 end
 
--- Back to the centre between waves. Health, powerups and the ship's shape carry over.
+-- Back to the centre between waves. Only health and what a last Treasure gave carry over.
 local function reset(p)
    p.x, p.y = Config.FIELD.center_x, CONFIG.y
    View.forget(p)

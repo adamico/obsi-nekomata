@@ -79,23 +79,16 @@ return {
       equal(game.player.health, 1)
    end,
 
-   ["powerups carry over to the next wave, and wait for the ship to be back"] = function()
+   ["active powerups end when the wave is cleared"] = function()
       for _, wave in ipairs({1, 10}) do
          local game = H.new_game(wave)
          H.arm(game, {"rapid_fire", "piercing", "shield"})
-         step(99)
+         step(60)
          H.kill_everything(game)
-         H.step_until(function() return game.player.state == "pacifist" end)
-         equal(game.wave, wave + 1)
-         step(H.steps(Config.PLAYER.pacifist_duration) - 1)
-         equal(game.player.state, "pacifist")
-         for steps_in_play = 100, 110, 10 do
-            step(steps_in_play - 100)
-            for _, kind in ipairs({"rapid_fire", "piercing", "shield"}) do
-               local left = Config.POWERUPS[kind].duration - steps_in_play / 60
-               H.near(Powerup.time_left(game, kind), left, kind.." after "..steps_in_play.." steps, wave "..wave)
-            end
+         for _, kind in ipairs({"rapid_fire", "piercing", "shield"}) do
+            equal(Powerup.time_left(game, kind), 0, kind.." after wave "..wave)
          end
+         equal(game.shield, nil)
       end
    end,
 

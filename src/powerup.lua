@@ -42,6 +42,12 @@ function Powerup.apply(game, kind)
    end
 end
 
+---@param game Game loses its active powerups, but not the health they gave
+function Powerup.end_active(game)
+   game.player.powerups.timers = {}
+   game.shield = nil
+end
+
 -- Seconds left of rapid fire, piercing or the shield; 0 without it.
 function Powerup.time_left(game, kind)
    if kind == "shield" then return game.shield and game.shield.timers.duration or 0 end
@@ -135,7 +141,7 @@ local function cue_endings(game, before)
 end
 
 -- Runs what the ship has collected. Its time stands still while the ship is not in
--- play, so that none of it is lost between waves.
+-- play, so that a powerup delivered at the end of a wave is whole in the next one.
 function Powerup.update_active(game)
    local player, shield, dt = game.player, game.shield, game.time_scale.ship
    if shield then shield.x, shield.y = player.x, player.y end

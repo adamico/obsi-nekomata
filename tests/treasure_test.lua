@@ -133,6 +133,28 @@ return {
       equal(kinds, 4, "kinds of powerup given")
    end,
 
+   ["its powerup waits for the next wave with all its time, and replaces those of the last one"] = function()
+      math.randomseed(1)
+      local kinds = {"rapid_fire", "piercing", "shield"}
+      local seen = {}
+      for _ = 1, 30 do
+         local game = H.new_game()
+         H.arm(game, kinds)
+         H.step(60)
+         game.spawn_queue = {}
+         local treasure = Enemy.spawn("treasure", 0, 1, "center")
+         Combat.kill_enemy(game, treasure)
+         local drop = assert(treasure.drop)
+         H.step_until(function() return game.wave == 2 and game.player.state == "pacifist" end)
+         seen[drop.kind] = true
+         for _, kind in ipairs(kinds) do
+            local expected = kind == drop.kind and Config.POWERUPS[kind].duration or 0
+            equal(Powerup.time_left(game, kind), expected, kind.." after a drop of "..drop.kind)
+         end
+      end
+      for _, kind in ipairs(kinds) do assert(seen[kind], kind.." never dropped") end
+   end,
+
    ["shows the powerup it gives when it is the last one shot"] = function()
       local game = H.new_game()
       game.formation_ready, game.spawn_queue = true, {}
