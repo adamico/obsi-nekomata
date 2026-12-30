@@ -61,6 +61,9 @@ not in design documents.
 The game is on Nekomata's community page, which plays one fixed commit on one engine
 version. To update it, set `VERSION` in `src/config.lua`, which the title screen shows,
 with notes for the players in `docs/releases/<version>.md`, and merge that. Once the
-checks pass on `main`, GitHub tags and publishes the release. Then ask for the new
-version with
-[the form](https://github.com/nekomata-engine/nekomata/issues/new?template=community_game.yml).
+checks pass on `main`, GitHub tags and publishes the release. Within about an hour an
+issue in `nekomata-engine/nekomata` asks for the new version, and the maintainer accepts
+it with the `accept-game` label.
+
+The page keeps the game on the engine version it has there. When a release is tested on
+another one, add the line `Nekomata version: 4.3.0`, with that version, to its notes.
