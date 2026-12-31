@@ -135,6 +135,7 @@ return {
             wrong()
             tap(RIGHT_SHOOTER)
             assert_scene("title", "after "..what)
+            press({down = true})
             tap_all(SHOOTERS)
             assert_scene("boss_message", "after all taps following "..what)
          end)

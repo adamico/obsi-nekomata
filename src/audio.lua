@@ -91,6 +91,11 @@ function Audio.play(name, x, step)
    return start(name, x, step)
 end
 
+---@param voice integer|nil what `Audio.play` returned
+function Audio.stop(voice)
+   if voice then synth.stop(voice) end
+end
+
 function Audio.stop_charge()
    if State.charge_sound then
       synth.stop(State.charge_sound)
