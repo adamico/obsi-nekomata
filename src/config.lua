@@ -28,6 +28,18 @@ Config.ONLINE = {
 ---@field high_scores_duration number
 Config.ATTRACT = {title_duration = 20, high_scores_duration = 8}
 
+---@type {left: {x: number, y: number}, right: {x: number, y: number}} the Shooters beside the title's logo
+Config.TITLE_SHOOTERS = {left = {x = 84, y = 40}, right = {x = 236, y = 40}}
+
+---@type number width and height of the area around each of them that takes a tap
+Config.SHOOTER_TAP_SIZE = 32
+
+---@type SecretCodeSign[][] each opens the Boss Message
+Config.SECRET_CODES = {
+   {"up", "up", "down", "down", "left", "right", "left", "right", "button"},
+   {"left_shooter", "right_shooter", "left_shooter", "right_shooter"},
+}
+
 ---@class PressConfig presses of the button, evenly spaced
 ---@field at number seconds since the step began
 ---@field held number seconds that each one lasts

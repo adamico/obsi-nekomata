@@ -5,6 +5,7 @@ local Input = require("src.input")
 local Leaderboard = require("src.leaderboard")
 local Online = require("src.online")
 local PostingPanel = require("src.posting_panel")
+local SecretCode = require("src.secret_code")
 local Stars = require("src.stars")
 local View = require("src.view")
 local Waves = require("src.waves")
@@ -21,8 +22,19 @@ local VERSION_MARGIN = 4
 function Title.enter()
    State.menu = PLAY
    State.posting_panel = nil
+   State.secret_code = SecretCode.new()
    Attract.count_down(State.attract)
    Audio.play_song("title", "intro")
+end
+
+---@param pressed PressedInputs
+---@return boolean complete
+local function read_secret_code(pressed)
+   local wave = SecretCode.read(State.secret_code, pressed, State.menu == SCORES, State.selected_wave)
+   if not wave then return false end
+   State.selected_wave = wave
+   State.next_scene = "boss_message"
+   return true
 end
 
 ---@param pressed PressedInputs
@@ -50,7 +62,9 @@ function Title.update(dt)
    Stars.update(State.sky, dt)
    local pressed = State.input.pressed
    if not State.posting_panel then
+      if read_secret_code(pressed) then return end
       update_menu(pressed)
+      if State.posting_panel then State.secret_code = SecretCode.new() end
    elseif not PostingPanel.update(State.posting_panel, pressed) then
       State.posting_panel = nil
    end
@@ -112,8 +126,7 @@ end
 local function draw_top(line)
    Stars.draw_sky(State.sky)
    View.image_center("logo", 16)
-   View.sprite("p", 0, Config.FIELD.center_x - 76, 40)
-   View.sprite("p", 0, Config.FIELD.center_x + 76, 40)
+   for _, place in pairs(Config.TITLE_SHOOTERS) do View.sprite("p", 0, place.x, place.y) end
    draw_menu(line)
    View.rect_fill(0, 118, Config.FIELD.width, 2, gfx.COLOR_RED)
    draw_version()

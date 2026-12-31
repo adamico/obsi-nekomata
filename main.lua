@@ -21,6 +21,7 @@ local SCENES = {
    game_play = require("src.scenes.game_play"),
    game_over = require("src.scenes.game_over"),
    attract = require("src.scenes.attract"),
+   boss_message = require("src.scenes.boss_message"),
 }
 
 function _config()
@@ -58,6 +59,7 @@ end
 ---@field identity Identity
 ---@field menu integer? the selected line of the title screen
 ---@field attract AttractMode
+---@field secret_code SecretCode? on the title screen
 ---@field posting_panel PostingPanel? while it is open over the high scores
 ---@field game Game? the Run, Tutorial or Demo being played, or the last one unless it was a Demo
 ---@field end_screen EndScreen? of the game over screen
