@@ -192,7 +192,7 @@ return {
       end
       local hold_delay, charge = steps(Config.PLAYER.hold_delay), steps(Config.PLAYER.charge_duration)
       near(pan_of("charging", on_the_left(hold_delay, true)), -0.25, "charging")
-      near(pan_of("charge_ready", on_the_left(charge, true)), -0.25, "charge_ready")
+      on_the_left(charge, true)()
       near(pan_of("burnout", on_the_left(steps(Config.PLAYER.burnout_duration), true)), -0.25, "burnout")
       H.step(steps(Config.PLAYER.cooldown_duration) + 1)
       H.step(1, true)
@@ -202,8 +202,8 @@ return {
       near(pan_of("charged_shot", on_the_left(1, false)), -0.25, "charged_shot")
    end,
 
-   ["the Charge's instrument climbs to the F of its Cue, and is loud for the whole Charge"] = function()
-      local charging, cue = require("instruments.charging"), require("instruments.charge_ready")
+   ["the Charge's instrument climbs to F, and is loud for the whole Charge"] = function()
+      local charging = require("instruments.charging")
       for _, part in ipairs(parts_of(charging)) do
          local duration = pitch_rise_duration(part)
          local last = pitch_at(charging, part, duration)
@@ -215,10 +215,9 @@ return {
       end
       local first = parts_of(charging)[1]
       near(pitch_at(charging, first, pitch_rise_duration(first)), F5, "the last note")
-      near(pitch_at(cue, parts_of(cue)[1], 0), F5, "the Cue's note")
    end,
 
-   ["in slow motion the Charge rises more slowly, and still reaches the F of its Cue as the Cue sounds"] = function()
+   ["in slow motion the Charge rises more slowly, and still reaches F as it completes"] = function()
       local charging = require("instruments.charging")
       local charge = steps(Config.PLAYER.charge_duration)
       local fastest_rise = 1.25 * Config.SOUND.charge_rise / charge
@@ -246,7 +245,7 @@ return {
       end
    end,
 
-   ["the Charge sounds until the Cue takes over"] = function()
+   ["the Charge sounds until it is complete, and then nothing does"] = function()
       H.new_game()
       local hold_delay = steps(Config.PLAYER.hold_delay)
       equal(#H.record_sounds(function() H.step(hold_delay - 1, true) end), 0, "sounds before the Hold")
@@ -255,7 +254,7 @@ return {
       equal(#H.record_sounds(function() H.step(charge - 1, true) end), 0, "sounds while charging")
       local calls = H.record_sounds(function() H.step(1, true) end)
       equal(calls[1].call, "synth.stop")
-      equal(calls[2].name, "charge_ready")
+      equal(#calls, 1, "calls when the Charge is complete")
    end,
 
    ["leaving play stops the Charge"] = function()

@@ -160,5 +160,6 @@ _Avoid_: Track, tune
 A short piece of music that plays once to mark an event.
 
 **Cue**:
-A sound effect that tells the player something they can act on, such as a complete **Charge**.
+A sound effect that tells the player something they can act on, such as high **Heat**, an
+**Attack Warning** or the start of a dive.
 _Avoid_: Alert

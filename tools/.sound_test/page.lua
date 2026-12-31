@@ -39,7 +39,7 @@ local function play_section(page, button)
       song.jump(page.song, button.row)
    else
       stop_song(page)
-      page.song = song.compile(require("songs."..button.name))
+      page.song = Audio.compile(button.name)
       song.play(page.song, button.row)
    end
    page.section = button

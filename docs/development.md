@@ -273,16 +273,35 @@ death is its `death_sound` in `Config.ENEMIES`, and of an Absorber that takes on
   `attack_warning`. `dive` has the usual limit, so that Divers on both sides are heard. When a Combo gets several hits within that time, the first one
   sounds, and the next to be heard has the pitch of the whole count.
 
-These are levels of the loudest 400 ms, alone:
+### Levels
 
-- Hits on the ship and its shield, and Cues: -15 to -19 dB. Cues are tuned to F.
-- The player's shots, their hits and kills: about -21 to -24 dB. `rapid_shot` is -27 dB alone, and
-  -22 dB as the volley of three that it always comes in.
-- Combo hits: -26 dB, as loud as the whole Song but all of it above 250 Hz, where the Song has less
-  than half of its level. They sound together with a hit or a kill, and stay below it.
-- Enemy shots, Attack Warnings and dives: -34 to -38 dB. A full Formation in Wave 9 makes 7 of
-  them a second. Together they stay about 4 dB below the combat Song on average, and 1 to 2 dB
-  below it in their loudest moments.
+Andrea set the balance by ear. `Config.SOUND_GROUPS` holds it: each group has a level in dB, added to the
+volumes in the files of its sounds, Songs or Jingles. `Audio` applies it when they start.
+
+- To make a kind of sound louder or softer, change the level of its group. To even out one sound with
+  the rest of its group, change the `volume` in its file, or its trim for a Song or a Jingle.
+- A new file needs a group: `tests/sound_level_test.lua` fails without one.
+- The instrument editor and the Song tab play a file without its group's level.
+
+These are the levels in the game, each alone: the loudest 400 ms in LUFS, which weighs a sound as ears hear it.
+
+| Sounds | LUFS |
+| --- | --- |
+| Boss explosion, ship explosion | -10, -12 |
+| Hits on the ship and its shield | -14 |
+| Cues of high Heat and of a powerup that ends | -16 |
+| Jingles | -16 |
+| Charged Shot | -17 |
+| Rewards | -16 to -22 |
+| Charge and Burnout | -20 to -21 |
+| Title Song, Boss Song | -21, -23 |
+| Combat Songs with all their layers | -23 |
+| Kills | -20 to -24 |
+| The player's shots and what they hit | -23 to -27 |
+| Menus | -24 to -28 |
+| Combo hits | -30 |
+| Attack Warnings and dives | -30 |
+| Enemy shots | -35 |
 
 The Boss Message has the only voice. `instruments/boss_voice.lua` speaks `words/all_your_base.lua`, a recording
 that `nekomata word` encoded. Its last four frames are silent: a word that ends on a sound never stops. More
