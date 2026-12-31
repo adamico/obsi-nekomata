@@ -44,35 +44,42 @@ Config.SECRET_CODES = {
 ---@field text string
 ---@field at number seconds from the start of the voice
 
+---@class FlickerConfig
+---@field rate number pictures a second
+---@field lowest_alpha number
+---@field slip_every integer one picture in this many slips sideways
+---@field slip integer pixels
+
 ---@class BossMessageConfig
 ---@field static_duration number
 ---@field voice_duration number
 ---@field hold_duration number seconds that the whole phrase stays
 ---@field phrase SpokenWord[][] by line
----@field breath {from: number, to: number} seconds of the voice
+---@field breath {from: number, to: number, glow: number} seconds of the voice, and the share of the glow
 ---@field typing_speed number letters a second
 ---@field text_y number of the first line
 ---@field line_height number
 ---@field boss {y: number, scale: integer}
 ---@field glow BossGlow
 ---@field glow_fade number seconds that the glow takes to calm down after a word begins
----@field flicker {rate: number, lowest_alpha: number, slip_every: integer} rate is in pictures a second; one in `slip_every` slips sideways
+---@field flicker FlickerConfig
 ---@field noise {rows: integer, alpha: number, static_alpha: number} dashes that stand out of the picture
 ---@field scanline_alpha number
+---@field tint_alpha number how much dark blue covers the black behind the picture
 ---@field band {height: number, speed: number, alpha: number} the pale band that rolls down
 Config.BOSS_MESSAGE = {
    static_duration = 0.5, voice_duration = 3, hold_duration = 2,
    phrase = {
       {{text = "All", at = 0}, {text = "your", at = 0.28}, {text = "base", at = 0.525}},
-      {{text = "are", at = 1.525}, {text = "belong", at = 1.7}, {text = "to", at = 2.3}, {text = "us.", at = 2.55}},
+      {{text = "are", at = 1.525}, {text = "belong", at = 1.7}, {text = "to", at = 2.3}, {text = "us", at = 2.55}},
    },
-   breath = {from = 0.95, to = 1.5},
+   breath = {from = 0.95, to = 1.5, glow = 0.3},
    typing_speed = 30, text_y = 172, line_height = 26,
    boss = {y = 88, scale = 2},
    glow = {first_radius = 20, last_radius = 40, first_alpha = 0.15, last_alpha = 0.6}, glow_fade = 0.35,
-   flicker = {rate = 12, lowest_alpha = 0.8, slip_every = 9},
+   flicker = {rate = 12, lowest_alpha = 0.8, slip_every = 9, slip = 2},
    noise = {rows = 40, alpha = 0.06, static_alpha = 0.3},
-   scanline_alpha = 0.3,
+   scanline_alpha = 0.3, tint_alpha = 0.4,
    band = {height = 36, speed = 50, alpha = 0.05},
 }
 

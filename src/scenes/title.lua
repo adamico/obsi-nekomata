@@ -28,8 +28,8 @@ function Title.enter()
 end
 
 ---@param pressed PressedInputs
----@return boolean complete
-local function read_secret_code(pressed)
+---@return boolean opened
+local function open_boss_message(pressed)
    local wave = SecretCode.read(State.secret_code, pressed, State.menu == SCORES, State.selected_wave)
    if not wave then return false end
    State.selected_wave = wave
@@ -62,7 +62,7 @@ function Title.update(dt)
    Stars.update(State.sky, dt)
    local pressed = State.input.pressed
    if not State.posting_panel then
-      if read_secret_code(pressed) then return end
+      if open_boss_message(pressed) then return end
       update_menu(pressed)
       if State.posting_panel then State.secret_code = SecretCode.new() end
    elseif not PostingPanel.update(State.posting_panel, pressed) then

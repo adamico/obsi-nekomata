@@ -7,7 +7,7 @@ local Network = require("tests.scripted_network")
 local equal, play, press = H.equal, Game.play, Game.press
 
 local SHOOTERS = {{x = 84, y = 40}, {x = 236, y = 40}, {x = 84, y = 40}, {x = 236, y = 40}}
-local WORDS = {"All", "your", "base", "are", "belong", "to", "us."}
+local WORDS = {"All", "your", "base", "are", "belong", "to", "us"}
 ---@type number[] seconds of the voice at which each word is said
 local SAID_AT = {0, 0.28, 0.525, 1.525, 1.7, 2.3, 2.55}
 
@@ -80,9 +80,9 @@ return {
             time = SAID_AT[i] + 0.12
          end
          play(2.8 - time)
-         equal(shown_words(), "All your base are belong to us.", "words at the end of the voice")
+         equal(shown_words(), "All your base are belong to us", "words at the end of the voice")
          play(2.1)
-         equal(shown_words(), "All your base are belong to us.", "words at the end")
+         equal(shown_words(), "All your base are belong to us", "words at the end")
          play(0.2)
          assert_title("5.6 seconds after the code")
       end)

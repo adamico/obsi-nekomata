@@ -78,7 +78,7 @@ end
 local function loudness(time)
    local breath = MESSAGE.breath
    if time >= breath.from and time < breath.to then
-      return 0.3 * math.sin(math.pi * (time - breath.from) / (breath.to - breath.from))
+      return breath.glow * math.sin(math.pi * (time - breath.from) / (breath.to - breath.from))
    end
    local loudest = 0
    for _, line in ipairs(MESSAGE.phrase) do
@@ -93,7 +93,7 @@ end
 ---@param picture integer the number of the flickering picture
 local function draw_boss(message, picture)
    local boss, glow, flicker = MESSAGE.boss, MESSAGE.glow, MESSAGE.flicker
-   local x = FIELD.center_x + (picture % flicker.slip_every == 0 and 2 or 0)
+   local x = FIELD.center_x + (picture % flicker.slip_every == 0 and flicker.slip or 0)
    View.large_sprite("B", 0, x, boss.y, boss.scale, util.lerp(flicker.lowest_alpha, 1, noise(picture)))
    local level = loudness(voice_time(message))
    View.glow(
@@ -109,7 +109,6 @@ local function typed(line, time)
    local words = {}
    for i, word in ipairs(line) do
       local letters = util.clamp((time - word.at) * MESSAGE.typing_speed // 1 + 1, 0, #word.text)
-      if time < word.at then letters = 0 end
       words[i] = word.text:sub(1, letters)..(" "):rep(#word.text - letters)
    end
    return table.concat(words, " ")
@@ -152,7 +151,7 @@ function BossMessage.draw()
    local is_static = message.state == "static"
    Stars.draw_sky(State.sky)
    View.rect_fill(0, 0, FIELD.width, FIELD.height, gfx.COLOR_BLACK)
-   View.rect_fill(0, 0, FIELD.width, FIELD.height, gfx.COLOR_DARK_BLUE, 0.4)
+   View.rect_fill(0, 0, FIELD.width, FIELD.height, gfx.COLOR_DARK_BLUE, MESSAGE.tint_alpha)
    if not is_static then
       draw_boss(message, picture)
       draw_phrase(voice_time(message))

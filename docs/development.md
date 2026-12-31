@@ -209,7 +209,8 @@ their `gfx.COLOR_*` names. The values come from
 
 A Song is a file in `songs/` that the Song tab of `nekomata tools` opens. Its instruments
 are in `instruments/`, with names that start with `song_`, and only Songs and Jingles use them.
-The engine's synth makes every sound: the game has no recordings.
+The engine's synth makes every sound: the game has no recordings but
+the one word file of the Boss Message.
 
 To add a Song, save its file in `songs/` and start it with `Audio.play_song(name, section)`. A
 combat Song goes in `COMBAT_SONGS` in `src/waves.lua` instead.

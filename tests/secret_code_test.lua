@@ -86,7 +86,9 @@ return {
    end,
 
    ["the chosen Wave stays the same after the Secret Code"] = function()
-      for _, case in ipairs({{chosen = 1, last = 1}, {chosen = 1, last = 5}, {chosen = 3, last = 5}, {chosen = 5, last = 5}}) do
+      for _, case in ipairs({
+         {chosen = 1, last = 1}, {chosen = 1, last = 5}, {chosen = 3, last = 5}, {chosen = 5, last = 5},
+      }) do
          with_game(function()
             for _ = 2, case.chosen do press({right = true}) end
             press_all(ARROWS)

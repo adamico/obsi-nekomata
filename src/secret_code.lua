@@ -67,7 +67,6 @@ local function find_code(entries, code)
    return before + 1
 end
 
----Call it in every step of the title, before the menu takes what was pressed.
 ---@param secret_code SecretCode
 ---@param pressed PressedInputs
 ---@param scores_selected boolean whether the menu is on the High Scores
