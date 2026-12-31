@@ -2,7 +2,7 @@
 -- Hand edits that aren't plain data are lost when the editor saves.
 return {
   freq = 783.99,
-  volume = 0.27,
+  volume = 0.241,
   reverb = 0.2,
   parts = {
     {

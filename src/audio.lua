@@ -9,6 +9,15 @@ local BEAT = {track = 1, steps = 4}
 local PHRASE_ROWS = 8
 local TITLE_SONG = "title"
 
+---@type table<string, number> what the volumes in a sound's or a Song's file are multiplied by
+local GAINS = {}
+for _, group in pairs(Config.SOUND_GROUPS) do
+   for _, name in ipairs(group.names) do
+      local trim = group.trims and group.trims[name] or 0
+      GAINS[name] = 10 ^ ((group.level + trim) / 20)
+   end
+end
+
 ---@alias SectionName "quiet"|"waves_1"|"waves_4"|"waves_7"|"steady"|"frantic"|"intro"|"loop"
 
 ---@class SongState
@@ -63,16 +72,23 @@ local function recent_sounds()
    return State.recent_sounds
 end
 
+---@param instrument table
+---@param gain number
+---@return table instrument the same one with another volume
+local function at_gain(instrument, gain)
+   return setmetatable({volume = (instrument.volume or 1) * gain}, {__index = instrument})
+end
+
 ---@param name string an instrument's file name
 ---@param x number|nil where on the field the sound comes from, nil for the middle
 ---@param step integer|nil of the sound's scale in Config.SOUND.scales, counting from 1
 ---@return integer voice
 local function start(name, x, step)
-   local instrument = require("instruments."..name)
+   local instrument = at_gain(require("instruments."..name), GAINS[name] or 1)
    local scale = SOUND.scales[name]
    if step and scale then
       local semitones = scale[math.min(step, #scale)]
-      instrument = setmetatable({freq = instrument.freq * 2 ^ (semitones / 12)}, {__index = instrument})
+      instrument.freq = instrument.freq * 2 ^ (semitones / 12)
    end
    local voice = synth.sfx(instrument)
    if x then synth.set_pan(voice, pan_at(x)) end
@@ -184,10 +200,20 @@ local function current_beat()
    return step and step // BEAT.steps
 end
 
+---@param name string a Song or a Jingle
+---@param bpm number|nil its own tempo when nil
+---@return integer handle
+function Audio.compile(name, bpm)
+   local data = require("songs."..name)
+   local instruments = {}
+   for key, instrument in pairs(data.instruments) do instruments[key] = at_gain(instrument, GAINS[name] or 1) end
+   return song.compile(setmetatable({bpm = bpm, instruments = instruments}, {__index = data}))
+end
+
 ---@param playing SongState
 ---@param section SectionName
 local function start_song(playing, section)
-   song_handle = song.compile(require("songs."..playing.name))
+   song_handle = Audio.compile(playing.name)
    song.play(song_handle, find_section(playing.name, section).row)
 end
 
@@ -227,7 +253,7 @@ end
 local function start_jingle(name, next_song)
    local data = require("songs."..name)
    local bpm = State.song and require("songs."..State.song.name).bpm or data.bpm
-   jingle_handle = song.compile(setmetatable({bpm = bpm}, {__index = data}))
+   jingle_handle = Audio.compile(name, bpm)
    song.play(jingle_handle)
    State.jingle = {name = name, timers = {left = jingle_seconds(data, bpm)}, next = next_song}
 end

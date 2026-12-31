@@ -552,24 +552,6 @@ return {
       equal(game.bullets[1].kind, "piercing")
    end,
 
-   ["a cue plays once, when the charge completes"] = function()
-      H.new_game()
-      step(HOLD_DELAY, true)
-      equal(H.count_sounds("charge_ready", function() step(CHARGE - 1, true) end), 0, "cues while charging")
-      equal(H.count_sounds("charge_ready", function() step(1, true) end), 1, "cues on completion")
-      equal(H.count_sounds("charge_ready", function() step(200, true) end), 0, "cues while holding on")
-   end,
-
-   ["a tap or a charged release plays no charge cue"] = function()
-      local game = H.new_game()
-      equal(H.count_sounds("charge_ready", function()
-         hold_until(game, "charging")
-         step(CHARGE)
-      end), 0, "cues for a tap")
-      hold_until(game, "charged")
-      equal(H.count_sounds("charge_ready", function() step(60) end), 0, "cues for a charged release")
-   end,
-
    ["the hitbox stays the same while charging"] = function()
       local game = H.new_game()
       hold_until(game, "charging")

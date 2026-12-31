@@ -110,7 +110,7 @@ return {
       H.new_game()
       Title.enter()
       local expected = sounds_of_run()
-      assert(expected:find("synth.sfx charge_ready", 1, true), expected)
+      assert(expected:find("synth.sfx charged_shot", 1, true), expected)
       start_demo(5)
       H.fly(200)
       Audio.restore()

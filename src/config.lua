@@ -533,6 +533,35 @@ Config.SOUND = {
    scales = {combo_hit = {0, 2, 3, 5, 7, 8, 10, 12}},
 }
 
+---@class SoundGroup sounds, Songs or Jingles that get louder or softer together
+---@field level number dB on top of the volumes in the files
+---@field names string[] files in `instruments/` or `songs/`
+---@field trims table<string, number>? dB on top of the level, for Songs and Jingles: their files have no volume
+
+---@type table<string, SoundGroup>
+Config.SOUND_GROUPS = {
+   explosions = {level = 0, names = {"boss_explosion", "ship_explosion"}},
+   ship_hits = {level = -1, names = {"player_hit", "shield_break"}},
+   cues = {level = -1.5, names = {"heat_high", "powerup_ending"}},
+   attack_cues = {level = 2.5, names = {"attack_warning", "dive"}},
+   rewards = {level = -1, names = {"powerup", "treasure", "best_combo", "multi_kill", "powerup_drop"}},
+   combo_hits = {level = -7.5, names = {"combo_hit"}},
+   jingles = {
+      level = 4.5, names = {"boss_warning", "get_ready", "new_record", "victory", "wave_clear"},
+      trims = {new_record = -1.5, victory = -1},
+   },
+   charged_shot = {level = 2, names = {"charged_shot"}},
+   charge = {level = 0, names = {"charging", "burnout"}},
+   kills = {level = -3, names = {"kill", "absorber_burst", "elite_absorber_burst"}},
+   shots_and_hits = {level = -3.5, names = {"shot", "rapid_shot", "pierce_shot", "hit", "reflect", "absorb"}},
+   combat_songs = {level = 1, names = {"combat_1", "combat_2", "combat_3"}},
+   boss_song = {level = 0, names = {"boss"}},
+   title_and_game_over = {level = 2, names = {"title", "game_over"}, trims = {title = -0.5}},
+   enemy_shots = {level = 0.5, names = {"enemy_shot"}},
+   small_sounds = {level = -4, names = {"menu_move", "menu_confirm", "settle", "firework"}},
+   boss_message = {level = 0, names = {"static", "boss_voice"}},
+}
+
 -- What slow motion can slow separately.
 local EVERYTHING = {"ship", "enemies", "shots", "effects"}
 Config.TIME_GROUPS = EVERYTHING

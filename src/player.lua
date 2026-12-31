@@ -216,7 +216,6 @@ local machine = Fsm.new(
       end,
       charged = function(p)
          Audio.stop_charge()
-         Audio.play("charge_ready", p.x)
          p.timers.burnout = CONFIG.burnout_duration
          start_acceleration(p, "normal")
       end,
