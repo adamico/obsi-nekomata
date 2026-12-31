@@ -206,6 +206,18 @@ function View.sprite(name, frame, x, y, sheet, tint, alpha, lean)
    end
 end
 
+---Draws a sprite larger, with its middle at x, y.
+---@param name string
+---@param frame integer
+---@param x number
+---@param y number
+---@param scale integer
+---@param alpha number? from 0, invisible, to 1, the default
+function View.large_sprite(name, frame, x, y, scale, alpha)
+   local sx, sy, w, h = Sprites.frame(name, frame)
+   View.sprite_part(sx, sy, w, h, x, y, 0, alpha, scale)
+end
+
 ---Draws a rectangle of the sprite sheet.
 ---@param sx integer its top left on the sheet
 ---@param sy integer
@@ -215,9 +227,12 @@ end
 ---@param y number
 ---@param turn number radians around its centre
 ---@param alpha number? from 0, invisible, to 1, the default
-function View.sprite_part(sx, sy, w, h, x, y, turn, alpha)
+---@param scale integer? 1 by default
+function View.sprite_part(sx, sy, w, h, x, y, turn, alpha, scale)
+   local to_w, to_h = w * (scale or 1), h * (scale or 1)
    gfx.sspr_ex(
-      sx, sy, w, h, px(x - w / 2), px(y - h / 2), w, h, false, false, turn, gfx.COLOR_TRUE_WHITE, alpha or 1
+      sx, sy, w, h, px(x - to_w / 2), px(y - to_h / 2), to_w, to_h, false, false, turn, gfx.COLOR_TRUE_WHITE,
+      alpha or 1
    )
 end
 

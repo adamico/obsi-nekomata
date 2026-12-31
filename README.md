@@ -72,6 +72,8 @@ from AI coding agents. The state machines started from an idea by
 - **Art, sound and music** (`sprites.png`, `images/`, `songs/`, `instruments/`,
   `tools/ship_cannons.png` and `docs/screenshot.png`): [CC BY-NC 4.0](LICENSE-ASSETS).
   You can share and adapt them with credit, but not sell them.
+- **The Boss's voice** (`words/`): spoken by [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M),
+  Apache 2.0.
 - **Engine files** (`NEKOMATA_MANUAL.md`, `NEKOMATA_AGENTS.md` and `meta/`): written by
   Nekomata, and [MIT or Apache 2.0](https://github.com/nekomata-engine/nekomata#license)
   like the engine.

@@ -9,6 +9,7 @@ local Enemy = require("src.enemy")
 local Input = require("src.input")
 local Online = require("src.online")
 local Powerup = require("src.powerup")
+local SecretCode = require("src.secret_code")
 local Sprites = require("src.sprites")
 local Stars = require("src.stars")
 local View = require("src.view")
@@ -28,6 +29,7 @@ function Helper.new_game(wave)
       online = Online.new(),
       identity = {posting = false},
       attract = Attract.new(),
+      secret_code = SecretCode.new(),
    }
    GamePlay.enter()
    local game = assert(State.game)
