@@ -108,6 +108,14 @@ _Avoid_: Lesson, help
 The scene of the **Attract Mode** that shows a fight in which the game itself presses the button. Its score never counts.
 _Avoid_: Replay, preview
 
+**Boss Message**:
+A hidden screen on which the **Boss** speaks one phrase to the player, opened by the **Secret Code**. It gives nothing.
+_Avoid_: Easter egg, which could mean any secret
+
+**Secret Code**:
+The sequence of keys or taps on the title screen that opens the **Boss Message**.
+_Avoid_: Cheat code, Konami code
+
 ## Scoring
 
 **Combo**:
