@@ -20,7 +20,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PAGE = ROOT / "tools/.sound_test"
-GAME_FILES = ["src", "instruments", "songs", "sends", "sends.lua"]
+GAME_FILES = ["src", "instruments", "words", "songs", "sends", "sends.lua"]
 CATALOG = {"sounds": "instruments", "songs": "songs"}
 
 

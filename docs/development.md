@@ -91,7 +91,13 @@ How the code, the art, the music, the sounds and the saves are laid out. Read it
   from its start until the title comes back, so an act only plays and says when it is over.
   A press starts the turns again, but not what an act keeps for itself in a field of its own in
   `State.attract`. The durations are in `Config.ATTRACT`
+- `src/secret_code.lua`: recognizes the Secret Code among what is pressed on the title. It compares the latest
+  presses with each code in `Config.SECRET_CODES`, so that a wrong one needs no case of its own. The title asks it
+  before its menu, and forgets what was pressed when the posting panel opens
 - `src/scenes/`: title, game play, game over, and `attract`, which draws the loop
+- `src/scenes/boss_message.lua`: the Boss Message: static, the voice with its phrase, then the whole phrase, as
+  `Config.BOSS_MESSAGE` says. The words and the glow follow the scene's own clock, so they also work without
+  sound. After a change to the voice, set `voice_duration`, `breath` and the time of each word again
 - `src/scenes/tutorial.lua`: the act that shows a Tap, a Charged Release and a Burnout. It plays
   `Config.TUTORIAL`: steps with a caption, evenly spaced presses and targets. The ship and the drawn
   button get the same presses. The game leaves out its Waves, so the targets, which are real Enemies,
@@ -276,6 +282,10 @@ These are levels of the loudest 400 ms, alone:
 - Enemy shots, Attack Warnings and dives: -34 to -38 dB. A full Formation in Wave 9 makes 7 of
   them a second. Together they stay about 4 dB below the combat Song on average, and 1 to 2 dB
   below it in their loudest moments.
+
+The Boss Message has the only voice. `instruments/boss_voice.lua` speaks `words/all_your_base.lua`, a recording
+that `nekomata word` encoded. Its last four frames are silent: a word that ends on a sound never stops. More
+than about 100 ms of silence inside a word can end it early, so the pause is a breath.
 
 ## Sound test page
 

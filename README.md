@@ -69,7 +69,7 @@ from AI coding agents. The state machines started from an idea by
 ## License
 
 - **Code:** [MIT](LICENSE)
-- **Art, sound and music** (`sprites.png`, `images/`, `songs/`, `instruments/`,
+- **Art, sound and music** (`sprites.png`, `images/`, `songs/`, `instruments/`, `words/`,
   `tools/ship_cannons.png` and `docs/screenshot.png`): [CC BY-NC 4.0](LICENSE-ASSETS).
   You can share and adapt them with credit, but not sell them.
 - **Engine files** (`NEKOMATA_MANUAL.md`, `NEKOMATA_AGENTS.md` and `meta/`): written by

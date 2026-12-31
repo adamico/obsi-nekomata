@@ -10,7 +10,7 @@ return {
       harmonics = 0.5,
       timbre = 0.5,
       morph = 0,
-      amp = 1,
+      amp = 2,
       aux = 0,
       mods = {
         { shape = synth.AHD, dest = synth.LEVEL, amount = 1, attack = 1, hold = 3100, decay = 60 },

@@ -12,6 +12,7 @@ local Input = require("src.input")
 local Leaderboard = require("src.leaderboard")
 local Online = require("src.online")
 local Save = require("src.save")
+local SecretCode = require("src.secret_code")
 local Sprites = require("src.sprites")
 local Stars = require("src.stars")
 local View = require("src.view")
@@ -59,7 +60,7 @@ end
 ---@field identity Identity
 ---@field menu integer? the selected line of the title screen
 ---@field attract AttractMode
----@field secret_code SecretCode? on the title screen
+---@field secret_code SecretCode
 ---@field boss_message BossMessage? the one that shows, or the last one
 ---@field posting_panel PostingPanel? while it is open over the high scores
 ---@field game Game? the Run, Tutorial or Demo being played, or the last one unless it was a Demo
@@ -80,6 +81,7 @@ function _init()
       input = Input.new(),
       sky = Stars.new(),
       attract = Attract.new(),
+      secret_code = SecretCode.new(),
    }
    enter_scene("title")
 end
