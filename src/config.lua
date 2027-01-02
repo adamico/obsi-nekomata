@@ -4,7 +4,7 @@
 local Config = {}
 
 Config.GAME_ID = "com.kc00l.obsi"
-Config.VERSION = "1.2.5"
+Config.VERSION = "1.2.6"
 Config.RULES_VERSION = 2
 
 ---@class OnlineConfig
