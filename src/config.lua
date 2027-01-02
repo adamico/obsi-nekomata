@@ -4,7 +4,7 @@
 local Config = {}
 
 Config.GAME_ID = "com.kc00l.obsi"
-Config.VERSION = "1.2.5"
+Config.VERSION = "1.3.0"
 Config.RULES_VERSION = 2
 
 ---@class OnlineConfig
@@ -544,7 +544,9 @@ Config.SOUND_GROUPS = {
    ship_hits = {level = -1, names = {"player_hit", "shield_break"}},
    cues = {level = -1.5, names = {"heat_high", "powerup_ending"}},
    attack_cues = {level = 2.5, names = {"attack_warning", "dive"}},
-   rewards = {level = -1, names = {"powerup", "treasure", "best_combo", "multi_kill", "powerup_drop"}},
+   rewards = {
+      level = -1, names = {"powerup", "treasure", "best_combo", "multi_kill", "powerup_drop", "achievement"},
+   },
    combo_hits = {level = -7.5, names = {"combo_hit"}},
    jingles = {
       level = 4.5, names = {"boss_warning", "get_ready", "new_record", "victory", "wave_clear"},
@@ -694,5 +696,59 @@ Config.ENEMIES = {
       shows_damage = true, death_sound = "boss_explosion",
    },
 }
+
+---@class AchievementRulesConfig
+---@field near_misses integer Enemy shots that just miss the ship
+---@field near_miss_distance number between the centres of the ship and the shot
+---@field near_miss_duration number seconds
+---@field first_hard_wave integer from where clearing a Wave unhurt or without a Charged Shot counts
+---@field misses integer
+---@field alive_share number of the Wave's Enemies, while the shots miss
+---@field missed_bursts integer
+---@field cycle integer
+---@field combo integer
+---@field enemies_destroyed integer
+Config.ACHIEVEMENT_RULES = {
+   near_misses = 5, near_miss_distance = 16, near_miss_duration = 3,
+   first_hard_wave = 5,
+   misses = 10, alive_share = 0.8, missed_bursts = 3,
+   cycle = 3, combo = 15, enemies_destroyed = 1000,
+}
+
+local RULES = Config.ACHIEVEMENT_RULES
+
+---@type AchievementConfig[] in the order of the list
+Config.ACHIEVEMENTS = {
+   {id = "boss_beaten", name = "Our Base Now", rule = "Beat a boss"},
+   {id = "third_cycle", name = "I Want More", rule = "Reach cycle "..RULES.cycle},
+   {id = "combo", name = "On a Roll", rule = "Build a combo of "..RULES.combo},
+   {
+      id = "enemies_destroyed", name = "Pest Control", goal = RULES.enemies_destroyed,
+      rule = "Destroy "..RULES.enemies_destroyed.." enemies",
+   },
+   {
+      id = "near_misses", name = "Bullet Ballet",
+      rule = "Let "..RULES.near_misses.." shots just miss you in "..RULES.near_miss_duration.." seconds",
+   },
+   {
+      id = "wave_without_damage", name = "Untouchable",
+      rule = "Clear a wave unhurt, from wave "..RULES.first_hard_wave.." on",
+   },
+   {id = "wave_with_full_charges", name = "Big Friggin' Gun", rule = "Clear a wave with full charges only"},
+   {
+      id = "wave_without_charged_shot", name = "Small Arms",
+      rule = "Clear a wave with no full charge, from wave "..RULES.first_hard_wave.." on",
+   },
+   {
+      id = "misses_in_a_row", name = "Warning Shots", secret = true,
+      rule = "Miss "..RULES.misses.." shots in a row, most enemies alive",
+   },
+   {
+      id = "missed_bursts_in_a_row", name = "Spray and Pray", secret = true,
+      rule = "Miss with "..RULES.missed_bursts.." rapid fire bursts in a row",
+   },
+}
+
+Config.ACHIEVEMENT_NOTICE_DURATION = 4
 
 return Config

@@ -28,6 +28,10 @@ screen or gamepad A.
 - Some enemies send your shots back, and some swallow them and spit them out.
 - Powerups drift down to you: rapid fire, piercing shots, a shield and health.
 
+## Achievements
+
+Ten achievements wait on the title screen, under the high scores. Two of them are secret.
+
 ## Online scores
 
 After your first run with points, the game asks whether to post your scores online. If you

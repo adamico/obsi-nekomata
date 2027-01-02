@@ -1,5 +1,6 @@
 -- Who can hit whom, and what happens when they do.
 local Config = require("src.config")
+local AchievementRules = require("src.achievement_rules")
 local Audio = require("src.audio")
 local Breakup = require("src.breakup")
 local Bullet = require("src.bullet")
@@ -96,6 +97,7 @@ end
 function Combat.kill_enemy(game, e, sound)
    local config = Enemy.config(e)
    e.dead = true
+   AchievementRules.destroy_enemy(game, e.kind)
    Score.reward(game, e.x, e.y, config.score)
    break_up(game, e)
    Audio.play(sound or config.death_sound, e.x)
@@ -130,6 +132,7 @@ function Combat.hit_player(game, amount)
    local p = game.player
    if not Player.is_vulnerable(p) then return false end
    damage(p, amount, Config.PLAYER.invincible_duration)
+   AchievementRules.hurt_ship(game)
    if p.health > 0 then Audio.play("player_hit", p.x) end
    Vfx.shake(8)
    SlowMotion.trigger(game, "player_hit")
@@ -181,6 +184,7 @@ end
 local function hit_foe(game, e, bullet)
    local is_boss = Enemy.config(e).kind == "boss"
    bullet.hit[e] = true
+   AchievementRules.hit(game)
    Score.hit(game, e.x, e.y)
    if not is_boss then
       bullet.kills += 1
@@ -205,6 +209,7 @@ local function player_bullet_hits(game, bullet)
       if not e.dead and not bullet.hit[e] and overlap(bullet, e) then
          local kind = Enemy.config(e).kind
          if kind == "reflector" or kind == "absorber" then
+            AchievementRules.hit(game)
             slow_on_impact(game, bullet)
             local react = kind == "reflector" and reflect or absorb
             react(game, e, bullet)
@@ -225,7 +230,9 @@ local function count_miss(game, bullet)
    local volley = bullet.volley
    if not volley or next(bullet.hit) then return end
    volley.missed += 1
-   if volley.missed == volley.fired then Score.break_combo(game) end
+   if volley.missed < volley.fired then return end
+   AchievementRules.miss(game, volley, bullet.kind)
+   Score.break_combo(game)
 end
 
 local function enemy_bullet_hits(game, bullet)

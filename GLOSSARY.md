@@ -96,6 +96,13 @@ The side an **Enemy** flies in from before it reaches its place in the **Formati
 One game from the chosen starting **Wave** until the ship is destroyed. It gives one score.
 _Avoid_: Session, attempt
 
+**Achievement**:
+A named feat that the game remembers for good once a **Run** has done it. Some count over all Runs. It gives nothing else.
+_Avoid_: Trophy, medal, which is only its picture
+
+**Secret Achievement**:
+An **Achievement** whose name and rule the list hides until it is unlocked.
+
 **Attract Mode**:
 What the game shows by itself when nobody touches the title screen, until any press brings the title back. Nothing in it counts as a **Run**.
 _Avoid_: Attractive mode, idle mode, screensaver

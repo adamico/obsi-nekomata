@@ -19,6 +19,7 @@ local HEALTH_SPACING = 20
 local POWERUPS_Y = 56
 local POWERUP_SPACING = 20
 local BAR_X, BAR_WIDTH, BAR_HEIGHT = RIGHT_X + ICON + 4, 48, 6
+local NOTICE_Y, NOTICE_LETTERS = 200, 12
 local COMBO_Y = 144
 local COMBO_BAR_Y, COMBO_BAR_WIDTH = COMBO_Y + 26, ICON + 4 + BAR_WIDTH
 
@@ -101,6 +102,31 @@ local function draw_combo(game)
    end
 end
 
+---@param name string
+---@return string[] lines that fit the panel
+local function wrap(name)
+   local lines = {""}
+   for word in name:gmatch("%S+") do
+      local line = lines[#lines]
+      local longer = line == "" and word or line.." "..word
+      if #longer > NOTICE_LETTERS then
+         lines[#lines + 1] = word
+      else
+         lines[#lines] = longer
+      end
+   end
+   return lines
+end
+
+---@param notice AchievementNotice
+local function draw_notice(notice)
+   View.medal(LEFT_X + ICON // 2, NOTICE_Y + View.FONT_HEIGHT // 2, true)
+   View.text("Unlocked", LEFT_X + ICON + 2, NOTICE_Y, gfx.COLOR_WHITE)
+   for i, line in ipairs(wrap(notice.name)) do
+      View.text(line, LEFT_X, NOTICE_Y + i * LINE_HEIGHT, gfx.COLOR_YELLOW)
+   end
+end
+
 -- How long the wave took and what that paid, in lines for View.lines_middle.
 local function wave_result(game)
    local bonus = {{"Bonus: "..game.wave_bonus, gfx.COLOR_GREEN}}
@@ -135,6 +161,7 @@ function Hud.draw(game)
    draw_health(game)
    draw_powerups(game)
    draw_combo(game)
+   if game.notice then draw_notice(game.notice) end
    local draw_message = MESSAGES[game.state]
    if draw_message then draw_message(game) end
 end

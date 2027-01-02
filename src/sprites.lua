@@ -44,6 +44,7 @@ Sprites.MAP = {
    shield = cell(128, 80, 16),
    health = cell(144, 80, 16),
    icon = cell(160, 80, 16),
+   medal = cell(176, 80, 16),
 }
 
 -- The ship's frames within a row. `morph` leads into the row's shape, so the

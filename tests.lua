@@ -8,6 +8,7 @@ local SUITES = {
    "breakup", "wreck", "ship_destruction", "sound_effect", "sound_level", "danger_sound", "reward_sound", "menu_sound", "song",
    "jingle", "sound_test_page", "save", "online", "posting", "offline", "leaving", "attract", "tutorial", "demo",
    "demo_boss", "bot", "game", "title", "title_only", "touch_hint", "secret_code", "boss_message",
+   "achievement", "achievement_screen",
 }
 
 function _config()

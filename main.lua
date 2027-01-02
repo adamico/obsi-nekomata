@@ -3,6 +3,7 @@
 -- Everything that changes while the game runs lives in the global `State`,
 -- so `nekomata dev` can reload code without restarting the run.
 
+local Achievements = require("src.achievements")
 local Attract = require("src.attract")
 local Audio = require("src.audio")
 local Clock = require("src.clock")
@@ -23,6 +24,7 @@ local SCENES = {
    game_over = require("src.scenes.game_over"),
    attract = require("src.scenes.attract"),
    boss_message = require("src.scenes.boss_message"),
+   achievements = require("src.scenes.achievements"),
 }
 
 function _config()
@@ -60,6 +62,7 @@ end
 ---@field identity Identity
 ---@field menu integer? the selected line of the title screen
 ---@field attract AttractMode
+---@field achievements Achievements.Book
 ---@field secret_code SecretCode
 ---@field boss_message BossMessage? the one that shows, or the last one
 ---@field posting_panel PostingPanel? while it is open over the high scores
@@ -81,6 +84,7 @@ function _init()
       input = Input.new(),
       sky = Stars.new(),
       attract = Attract.new(),
+      achievements = Achievements.load(saved),
       secret_code = SecretCode.new(),
    }
    enter_scene("title")

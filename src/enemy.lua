@@ -54,6 +54,7 @@ local ENTRIES = {
 ---@field home_y number
 ---@field health number
 ---@field max_health number
+---@field of_layout boolean? whether the Wave's layout brought it, unlike the Treasure and the Boss's minions
 ---@field drop_chance number of a powerup when it is killed
 ---@field step integer of its behavior
 ---@field step_time number seconds since that step began

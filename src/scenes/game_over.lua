@@ -1,3 +1,4 @@
+local Achievements = require("src.achievements")
 local Audio = require("src.audio")
 local Fsm = require("src.fsm")
 local Identity = require("src.identity")
@@ -69,6 +70,7 @@ end
 
 function GameOver.enter()
    Audio.stop_charge()
+   Achievements.skip_notices()
    if State.game.rank == 1 then
       Audio.play_jingle("new_record", {name = "game_over", section = "loop"})
    else
@@ -136,6 +138,13 @@ local function draw_results()
    draw_hint()
 end
 
+---@param names string[] of the achievements that the Run unlocked
+local function draw_unlocked(names)
+   if #names == 0 then return end
+   local text = #names == 1 and "Achievement unlocked: "..names[1] or #names.." achievements unlocked"
+   View.text_center(text, 92, gfx.COLOR_YELLOW)
+end
+
 function GameOver.draw()
    local game, screen = assert(State.game), assert(State.end_screen)
    local record, ready = screen.rank == 1, not Timers.active(screen, "delay")
@@ -143,8 +152,11 @@ function GameOver.draw()
    View.text_center("Game over", 14, gfx.COLOR_RED, 2)
    View.text_center("Score: "..game.score, 60, record and gfx.COLOR_YELLOW or gfx.COLOR_GREEN)
    if record and View.blink(1) then View.text_center("New record!", 44, gfx.COLOR_YELLOW) end
-   View.text_center("Wave "..game.wave.."   Cycle "..Waves.cycle(game.wave), 76, gfx.COLOR_WHITE)
-   View.text_center("Best combo: "..(game.best_combo > 0 and "x"..game.best_combo or "---"), 92, gfx.COLOR_WHITE)
+   local best_combo = game.best_combo > 0 and "x"..game.best_combo or "---"
+   View.text_center(
+      "Wave "..game.wave.."   Cycle "..Waves.cycle(game.wave).."   Best combo: "..best_combo, 76, gfx.COLOR_WHITE
+   )
+   draw_unlocked(game.unlocked)
    if screen.state == "asking" then
       Question.draw(screen.question, ready)
    elseif screen.state == "picking" then

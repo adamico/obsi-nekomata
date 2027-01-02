@@ -1,3 +1,4 @@
+local Achievements = require("src.achievements")
 local Attract = require("src.attract")
 local Audio = require("src.audio")
 local Bullet = require("src.bullet")
@@ -29,6 +30,7 @@ function Helper.new_game(wave)
       online = Online.new(),
       identity = {posting = false},
       attract = Attract.new(),
+      achievements = Achievements.load({}),
       secret_code = SecretCode.new(),
    }
    GamePlay.enter()
