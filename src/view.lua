@@ -206,6 +206,13 @@ function View.sprite(name, frame, x, y, sheet, tint, alpha, lean)
    end
 end
 
+---@param x number its middle
+---@param y number
+---@param is_earned boolean dark when it isn't
+function View.medal(x, y, is_earned)
+   View.sprite("medal", 0, x, y, not is_earned and "silhouette" or nil, not is_earned and gfx.COLOR_DARK_GRAY or nil)
+end
+
 ---Draws a sprite larger, with its middle at x, y.
 ---@param name string
 ---@param frame integer

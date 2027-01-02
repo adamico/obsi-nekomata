@@ -1,3 +1,4 @@
+local AchievementRules = require("src.achievement_rules")
 local Breakup = require("src.breakup")
 local Bullet = require("src.bullet")
 local Combat = require("src.combat")
@@ -59,6 +60,10 @@ local PANEL_COLOR = gfx.COLOR_BLACK
 ---@field combo integer
 ---@field best_combo integer
 ---@field last_combo LastCombo?
+---@field deeds Deeds
+---@field unlocked string[] names of the achievements that it unlocked
+---@field has_unsaved_count boolean? whether it counted towards an achievement since the last save
+---@field notice AchievementNotice?
 ---@field rank integer? a Run's place in the high scores, once the ship is destroyed
 ---@field player Ship
 ---@field shield table?
@@ -96,8 +101,10 @@ function Game.new(kind, first_wave)
       combo = 0,
       best_combo = 0,
       player = Player.new(),
+      unlocked = {},
    }
    for _, name in ipairs(LISTS) do game[name] = {} end
+   game.deeds = AchievementRules.new_deeds()
    SlowMotion.reset(game)
    return game
 end
@@ -143,6 +150,7 @@ function Game.step(game, button_samples, dt)
       Combat.spend_shockwaves(game)
    else
       Combat.update_bullets(game)
+      AchievementRules.watch_shots(game)
       Powerup.update(game)
       Combat.update_shockwaves(game)
       Combat.update_contacts(game)

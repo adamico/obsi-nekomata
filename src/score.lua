@@ -1,3 +1,4 @@
+local AchievementRules = require("src.achievement_rules")
 local Audio = require("src.audio")
 local Config = require("src.config")
 local Timers = require("src.timers")
@@ -11,6 +12,7 @@ local MULTI_KILL_Y = Config.FIELD.bottom - 74
 
 function Score.hit(game, x, y)
    game.combo += 1
+   AchievementRules.combo(game)
    game.timers.combo = POINTS.combo_duration
    Vfx.text(x, y, "x"..game.combo, gfx.COLOR_YELLOW)
    Audio.play("combo_hit", x, game.combo)

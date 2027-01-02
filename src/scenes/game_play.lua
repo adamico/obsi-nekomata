@@ -1,3 +1,4 @@
+local Achievements = require("src.achievements")
 local Audio = require("src.audio")
 local Game = require("src.game")
 local Stars = require("src.stars")
@@ -16,6 +17,7 @@ end
 function GamePlay.update(dt)
    local game = assert(State.game)
    Game.step(game, State.input.samples, dt)
+   Achievements.update_notice(game, dt)
    if game.state == "over" then State.next_scene = "game_over" end
 end
 

@@ -1,3 +1,4 @@
+local Achievements = require("src.achievements")
 local Attract = require("src.attract")
 local Audio = require("src.audio")
 local Config = require("src.config")
@@ -12,9 +13,12 @@ local Waves = require("src.waves")
 
 local Title = {}
 
-local PLAY, SCORES = 1, 2
+local PLAY, SCORES, ACHIEVEMENTS = 1, 2, 3
 local SCORES_Y = 142
-local MENU_AREAS = {{x = 0, y = 74, w = 320, h = 19}, {x = 0, y = 93, w = 320, h = 24}}
+local MENU_Y, MENU_STEP = 67, 17
+local MENU_AREAS = {
+   {x = 0, y = 62, w = 320, h = 20}, {x = 0, y = 82, w = 320, h = 17}, {x = 0, y = 99, w = 320, h = 19},
+}
 local LOCAL_X, ONLINE_X = 8, 112
 local VERSION_TEXT = "v"..Config.VERSION
 local VERSION_MARGIN = 4
@@ -45,14 +49,18 @@ local function update_menu(pressed)
       if Input.tapped(pressed, area) and i ~= line then tapped_line = i end
    end
    if tapped_line then State.menu = tapped_line end
-   if pressed.up then State.menu = PLAY end
-   if pressed.down then State.menu = SCORES end
+   if pressed.up then State.menu = math.max(State.menu - 1, PLAY) end
+   if pressed.down then State.menu = math.min(State.menu + 1, ACHIEVEMENTS) end
    if pressed.left then State.selected_wave = math.max(State.selected_wave - 1, 1) end
    if pressed.right then State.selected_wave = math.min(State.selected_wave + 1, State.records.max_wave) end
    if State.menu ~= line or State.selected_wave ~= wave then Audio.play("menu_move") end
    if pressed.button and State.menu == PLAY and not tapped_line then
       Audio.play("menu_confirm")
       State.next_scene = "game_play"
+   end
+   if pressed.button and State.menu == ACHIEVEMENTS then
+      Audio.play("menu_confirm")
+      State.next_scene = "achievements"
    end
    if line == SCORES and State.menu == SCORES then State.posting_panel = PostingPanel.open(pressed) end
 end
@@ -75,10 +83,11 @@ end
 
 ---@param line integer the selected one
 local function draw_menu(line)
-   for i, label in ipairs({"Play: "..Waves.name(State.selected_wave), "High scores"}) do
+   for i, label in ipairs({"Play: "..Waves.name(State.selected_wave), "High scores", "Achievements"}) do
       local selected = i == line
       View.text_center(
-         selected and "> "..label.." <" or label, 60 + i * 18, selected and gfx.COLOR_RED or gfx.COLOR_WHITE
+         selected and "> "..label.." <" or label, MENU_Y + (i - 1) * MENU_STEP,
+         selected and gfx.COLOR_RED or gfx.COLOR_WHITE
       )
    end
 end
@@ -114,6 +123,13 @@ local function draw_scores()
    end
 end
 
+local function draw_achievements()
+   View.text_center(Achievements.count_unlocked().." of "..#Config.ACHIEVEMENTS.." unlocked", 150, gfx.COLOR_WHITE)
+   View.text_center(
+      Input.hint(State.input, "Press the button to see them", "Tap the screen to see them"), 174, gfx.COLOR_RED
+   )
+end
+
 local function draw_version()
    local screen = View.SCREEN
    View.text(
@@ -136,6 +152,8 @@ function Title.draw()
    draw_top(State.menu)
    if State.menu == PLAY then
       draw_help()
+   elseif State.menu == ACHIEVEMENTS then
+      draw_achievements()
    elseif State.posting_panel then
       PostingPanel.draw(State.posting_panel)
    else

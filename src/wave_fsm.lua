@@ -1,6 +1,8 @@
-local Config = require("src.config")
+local AchievementRules = require("src.achievement_rules")
+local Achievements = require("src.achievements")
 local Audio = require("src.audio")
 local Combat = require("src.combat")
+local Config = require("src.config")
 local Enemy = require("src.enemy")
 local Fsm = require("src.fsm")
 local Player = require("src.player")
@@ -67,6 +69,7 @@ local machine = Fsm.new(
          game.formation_ready = false
          game.sway_x, game.sway_time = 0, 0
          game.spawn_queue = Waves.parse(Waves.definition(game.wave))
+         AchievementRules.start_wave(game)
          if Waves.is_boss(game.wave) then
             Audio.play_jingle("boss_warning")
          else
@@ -90,6 +93,7 @@ local machine = Fsm.new(
          SlowMotion.replace(game, "ship_destroyed")
          Score.end_run(game)
          Run.record_score(game)
+         Achievements.save_count(game)
       end,
    }
 )
@@ -118,7 +122,7 @@ function WaveFsm.end_explosion(game)
 end
 
 local function spawn(cell)
-   Enemy.spawn(cell.kind, cell.row, cell.col, cell.entry)
+   Enemy.spawn(cell.kind, cell.row, cell.col, cell.entry).of_layout = true
 end
 
 local function update_spawn_queue(game)
@@ -176,6 +180,7 @@ end
 
 local function end_wave(game)
    Score.break_combo(game)
+   AchievementRules.clear_wave(game)
    if Waves.is_boss(game.wave) then
       machine:send(game, "boss_killed")
       if not game.wreck then machine:send(game, "boss_defeated") end

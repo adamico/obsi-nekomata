@@ -6,6 +6,7 @@
 --          press is long enough to be a hold, the ship carries on as before
 -- release  a full charge fires a big shot, and the ship carries on its way
 local Config = require("src.config")
+local AchievementRules = require("src.achievement_rules")
 local Audio = require("src.audio")
 local Breakup = require("src.breakup")
 local Bullet = require("src.bullet")
@@ -153,6 +154,7 @@ end
 -- doesn't change a volley. A volley that is still firing makes way for the new shot.
 -- `y` is the tip of the frame that was on screen when the button was let go.
 local function fire_tap(p, y)
+   AchievementRules.turn(State.game)
    if not Player.can_fire(p) then return end
    local rapid, piercing = Timers.active(p.powerups, "rapid_fire"), Timers.active(p.powerups, "piercing")
    local kind = piercing and "piercing" or rapid and "rapid_fire" or "normal"
@@ -204,6 +206,7 @@ local machine = Fsm.new(
             turn(p, -p.press_dir)
             fire_tap(p, charging_tip_y(p))
          elseif from == "charged" then
+            AchievementRules.release_charge(State.game)
             shoot(p, charging_tip_y(p), "charged")
          end
          start_acceleration(p, "normal")

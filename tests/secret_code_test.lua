@@ -66,8 +66,7 @@ return {
       with_game(function()
          press_all({"up", "up", "down", "down", "left", "right", "right", "left", "right"})
          press({button = true})
-         assert_scene("title", "after a wrong key")
-         assert(State.posting_panel, "the button doesn't do what it always does")
+         assert_scene("achievements", "after a wrong key")
       end)
       with_game(function()
          press_all({"up", "up", "down", "left"})
@@ -102,8 +101,8 @@ return {
    ["the menu moves and sounds as always during the Secret Code"] = function()
       with_game(function()
          local calls = H.record_sounds(function() press_all(ARROWS, 0.1) end)
-         equal(H.sound_names(calls), "menu_move menu_move menu_move menu_move", "sounds")
-         assert(Game.shows(Game.HIGH_SCORES_TEXT), "High scores isn't selected")
+         equal(H.sound_names(calls), "menu_move menu_move menu_move menu_move menu_move", "sounds")
+         assert(Game.shows("> Achievements <"), "Achievements isn't selected")
       end, 5)
    end,
 
@@ -129,7 +128,7 @@ return {
       for what, wrong in pairs({
          elsewhere = function() tap({x = 160, y = 40}) end,
          ["the same Shooter"] = function() tap(LEFT_SHOOTER) end,
-         ["a key"] = function() press({down = true}) end,
+         ["a key"] = function() press({left = true}) end,
       }) do
          with_game(function()
             press({down = true})
@@ -137,7 +136,7 @@ return {
             wrong()
             tap(RIGHT_SHOOTER)
             assert_scene("title", "after "..what)
-            press({down = true})
+            press({left = true})
             tap_all(SHOOTERS)
             assert_scene("boss_message", "after all taps following "..what)
          end)
@@ -155,7 +154,7 @@ return {
       with_game(function()
          press_all(ARROWS)
          tap({x = 160, y = 40})
-         assert_scene("title", "after a tap")
+         assert_scene("achievements", "after a tap")
       end)
    end,
 
@@ -172,6 +171,7 @@ return {
       end)
       with_game(function()
          press_all(ARROWS)
+         press({up = true})
          tap({x = 50, y = 230})
          assert(State.posting_panel, "no panel")
          press({right = true})

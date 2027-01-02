@@ -35,6 +35,13 @@ How the code, the art, the music, the sounds and the saves are laid out. Read it
   machine stays in `over`, and only the game play scene of a Run goes on to the game over screen.
   `WaveFsm.leave_out_waves` makes a new game one in which no Wave begins, and
   `WaveFsm.hold_waves_open` keeps a Wave going when no Enemy is left
+- `src/achievement_rules.lua`: watches a game for what the Achievements ask for, in `game.deeds`, which starts over
+  with each Wave. The modules in which something happens tell it so. Only a Run unlocks or counts anything
+- `src/achievements.lua`: what is unlocked and counted, its save, and the notices in the left panel. The list
+  and its numbers are `Config.ACHIEVEMENTS` and `Config.ACHIEVEMENT_RULES`. An id is for good once released: it is
+  in the saves of the players. A name has to fit two lines of 12 letters
+- `src/libraries/achievements.lua`: an unchanged copy of Nekomata's community library. Replace the file to
+  update it
 - `src/score.lua`, `leaderboard.lua`: points and combos, and what is saved
 - `src/online.lua`: the online top 10. The only module that opens a connection. A screen that
   shows the list calls `Online.want_list` in every step. `Online.post` sends a score at once.
@@ -94,7 +101,7 @@ How the code, the art, the music, the sounds and the saves are laid out. Read it
 - `src/secret_code.lua`: recognizes the Secret Code among what is pressed on the title. It compares the latest
   presses with each code in `Config.SECRET_CODES`, so that a wrong one needs no case of its own. The title asks it
   before its menu, and forgets what was pressed when the posting panel opens
-- `src/scenes/`: title, game play, game over, and `attract`, which draws the loop
+- `src/scenes/`: title, game play, game over, `achievements`, which lists them, and `attract`, which draws the loop
 - `src/scenes/boss_message.lua`: the Boss Message: static, the voice with its phrase, then the whole phrase, as
   `Config.BOSS_MESSAGE` says. The words and the glow follow the scene's own clock, so they also work without
   sound. After a change to the voice, set `voice_duration`, `breath` and the time of each word again
@@ -162,6 +169,7 @@ cannons.
 | Shield powerup                  | `shield`     | 128, 80         | 16x16 | 1 frame            |
 | Health powerup                  | `health`     | 144, 80         | 16x16 | 1 frame            |
 | Window icon                     | `icon`       | 160, 80         | 16x16 | 1 frame            |
+| Medal of an Achievement         | `medal`      | 176, 80         | 16x16 | 1 frame            |
 | Elite Shooter                   | `P`          | 0, 96           | 20x20 | 6 frames           |
 | Elite Diver                     | `K`          | 0, 116          | 20x20 | 6 frames           |
 | Elite Reflector                 | `R`          | 0, 136          | 20x20 | 6 frames           |
